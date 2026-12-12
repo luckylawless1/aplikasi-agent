@@ -764,13 +764,14 @@
         { id: 'ahmad', name: 'Ahmad', role: 'Agent', colorId: 'mint', isOnline: true, bio: 'Agent yang teliti dan enak diajak ngobrol pelan-pelan sampai beres.' },
         { id: 'wally', name: 'Wally', role: 'Agent', colorId: 'yellow', isOnline: false, bio: 'Agent ceria yang suka bawa suasana jadi lebih ringan.' },
         { id: 'alder', name: 'Alder', role: 'Agent', colorId: 'peach', isOnline: true, bio: 'Agent tenang yang bantu melihat masalah dari sudut pandang lain.' },
-        { id: 'beacon', name: 'Beacon', role: 'Agent', colorId: 'rose', isOnline: true, bio: 'Agent penunjuk arah, siap bantu nemuin langkah berikutnya.' }
+        { id: 'beacon', name: 'Beacon', role: 'Agent', colorId: 'rose', isOnline: true, bio: 'Agent penunjuk arah, siap bantu nemuin langkah berikutnya.' },
+        { id: 'orion', name: 'Orion', role: 'Agent baru', colorId: 'lavender', isOnline: false, bio: 'Agent baru yang baru bergabung. Sapa dia di chat private-nya.' }
       ],
       posts: [],
       groupMessages: [],
       privateMessages: {
         lucy: [], kishibo: [], rudi: [], kai: [],
-        ahmad: [], wally: [], alder: [], beacon: []
+        ahmad: [], wally: [], alder: [], beacon: [], orion: []
       }
     };
   }
@@ -805,9 +806,15 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const fallback = defaultState();
+      // Agent bawaan baru (mis. Orion) tetap muncul walau state lama tersimpan.
+      const savedAgents = Array.isArray(parsed.agents) && parsed.agents.length ? parsed.agents : fallback.agents;
+      const mergedAgents = [...savedAgents];
+      for (const a of fallback.agents) {
+        if (!mergedAgents.some(x => x.id === a.id)) mergedAgents.push(a);
+      }
       return {
         owner: { ...fallback.owner, ...(parsed.owner || {}) },
-        agents: Array.isArray(parsed.agents) && parsed.agents.length ? parsed.agents : fallback.agents,
+        agents: mergedAgents,
         posts: Array.isArray(parsed.posts) ? parsed.posts : fallback.posts,
         groupMessages: Array.isArray(parsed.groupMessages) ? parsed.groupMessages : fallback.groupMessages,
         privateMessages: parsed.privateMessages && typeof parsed.privateMessages === 'object' ? parsed.privateMessages : fallback.privateMessages
