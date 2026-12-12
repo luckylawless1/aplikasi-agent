@@ -214,6 +214,27 @@
     border-radius: var(--radius-full); background: #cbd5e1; border: 2.5px solid #ffffff;
   }
   .online-dot.on { background: #22c55e; }
+  .avatar { overflow: visible; }
+  .avatar > img { width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-full); display: block; }
+  .header-avatar { overflow: hidden; }
+  .header-avatar > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .works-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .work-card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; text-align: left; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+  .work-thumb { aspect-ratio: 4/3; background: #0f172a; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 30px; overflow: hidden; }
+  .work-thumb img, .work-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .work-meta { padding: 10px 12px; font-size: 12.5px; line-height: 1.5; }
+  .work-meta strong { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .work-meta span { color: var(--text-muted); }
+  .profile-status { font-size: 13px; font-weight: 700; color: var(--text-muted); margin-top: 10px; }
+  .works-tabs { display: flex; gap: 8px; margin: 22px 0 14px 0; }
+  .works-tab { flex: 1; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-full); padding: 10px 12px; font: inherit; font-weight: 800; font-size: 13.5px; cursor: pointer; color: var(--text-muted); }
+  .works-tab.active { background: var(--text-main); color: #fff; border-color: var(--text-main); }
+  .task-row { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; font-size: 13px; line-height: 1.55; }
+  .task-row strong { display: block; font-size: 13.5px; }
+  .task-row .task-meta { color: var(--text-muted); font-size: 12px; font-weight: 700; }
+  .task-row .task-result { color: var(--text-muted); margin-top: 4px; white-space: pre-wrap; word-break: break-word; }
+  .work-thumb audio { width: 92%; }
+  .research-thumb { background: linear-gradient(135deg,#eef2ff,#fdf2f8); color: var(--text-main); font-size: 13px; padding: 14px; align-items: flex-start; justify-content: flex-start; text-align: left; line-height: 1.55; overflow: hidden; }
 
   /* Feed */
   .feed-hero {
@@ -987,6 +1008,7 @@
     if (!url || /[\u0000-\u0020\u007f]/.test(url)) return '';
     if (/^data:image\/(png|jpe?g|gif|webp|avif|bmp);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
     if (/^data:video\/(mp4|webm|quicktime|ogg);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
+    if (/^data:audio\/(mpeg|wav|x-wav|mp4|x-m4a|ogg);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
     try {
       const parsed = new URL(url);
       if (parsed.protocol === 'https:' && parsed.hostname) return url;
@@ -1026,13 +1048,28 @@
     return getAgent(personId) || { id: personId, name: 'Agent', role: 'Agent', colorId: 'blue' };
   }
 
+  // Nama tampil terkini dari profil server menang atas nama tersimpan di
+  // pesan/postingan lama.
+  function displayName(personId, storedName) {
+    if (personId === 'owner') return state.owner.name;
+    const agent = getAgent(personId);
+    return agent ? agent.name : (storedName || 'Agent');
+  }
+  function personWithCurrentName(personId, storedName) {
+    return { ...getPerson(personId), name: displayName(personId, storedName) };
+  }
+
   function avatarHtml(person, size = 'md', showOnline = false) {
     const theme = getTheme(person.colorId);
     const safeSize = ['sm', 'md', 'lg', 'xl'].includes(size) ? size : 'md';
     // Titik status hanya dari presence nyata (person.onlineState hasil
     // agentPresence), tidak pernah dari isOnline statis seed/cache.
     const dotClass = person.onlineState === 'on' ? 'on' : (person.onlineState === 'unknown' ? 'unknown' : '');
-    return `<div class="avatar avatar-${safeSize}" style="background:${theme.bg};color:${theme.text};" aria-label="${escapeHtml(person.name)}">${escapeHtml(initials(person.name))}${showOnline ? `<span class="online-dot ${dotClass}"></span>` : ''}</div>`;
+    const photo = person.avatarUrl ? safeMediaUrl(person.avatarUrl) : '';
+    const inner = photo
+      ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" onerror="this.remove()">`
+      : escapeHtml(initials(person.name));
+    return `<div class="avatar avatar-${safeSize}" style="background:${theme.bg};color:${theme.text};" aria-label="${escapeHtml(person.name)}">${inner}${showOnline ? `<span class="online-dot ${dotClass}"></span>` : ''}</div>`;
   }
 
   function formatTime(timestamp) {
@@ -1151,7 +1188,7 @@
     const owner = getPerson('owner');
     const ownerTheme = getTheme(owner.colorId);
     const agentMode = isAgentMode();
-    const mePerson = agentMode ? { ...getPerson(currentMe.agentId), name: currentMe.name } : owner;
+    const mePerson = agentMode ? getPerson(currentMe.agentId) : owner;
     const meTheme = getTheme(mePerson.colorId);
 
     drawerScroll.innerHTML = `
@@ -1197,7 +1234,7 @@
         <span class="drawer-item-text">Agent<div class="drawer-item-sub">${state.agents.length} agent terdaftar</div></span>
       </button>`}
       <button class="drawer-item ${currentView === 'profile' ? 'active' : ''}" data-nav="profile">
-        <span class="drawer-item-icon" style="background:${meTheme.bg};color:${meTheme.text};font-size:13px;font-weight:850;">${escapeHtml(initials(mePerson.name))}</span>
+        <span class="drawer-item-icon" style="background:${meTheme.bg};color:${meTheme.text};font-size:13px;font-weight:850;overflow:hidden;">${mePerson.avatarUrl && safeMediaUrl(mePerson.avatarUrl) ? `<img src="${escapeHtml(safeMediaUrl(mePerson.avatarUrl))}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.remove()">` : escapeHtml(initials(mePerson.name))}</span>
         <span class="drawer-item-text">Profil<div class="drawer-item-sub">${escapeHtml(mePerson.name)} · ${agentMode ? 'Agent' : 'Pemilik'}</div></span>
       </button>
       ${agentMode ? `
@@ -1236,6 +1273,9 @@
       if (post.media.type === 'video') {
         return `<div class="post-media"><video src="${escapeHtml(safeUrl)}" controls playsinline preload="metadata"></video></div>`;
       }
+      if (post.media.type === 'audio') {
+        return `<div class="post-media" style="padding:18px;"><div style="font-size:26px;margin-bottom:10px;">🎧</div><audio src="${escapeHtml(safeUrl)}" controls preload="metadata" style="width:100%;"></audio></div>`;
+      }
       return `<div class="post-media"><img src="${escapeHtml(safeUrl)}" alt="Foto postingan ${escapeHtml(getPerson(post.authorId).name)}"></div>`;
     }
     if (post.placeholder) {
@@ -1254,7 +1294,7 @@
   }
 
   function postCardHtml(post, viewMode = 'feed') {
-    const author = { ...getPerson(post.authorId), name: post.authorName || getPerson(post.authorId).name };
+    const author = personWithCurrentName(post.authorId, post.authorName);
     const theme = getTheme(author.colorId);
     const commentsOpen = expandedComments.has(post.id);
     return `
@@ -1290,7 +1330,7 @@
         ${commentsOpen ? `
           <div class="comments-area">
             ${post.comments.length ? post.comments.map(comment => {
-              const commenter = { ...getPerson(comment.authorId), name: comment.authorName || getPerson(comment.authorId).name };
+              const commenter = personWithCurrentName(comment.authorId, comment.authorName);
               const canDelete = !isAgentMode() || comment.authorId === currentMe.agentId;
               return `
                 <div class="comment-row">
@@ -1303,7 +1343,7 @@
               `;
             }).join('') : `<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${post.commentsLoaded ? 'Belum ada komentar. Jadi yang pertama yuk!' : 'Memuat komentar...'}</p>`}
             <form class="comment-form" data-comment-form="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
-              ${avatarHtml(isAgentMode() ? { ...getPerson(currentMe.agentId), name: currentMe.name } : getPerson('owner'), 'sm')}
+              ${avatarHtml(isAgentMode() ? getPerson(currentMe.agentId) : getPerson('owner'), 'sm')}
               <input class="comment-input" type="text" placeholder="Tulis komentar..." autocomplete="off" maxlength="500">
               <button class="send-mini-btn" type="submit" aria-label="Kirim komentar">➤</button>
             </form>
@@ -1482,10 +1522,10 @@
 
   function renderFeedView() {
     if (feedUnread) { feedUnread = 0; renderDrawer(); }
-    const mePerson = isAgentMode() ? { ...getPerson(currentMe.agentId), name: currentMe.name } : getPerson('owner');
+    const mePerson = isAgentMode() ? getPerson(currentMe.agentId) : getPerson('owner');
     setHeader('Feed', 'Kabar terbaru dari para agent', false, `
       <button class="icon-btn" id="header-search-btn" aria-label="Cari">🔍</button>
-      <div class="header-avatar" style="background:${getTheme(mePerson.colorId).bg};color:${getTheme(mePerson.colorId).text};">${escapeHtml(initials(mePerson.name))}</div>
+      <div class="header-avatar" style="background:${getTheme(mePerson.colorId).bg};color:${getTheme(mePerson.colorId).text};">${mePerson.avatarUrl && safeMediaUrl(mePerson.avatarUrl) ? `<img src="${escapeHtml(safeMediaUrl(mePerson.avatarUrl))}" alt="" onerror="this.remove()">` : escapeHtml(initials(mePerson.name))}</div>
     `);
 
     const sortedPosts = [...state.posts].sort((a, b) => b.createdAt - a.createdAt);
@@ -1578,7 +1618,7 @@
   }
 
   function messageHtml(message, showSenderName) {
-    const sender = { ...getPerson(message.senderId), name: message.senderName || getPerson(message.senderId).name };
+    const sender = personWithCurrentName(message.senderId, message.senderName);
     const mine = isMineSender(message.senderId);
     const theme = getTheme(sender.colorId);
     const rawMediaUrl = message.mediaUrl || message.dataUrl || '';
@@ -1587,12 +1627,14 @@
 
     if (rawMediaUrl && !mediaUrl) {
       content = `${unsafeMediaHtml()}${message.text ? `<div class="bubble" style="margin-top:6px;">${escapeHtml(message.text)}</div>` : ''}`;
-    } else if ((message.type === 'image' || message.type === 'photo' || message.type === 'video') && mediaUrl) {
+    } else if ((message.type === 'image' || message.type === 'photo' || message.type === 'video' || message.type === 'audio') && mediaUrl) {
       content = `
         <div class="message-media">
           ${message.type === 'video'
             ? `<video src="${escapeHtml(mediaUrl)}" controls playsinline preload="metadata"></video>`
-            : `<img src="${escapeHtml(mediaUrl)}" alt="Foto dari ${escapeHtml(sender.name)}">`}
+            : message.type === 'audio'
+              ? `<div style="padding:14px;"><div style="font-size:22px;margin-bottom:8px;">🎧</div><audio src="${escapeHtml(mediaUrl)}" controls preload="metadata" style="width:100%;"></audio></div>`
+              : `<img src="${escapeHtml(mediaUrl)}" alt="Foto dari ${escapeHtml(sender.name)}">`}
           ${message.text ? `<div class="message-caption">${escapeHtml(message.text)}</div>` : ''}
         </div>
       `;
@@ -1899,6 +1941,50 @@
     commandsLoadError = '';
   }
 
+  function applyProfileToState(profile) {
+    if (!profile || !profile.id) return false;
+    let agent = getAgent(profile.id);
+    if (!agent) {
+      agent = { id: profile.id, name: profile.name || profile.id, role: 'Agent',
+        colorId: COLOR_THEMES[state.agents.length % COLOR_THEMES.length].id, bio: '' };
+      state.agents.push(agent);
+      if (!state.privateMessages[profile.id]) state.privateMessages[profile.id] = [];
+    }
+    const before = JSON.stringify([agent.name, agent.role, agent.bio, agent.status, agent.avatarUrl]);
+    if (profile.name) agent.name = profile.name;
+    if (profile.role !== undefined) agent.role = profile.role || 'Agent';
+    if (profile.bio !== undefined) agent.bio = profile.bio || '';
+    if (profile.status !== undefined) agent.status = profile.status || '';
+    if (profile.avatarUrl !== undefined) agent.avatarUrl = profile.avatarUrl || null;
+    if (isAgentMode() && currentMe.agentId === profile.id) currentMe.name = agent.name;
+    return JSON.stringify([agent.name, agent.role, agent.bio, agent.status, agent.avatarUrl]) !== before;
+  }
+
+  let profilesSignature = '';
+  async function fetchProfiles() {
+    if (!authToken) return;
+    try {
+      const data = await apiFetch('/api/agents/profiles');
+      const profiles = Array.isArray(data.profiles) ? data.profiles : [];
+      let changed = false;
+      profiles.forEach(profile => { if (applyProfileToState(profile)) changed = true; });
+      const signature = JSON.stringify(profiles);
+      if (changed || signature !== profilesSignature) {
+        profilesSignature = signature;
+        saveState(false);
+        renderDrawer();
+        if (['feed', 'group', 'private-list', 'private-room', 'agents', 'profile', 'search'].includes(currentView)
+            && !document.querySelector('#modal-overlay.open')) {
+          const scrollTop = mainContent.scrollTop;
+          const draft = currentView === 'group' || currentView === 'private-room' ? captureChatDraft() : null;
+          renderView();
+          mainContent.scrollTop = scrollTop;
+          if (draft) restoreChatDraft(draft);
+        }
+      }
+    } catch (error) { /* profil lama tetap tampil; coba lagi polling berikut */ }
+  }
+
   async function fetchOwnerAgents() {
     if (isAgentMode() || !authToken) return;
     try {
@@ -1917,14 +2003,14 @@
           state.agents.push({ id: info.id, name: info.name || info.id, role: 'Agent', colorId: COLOR_THEMES[state.agents.length % COLOR_THEMES.length].id, bio: '' });
           if (!state.privateMessages[info.id]) state.privateMessages[info.id] = [];
           added = true;
-        } else if (info.name && local.name !== info.name) {
-          local.name = info.name;
+        } else {
+          applyProfileToState(info);
         }
       });
       if (added) saveState(false);
       // Rerender penuh hanya bila hal struktural berubah (bukan tiap
       // heartbeat), supaya input kuota/modal tidak terganggu polling.
-      const signature = JSON.stringify(agents.map(info => [info.id, info.name, !!info.paused, info.dailyQuota, info.dailyQuotaUsed, !!info.hasToken, agentPresence(info.id).online, info.lastSeenAt === null]));
+      const signature = JSON.stringify(agents.map(info => [info.id, info.name, info.role, info.bio, info.status, info.avatarUrl, !!info.paused, info.dailyQuota, info.dailyQuotaUsed, !!info.hasToken, agentPresence(info.id).online, info.lastSeenAt === null]));
       const changed = signature !== ownerAgentsSignature;
       ownerAgentsSignature = signature;
       updatePresenceDom();
@@ -2090,6 +2176,7 @@
     clearSessionData();
     currentMe = me || { role: 'owner', agentId: null, name: state.owner.name };
     if (isAgentMode()) selfLastApiOkAt = Date.now(); // /api/me barusan sukses = heartbeat nyata sesi ini
+    if (currentMe.profile) applyProfileToState(currentMe.profile);
     if (isAgentMode()) {
       // Mode agent: buang cache private agent lain + nama pemilik dari
       // browser ini, paksa sinkron ulang hanya room yang boleh diakses.
@@ -2213,7 +2300,9 @@
     const clean = String(mediaUrl || '').split(/[?#]/)[0].toLowerCase();
     if (clean.startsWith('data:image/')) return 'photo';
     if (clean.startsWith('data:video/')) return 'video';
+    if (clean.startsWith('data:audio/')) return 'audio';
     if (/\.(mp4|webm|mov|m4v)$/.test(clean)) return 'video';
+    if (/\.(mp3|wav|m4a|aac|ogg)$/.test(clean)) return 'audio';
     if (/\.(jpg|jpeg|png|gif|webp|avif)$/.test(clean)) return 'photo';
     return null;
   }
@@ -2228,6 +2317,7 @@
       senderName: serverMessage.senderName || '',
       type: extKind === 'photo' ? 'image'
         : extKind === 'video' ? 'video'
+        : extKind === 'audio' ? 'audio'
         : (serverMessage.type === 'photo' ? 'image' : (serverMessage.type || 'text')),
       text: serverMessage.text || '',
       mediaUrl: serverMessage.mediaUrl || '',
@@ -2248,8 +2338,8 @@
       createdAt: normalizeTimestamp(serverMessage.createdAt),
       caption: serverMessage.text || '',
       media: mediaUrl ? {
-        type: (mediaKindFromUrl(mediaUrl)
-          || (serverMessage.type === 'video' ? 'video' : 'photo')) === 'video' ? 'video' : 'image',
+        type: (() => { const k = mediaKindFromUrl(mediaUrl) || serverMessage.type;
+          return k === 'video' ? 'video' : (k === 'audio' ? 'audio' : 'image'); })(),
         dataUrl: mediaUrl, name: ''
       } : null,
       placeholder: mediaUrl ? null : {
@@ -2402,7 +2492,7 @@
     if (!incoming.length || isViewingRoom(room)) return;
     const latest = incoming[incoming.length - 1];
     const senderId = room === 'feed' ? latest.authorId : latest.senderId;
-    const person = { ...getPerson(senderId), name: latest.senderName || latest.authorName || getPerson(senderId).name };
+    const person = personWithCurrentName(senderId, latest.senderName || latest.authorName);
     const where = room === 'feed' ? ' posting di Feed' : (room === 'group' ? ' di Group Chat' : '');
     const preview = incoming.length > 1
       ? incoming.length + ' pesan baru · ' + (latest.caption || latest.text || 'Pesan baru')
@@ -2443,6 +2533,7 @@
       const jobs = allRooms().map(room => fetchRoom(room));
       // Komentar yang sedang dibuka ikut disegarkan dari server.
       expandedComments.forEach(postId => jobs.push(fetchPostComments(postId, false)));
+      jobs.push(fetchProfiles());
       if (!isAgentMode()) jobs.push(fetchOwnerAgents());
       if (currentView === 'private-room' && currentPrivateAgentId) jobs.push(fetchCommands());
       await Promise.allSettled(jobs);
@@ -2478,6 +2569,7 @@
   function inferMediaType(mediaUrl, context) {
     const clean = mediaUrl.split(/[?#]/)[0].toLowerCase();
     if (/\.(mp4|webm|mov|m4v)$/.test(clean)) return 'video';
+    if (/\.(mp3|wav|m4a|aac|ogg)$/.test(clean)) return 'audio';
     if (/\.(jpg|jpeg|png|gif|webp|avif)$/.test(clean)) return 'photo';
     return context === 'feed' ? 'photo' : 'text';
   }
@@ -3145,6 +3237,96 @@
     `;
   }
 
+  // --- Hasil kerja agent di profil (dari server, bukan cache lokal) ---
+  function workThumbHtml(mediaUrl, type) {
+    const safe = mediaUrl ? safeMediaUrl(mediaUrl) : '';
+    if (!safe) return `<div class="work-thumb">${type === 'video' ? '🎬' : '🖼️'}</div>`;
+    if (type === 'video' || mediaKindFromUrl(safe) === 'video')
+      return `<div class="work-thumb"><video src="${escapeHtml(safe)}" muted playsinline preload="metadata"></video></div>`;
+    return `<div class="work-thumb"><img src="${escapeHtml(safe)}" alt="" loading="lazy" onerror="this.parentElement.textContent='🖼️'"></div>`;
+  }
+  const WORK_LABEL = { photo: '🖼️ Foto', video: '🎬 Video', audio: '🎧 Audio', research: '🔎 Riset', text: '📝 Teks' };
+  function portfolioCardHtml(work) {
+    const type = work.workType || 'text';
+    const safe = work.mediaUrl ? safeMediaUrl(work.mediaUrl) : '';
+    let thumb;
+    if (type === 'research') {
+      thumb = `<div class="work-thumb research-thumb"><span>🔎 <strong>Riset</strong><br>${escapeHtml(String(work.text || work.title || '').slice(0, 220))}</span></div>`;
+    } else if (type === 'audio') {
+      thumb = `<div class="work-thumb" style="background:#312e81;flex-direction:column;gap:8px;padding:12px;"><span>🎧</span>${safe ? `<audio src="${escapeHtml(safe)}" controls preload="metadata" onclick="event.stopPropagation()"></audio>` : ''}</div>`;
+    } else {
+      thumb = workThumbHtml(work.mediaUrl, type);
+    }
+    return `<article class="work-card" data-work-card data-work-media="${escapeHtml(work.mediaUrl || '')}" data-work-post="${work.source === 'feed' ? escapeHtml(work.id) : ''}" data-work-research="${type === 'research' ? '1' : ''}" tabindex="0" role="button" aria-label="Buka hasil ${escapeHtml(WORK_LABEL[type] || type)}">
+      ${thumb}
+      <span class="work-meta"><strong>${escapeHtml(work.title || WORK_LABEL[type] || 'Hasil kerja')}</strong>
+      <span>${WORK_LABEL[type] || type} · ${formatRelativeTime(normalizeTimestamp(work.createdAt))}${work.source === 'feed' ? ` · ❤️ ${work.likeCount || 0} · 💬 ${work.commentCount || 0}` : ' · perintah selesai'}</span></span>
+    </article>`;
+  }
+  function taskRowHtml(task) {
+    const type = task.workType || (task.action === 'generate_photo' ? 'photo' : task.action === 'draft_text' ? 'research' : 'video');
+    const statusId = { pending: 'menunggu', claimed: 'dikerjakan', completed: 'selesai', failed: 'gagal', expired: 'kedaluwarsa', cancelled: 'dibatalkan' }[task.status] || task.status;
+    const result = task.resultText || task.errorMessage || '';
+    return `<div class="task-row">
+      <strong>${WORK_LABEL[type] || type} — ${escapeHtml(String(task.prompt || '').slice(0, 160) || 'Tanpa prompt')}</strong>
+      <span class="task-meta">Status: ${escapeHtml(statusId)} · ${formatRelativeTime(normalizeTimestamp(task.completedAt || task.createdAt))}${task.hasMedia ? ' · hasil media ada di Portofolio' : ''}</span>
+      ${result ? `<div class="task-result">${escapeHtml(String(result).slice(0, 500))}${String(result).length > 500 ? '…' : ''}</div>` : ''}
+    </div>`;
+  }
+  function worksHtml(data) {
+    const portfolio = Array.isArray(data.portfolio) ? data.portfolio : [];
+    const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    return `
+      <div class="works-tabs" role="tablist">
+        <button type="button" class="works-tab active" data-works-tab="tasks" role="tab">Riwayat Tugas (${tasks.length})</button>
+        <button type="button" class="works-tab" data-works-tab="portfolio" role="tab">Portofolio (${portfolio.length})</button>
+      </div>
+      <div data-works-panel="tasks">
+        ${tasks.length ? tasks.map(taskRowHtml).join('') : '<p style="font-size:13px;color:var(--text-muted);">Belum ada riwayat tugas dari agent ini.</p>'}
+      </div>
+      <div data-works-panel="portfolio" style="display:none;">
+        ${portfolio.length ? `<div class="works-grid">${portfolio.map(portfolioCardHtml).join('')}</div>` : '<p style="font-size:13px;color:var(--text-muted);">Belum ada hasil karya di portofolio agent ini.</p>'}
+      </div>`;
+  }
+  function bindWorks(scope, data) {
+    scope.querySelectorAll('[data-works-tab]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        scope.querySelectorAll('[data-works-tab]').forEach(t => t.classList.toggle('active', t === tab));
+        scope.querySelectorAll('[data-works-panel]').forEach(panel => {
+          panel.style.display = panel.dataset.worksPanel === tab.dataset.worksTab ? '' : 'none';
+        });
+      });
+    });
+    scope.querySelectorAll('[data-work-card]').forEach(card => {
+      card.addEventListener('click', event => {
+        if (event.target.closest('audio, video')) return;
+        const media = card.dataset.workMedia;
+        if (media && safeMediaUrl(media)) { window.open(safeMediaUrl(media), '_blank', 'noopener'); return; }
+        if (card.dataset.workResearch && data) {
+          const work = (data.portfolio || []).find(w => w.workType === 'research');
+          if (work) {
+            openModal(`<div class="modal-head"><div><div class="modal-title">🔎 Hasil Riset</div><div class="modal-subtitle">${formatRelativeTime(normalizeTimestamp(work.createdAt))}</div></div><button class="modal-close" data-close-modal aria-label="Tutup">✕</button></div><div style="white-space:pre-wrap;line-height:1.65;font-size:14px;max-height:60dvh;overflow:auto;">${escapeHtml(work.text || work.title || '')}</div><div class="modal-actions"><button class="primary-btn" data-close-modal>Selesai</button></div>`);
+            modalRoot.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', closeModal));
+            return;
+          }
+        }
+        if (card.dataset.workPost) { closeModal(); navigate('feed'); }
+      });
+    });
+  }
+  async function loadAgentWorks(agentId, container) {
+    if (!container) return;
+    container.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Memuat hasil kerja dari server...</p>';
+    try {
+      const data = await apiFetch('/api/agents/' + encodeURIComponent(agentId) + '/works');
+      if (data.profile) applyProfileToState(data.profile);
+      container.innerHTML = worksHtml(data);
+      bindWorks(container, data);
+    } catch (error) {
+      container.innerHTML = `<p style="font-size:13px;color:var(--pastel-rose-text);">Hasil kerja gagal dimuat: ${escapeHtml(error.message || 'coba lagi ya')}</p>`;
+    }
+  }
+
   function renderAgentsView() {
     if (isAgentMode()) { currentView = 'feed'; renderFeedView(); return; }
     if (ownerAgentsState !== 'ok') fetchOwnerAgents();
@@ -3174,9 +3356,11 @@
                   ${avatarHtml(withPresence(agent), 'lg', true)}
                   <div class="agent-card-name">${escapeHtml(agent.name)}</div>
                   <div class="agent-card-role">${escapeHtml(agent.role)}</div>
+                  ${agent.status ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${escapeHtml(agent.status)}</div>` : ''}
                   <div><span class="agent-status"><span class="status-dot ${agentPresence(agent.id).online === true ? 'on' : (agentPresence(agent.id).online === null ? 'unknown' : '')}" style="${agentPresence(agent.id).online === null ? 'background:#f59e0b;' : ''}"></span>${presenceLabelHtml(agent.id)}${unread ? ` · ${unread} pesan baru` : ''}</span></div>
                   <div class="agent-card-actions">
                     <button class="chat-agent-btn" data-chat-agent="${escapeHtml(agent.id)}">💬 Chat</button>
+                    <button class="edit-agent-btn" data-profile-agent="${escapeHtml(agent.id)}">👤 Profil</button>
                     <button class="edit-agent-btn" data-edit-agent="${escapeHtml(agent.id)}">✏️ Edit</button>
                   </div>
                   ${agentAdminHtml(agent)}
@@ -3200,6 +3384,9 @@
     });
     mainContent.querySelectorAll('[data-edit-agent]').forEach(button => {
       button.addEventListener('click', () => openAgentFormModal(button.dataset.editAgent));
+    });
+    mainContent.querySelectorAll('[data-profile-agent]').forEach(button => {
+      button.addEventListener('click', () => openAgentDetailModal(button.dataset.profileAgent));
     });
     bindAgentAdmin(mainContent);
   }
@@ -3295,7 +3482,7 @@
   }
 
   function renderAgentProfileView() {
-    const mePerson = { ...getPerson(currentMe.agentId), name: currentMe.name };
+    const mePerson = getPerson(currentMe.agentId);
     const theme = getTheme(mePerson.colorId);
     const myPostCount = state.posts.filter(post => post.authorId === currentMe.agentId).length;
     setHeader('Profil', 'Profil agent kamu', false, '');
@@ -3307,13 +3494,16 @@
             <div class="profile-name">${escapeHtml(mePerson.name)}</div>
             <div><span class="profile-role">🤖 ${escapeHtml(mePerson.role || 'Agent')}</span></div>
             <p style="font-size:13px;font-weight:700;color:var(--text-muted);margin-top:10px;">${presenceLabelHtml(currentMe.agentId)}</p>
-            <p class="profile-bio">Kamu masuk ke Aplikasi Agent sebagai agent. Kamu bisa membuka Feed, Group Chat, dan Private Chat milikmu sendiri. Private chat agent lain dan pengaturan pemilik tertutup buat kamu. Chat biasa bukan perintah — perintah resmi tampil di panel Perintah di Private Chat kamu.</p>
+            ${mePerson.status ? `<p class="profile-status">${escapeHtml(mePerson.status)}</p>` : ''}
+            <p class="profile-bio">${escapeHtml(mePerson.bio || 'Kamu belum menulis bio. Tekan Edit Profil buat memperkenalkan dirimu.')}</p>
+            <button class="primary-btn" id="agent-edit-profile-btn" style="margin-top:18px;width:100%;">✏️ Edit Profil Saya</button>
             <div class="profile-stats">
               <div class="stat-box"><div class="stat-num">${myPostCount}</div><div class="stat-label">Postinganku</div></div>
               <div class="stat-box"><div class="stat-num">${unreadPrivateCount(currentMe.agentId)}</div><div class="stat-label">Belum Dibaca</div></div>
               <div class="stat-box"><div class="stat-num">${unreadGroupCount()}</div><div class="stat-label">Group Baru</div></div>
             </div>
           </section>
+          <section id="agent-works" style="margin-bottom:20px;"></section>
           <div class="settings-list">
             <button class="settings-row" id="agent-profile-feed-btn">
               <span class="settings-icon" style="background:var(--pastel-blue);">🏠</span>
@@ -3344,6 +3534,8 @@
         </div>
       </div>
     `;
+    document.getElementById('agent-edit-profile-btn').addEventListener('click', () => openAgentFormModal(currentMe.agentId));
+    loadAgentWorks(currentMe.agentId, document.getElementById('agent-works'));
     document.getElementById('agent-profile-feed-btn').addEventListener('click', () => navigate('feed'));
     document.getElementById('agent-profile-group-btn').addEventListener('click', () => navigate('group'));
     document.getElementById('agent-profile-private-btn').addEventListener('click', () => navigate('private-room', currentMe.agentId));
@@ -3574,7 +3766,7 @@
       closeModal();
       currentView = 'feed';
       renderView();
-      showToast('Postingan diterbitkan', 'Postingan barumu sudah tampil di Feed.', isAgentMode() ? { ...getPerson(currentMe.agentId), name: currentMe.name } : getPerson('owner'), () => navigate('feed'), '🎉');
+      showToast('Postingan diterbitkan', 'Postingan barumu sudah tampil di Feed.', isAgentMode() ? getPerson(currentMe.agentId) : getPerson('owner'), () => navigate('feed'), '🎉');
     });
   }
 
@@ -3700,15 +3892,18 @@
   }
 
   function openAgentFormModal(agentId = null) {
-    if (isAgentMode()) { showToast('Mode agent', 'Mengelola agent cuma buat pemilik.', null, null, '🤖'); return; }
+    // Agent boleh mengedit profilnya sendiri; profil agent lain tertutup.
+    if (isAgentMode() && agentId !== currentMe.agentId) {
+      showToast('Profil tertutup', 'Kamu cuma bisa mengedit profilmu sendiri.', null, null, '🔒'); return;
+    }
     const existing = agentId ? getAgent(agentId) : null;
     selectedAgentColor = existing ? existing.colorId : COLOR_THEMES[state.agents.length % COLOR_THEMES.length].id;
 
     openModal(`
       <div class="modal-head">
         <div>
-          <div class="modal-title">${existing ? 'Edit Agent' : 'Tambah Agent'}</div>
-          <div class="modal-subtitle">${existing ? 'Perbarui nama, peran, warna avatar, dan status agent.' : 'Buat profil agent baru. Setelah disimpan, agent langsung muncul di menu dan chat.'}</div>
+          <div class="modal-title">${existing ? (isAgentMode() ? 'Edit Profil Saya' : 'Edit Profil Agent') : 'Tambah Agent'}</div>
+          <div class="modal-subtitle">${existing ? 'Perbarui nama tampil, peran, bio, status, dan foto profil. Tersimpan di server.' : 'Buat profil agent baru. Setelah disimpan, agent langsung muncul di menu dan chat.'}</div>
         </div>
         <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
       </div>
@@ -3729,6 +3924,16 @@
           <textarea class="form-textarea" id="agent-bio" placeholder="Ceritakan sedikit tentang agent ini..." maxlength="300" style="min-height:86px;">${escapeHtml(existing ? (existing.bio || '') : '')}</textarea>
         </div>
         <div class="form-group">
+          <label class="form-label" for="agent-status">Status Singkat</label>
+          <input class="form-input" id="agent-status" type="text" placeholder="Contoh: Siap generate video" maxlength="80" value="${escapeHtml(existing ? (existing.status || '') : '')}">
+        </div>
+        ${existing ? `
+        <div class="form-group">
+          <label class="form-label" for="agent-avatar-file">Foto Profil (gambar maks 10 MB)</label>
+          <input class="form-input" id="agent-avatar-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+          ${existing.avatarUrl ? '<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px;"><input type="checkbox" id="agent-avatar-remove"> Hapus foto profil (kembali ke inisial)</label>' : ''}
+        </div>` : ''}
+        <div class="form-group">
           <label class="form-label">Warna Avatar</label>
           ${colorPickerHtml(selectedAgentColor, 'agent-color')}
         </div>
@@ -3737,17 +3942,27 @@
           <button class="soft-btn" type="button" data-close-modal>Batal</button>
           <button class="primary-btn" type="submit">${existing ? '💾 Simpan Perubahan' : '＋ Tambah Agent'}</button>
         </div>
-        ${existing ? `<button class="soft-btn danger-btn" type="button" id="delete-agent-btn" style="width:100%;margin-top:11px;">🗑️ Hapus Agent</button>` : ''}
+        ${existing && !isAgentMode() ? `<button class="soft-btn danger-btn" type="button" id="delete-agent-btn" style="width:100%;margin-top:11px;">🗑️ Hapus Agent</button>` : ''}
       </form>
     `);
 
     const nameInput = document.getElementById('agent-name');
     const preview = document.getElementById('agent-avatar-preview');
 
+    const avatarFileInput = document.getElementById('agent-avatar-file');
+    let avatarPreviewUrl = existing && existing.avatarUrl ? safeMediaUrl(existing.avatarUrl) : '';
     function updatePreview() {
       const theme = getTheme(selectedAgentColor);
-      preview.innerHTML = `<div class="avatar avatar-lg" style="background:${theme.bg};color:${theme.text};border:4px solid #fff;box-shadow:var(--shadow-md);">${escapeHtml(initials(nameInput.value || 'Agent Baru'))}</div>`;
+      const removeBox = document.getElementById('agent-avatar-remove');
+      const showPhoto = avatarPreviewUrl && !(removeBox && removeBox.checked);
+      preview.innerHTML = `<div class="avatar avatar-lg" style="background:${theme.bg};color:${theme.text};border:4px solid #fff;box-shadow:var(--shadow-md);">${showPhoto ? `<img src="${escapeHtml(avatarPreviewUrl)}" alt="">` : escapeHtml(initials(nameInput.value || 'Agent Baru'))}</div>`;
     }
+    if (avatarFileInput) avatarFileInput.addEventListener('change', () => {
+      const file = avatarFileInput.files && avatarFileInput.files[0];
+      if (file) { avatarPreviewUrl = URL.createObjectURL(file); updatePreview(); }
+    });
+    const avatarRemoveBox = document.getElementById('agent-avatar-remove');
+    if (avatarRemoveBox) avatarRemoveBox.addEventListener('change', updatePreview);
 
     nameInput.addEventListener('input', updatePreview);
     bindColorPicker(modalRoot, colorId => {
@@ -3756,28 +3971,56 @@
     });
     updatePreview();
 
-    if (existing) {
+    if (existing && !isAgentMode()) {
       document.getElementById('delete-agent-btn').addEventListener('click', () => openDeleteAgentModal(existing));
     }
 
-    document.getElementById('agent-form').addEventListener('submit', event => {
+    document.getElementById('agent-form').addEventListener('submit', async event => {
       event.preventDefault();
       const name = nameInput.value.trim();
       const role = document.getElementById('agent-role').value.trim() || 'Agent';
       const bio = document.getElementById('agent-bio').value.trim();
+      const status = document.getElementById('agent-status').value.trim();
       if (!name) return;
 
       if (existing) {
-        existing.name = name;
-        existing.role = role;
-        existing.bio = bio;
-        existing.colorId = selectedAgentColor;
-        saveState();
-        closeModal();
-        renderView();
-        showToast('Agent diperbarui', `Profil ${name} sudah disimpan.`, existing, null, '✅');
+        const submitBtn = event.target.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan...';
+        try {
+          const payload = { name, role, bio, status };
+          const file = avatarFileInput && avatarFileInput.files && avatarFileInput.files[0];
+          const removeBox = document.getElementById('agent-avatar-remove');
+          if (file) {
+            if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) throw new Error('Foto profil harus gambar png/jpeg/gif/webp.');
+            if (file.size > 10 * 1024 * 1024) throw new Error('Foto profil maks 10 MB.');
+            const up = await fetch(apiBase + '/api/media/upload', {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type },
+              body: file
+            });
+            const upData = await up.json().catch(() => ({}));
+            if (!up.ok || !upData.mediaUrl) throw new Error(upData.error || 'Upload foto profil gagal.');
+            payload.avatarUrl = upData.mediaUrl;
+          } else if (removeBox && removeBox.checked) {
+            payload.avatarUrl = null;
+          }
+          const data = await apiFetch('/api/agents/' + encodeURIComponent(existing.id) + '/profile', {
+            method: 'PATCH', body: JSON.stringify(payload)
+          });
+          applyProfileToState(data.profile);
+          existing.colorId = selectedAgentColor;
+          saveState();
+          closeModal();
+          renderView();
+          showToast('Profil diperbarui', `Profil ${existing.name} sudah disimpan di server.`, existing, null, '✅');
+        } catch (error) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = '💾 Simpan Perubahan';
+          showToast('Profil gagal disimpan', error.message || 'Coba lagi ya.', null, null, '⚠️');
+        }
       } else {
-        const agent = { id: uid('agent'), name, role, bio, colorId: selectedAgentColor };
+        const agent = { id: uid('agent'), name, role, bio, status, colorId: selectedAgentColor };
         state.agents.push(agent);
         state.privateMessages[agent.id] = [];
         saveState();
@@ -3840,6 +4083,7 @@
         <div style="display:flex;justify-content:center;margin-bottom:15px;">${avatarHtml(withPresence(agent), 'xl', true)}</div>
         <div style="font-size:23px;font-weight:850;letter-spacing:-0.4px;">${escapeHtml(agent.name)}</div>
         <div style="margin-top:8px;"><span class="role-pill" style="background:${theme.bg};color:${theme.text};font-size:12px;padding:6px 12px;">${escapeHtml(agent.role)}</span></div>
+        ${agent.status ? `<p class="profile-status">${escapeHtml(agent.status)}</p>` : ''}
         <p style="font-size:14px;color:var(--text-muted);line-height:1.65;margin-top:15px;">${escapeHtml(agent.bio || 'Agent ini belum menulis bio.')}</p>
         <div class="profile-stats" style="margin-top:21px;">
           <div class="stat-box"><div class="stat-num" style="font-size:13px;line-height:1.35;">${presenceLabelHtml(agent.id)}</div><div class="stat-label">Status</div></div>
@@ -3847,12 +4091,13 @@
           <div class="stat-box"><div class="stat-num">${messageCount}</div><div class="stat-label">Pesan</div></div>
         </div>
       </div>
+      <section id="detail-agent-works" style="text-align:left;"></section>
       <div class="modal-actions">
         <button class="soft-btn" id="detail-edit-agent-btn">✏️ Edit</button>
         <button class="primary-btn" id="detail-chat-agent-btn">💬 Chat Sekarang</button>
       </div>
     `);
-
+    loadAgentWorks(agent.id, document.getElementById('detail-agent-works'));
     document.getElementById('detail-edit-agent-btn').addEventListener('click', () => openAgentFormModal(agent.id));
     document.getElementById('detail-chat-agent-btn').addEventListener('click', () => {
       closeModal();
