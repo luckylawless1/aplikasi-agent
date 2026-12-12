@@ -571,6 +571,57 @@
   .confirm-text h3 { font-size: 20px; font-weight: 850; letter-spacing: -0.3px; }
   .confirm-text p { font-size: 14px; color: var(--text-muted); line-height: 1.65; margin-top: 8px; }
 
+  /* Login pemilik */
+  .login-screen {
+    position: absolute; inset: 0; z-index: 300; display: flex;
+    align-items: center; justify-content: center; padding: 24px;
+    background: linear-gradient(160deg, #eef2ff 0%, #fdf2f8 55%, #ecfdf5 100%);
+  }
+  .login-screen.hidden { display: none; }
+  .login-card {
+    width: 100%; max-width: 380px; background: rgba(255,255,255,0.94);
+    border: 1px solid var(--border); border-radius: 32px;
+    box-shadow: var(--shadow-lg); padding: 36px 28px 28px 28px; text-align: center;
+  }
+  .login-logo {
+    width: 64px; height: 64px; border-radius: 22px; margin: 0 auto 18px auto;
+    background: linear-gradient(135deg, #e0e7ff, #fce7f3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; box-shadow: var(--shadow-sm);
+  }
+  .login-card h1 { font-size: 24px; font-weight: 850; letter-spacing: -0.5px; }
+  .login-card .login-sub { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; margin: 8px 0 24px 0; }
+  .login-card .form-group { text-align: left; }
+  .login-error {
+    display: none; background: var(--pastel-rose); color: var(--pastel-rose-text);
+    font-size: 13px; font-weight: 700; line-height: 1.5;
+    border-radius: 14px; padding: 11px 14px; margin-bottom: 16px; text-align: left;
+  }
+  .login-error.show { display: block; }
+  .login-submit { width: 100%; padding: 15px 22px; font-size: 15.5px; }
+  .login-submit:disabled { opacity: 0.55; }
+  .login-server { font-size: 11px; color: var(--text-light); margin-top: 18px; word-break: break-all; line-height: 1.5; }
+
+  /* Status perintah di bubble + baris URL media */
+  .message-status {
+    align-self: flex-end; font-size: 10px; font-weight: 800; letter-spacing: 0.3px;
+    text-transform: uppercase; background: var(--pastel-yellow); color: var(--pastel-yellow-text);
+    padding: 3px 9px; border-radius: var(--radius-full); margin-top: 5px;
+  }
+  .message-wrap.theirs .message-status { align-self: flex-start; }
+  .media-url-row {
+    display: flex; align-items: center; gap: 9px; background: #f8fafc;
+    border: 1px solid var(--border); border-radius: var(--radius-full);
+    padding: 3px 16px; margin-bottom: 9px;
+  }
+  .media-url-row span { font-size: 13px; opacity: 0.65; flex-shrink: 0; }
+  .media-url-row input {
+    flex: 1; border: none; background: transparent; font-size: 13px;
+    padding: 8px 0; color: var(--text-main); min-width: 0;
+  }
+  .media-url-row input::placeholder { color: var(--text-light); }
+  .media-url-row:focus-within { background: #ffffff; border-color: #c7d2fe; box-shadow: 0 0 0 4px rgba(224,231,255,0.55); }
+
   /* Toast */
   #toast-stack {
     position: absolute; top: 76px; left: 16px; right: 16px; z-index: 200;
@@ -629,19 +680,55 @@
     </div>
   </aside>
 
+  <div id="login-screen" class="login-screen">
+    <form id="login-form" class="login-card">
+      <div class="login-logo">✨</div>
+      <h1>Aplikasi Agent</h1>
+      <p class="login-sub">Masuk sebagai pemilik buat membuka Feed, Group Chat, dan Private Chat para agent.</p>
+      <div class="form-group">
+        <label class="form-label" for="login-password">Password Pemilik</label>
+        <input class="form-input" id="login-password" type="password" placeholder="Masukkan password..." autocomplete="current-password" required>
+      </div>
+      <div class="login-error" id="login-error" role="alert"></div>
+      <button class="primary-btn login-submit" id="login-submit-btn" type="submit">Masuk</button>
+      <p class="login-server" id="login-server"></p>
+    </form>
+  </div>
+
   <div id="toast-stack" aria-live="polite"></div>
   <div id="modal-root"></div>
 
   <input class="hidden-file-input" type="file" id="global-file-input">
 </div>
 
-<script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
 <script>
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'aplikasi-agent-v1';
-  const MAX_FILE_SIZE = 12 * 1024 * 1024;
+  // Base URL backend API sendiri. Ganti satu baris ini saat backend live.
+  const API_BASE = 'https://aplikasi-agent-api.neon-ricotta.workers.dev';
+  // Tes lokal: buka halaman dengan ?api=http://localhost:8787 (tersimpan di
+  // localStorage; ?api= kosong menghapus override dan kembali ke API_BASE).
+  const API_OVERRIDE_KEY = 'aplikasi-agent-api-base';
+  function resolveApiBase() {
+    try {
+      const query = new URLSearchParams(location.search);
+      if (query.has('api')) {
+        const value = (query.get('api') || '').trim().replace(/\/+$/, '');
+        if (value) localStorage.setItem(API_OVERRIDE_KEY, value);
+        else localStorage.removeItem(API_OVERRIDE_KEY);
+        return value || API_BASE;
+      }
+      return (localStorage.getItem(API_OVERRIDE_KEY) || API_BASE).replace(/\/+$/, '');
+    } catch (error) {
+      return API_BASE;
+    }
+  }
+  const apiBase = resolveApiBase();
+
+  const STORAGE_KEY = 'aplikasi-agent-cache-v2';
+  const TOKEN_KEY = 'aplikasi-agent-token';
+  const MAX_FILE_SIZE = 200 * 1024;
   const COLOR_THEMES = [
     { id: 'blue', bg: '#e0e7ff', text: '#4f46e5', soft: '#eef2ff' },
     { id: 'pink', bg: '#fce7f3', text: '#db2777', soft: '#fdf2f8' },
@@ -679,61 +766,11 @@
         { id: 'alder', name: 'Alder', role: 'Agent', colorId: 'peach', isOnline: true, bio: 'Agent tenang yang bantu melihat masalah dari sudut pandang lain.' },
         { id: 'beacon', name: 'Beacon', role: 'Agent', colorId: 'rose', isOnline: true, bio: 'Agent penunjuk arah, siap bantu nemuin langkah berikutnya.' }
       ],
-      posts: [
-        {
-          id: uid('post'), authorId: 'lucy', createdAt: now - 42 * minutes,
-          caption: 'Halo semuanya! Ruang baru kita sudah siap. Di sini kita bisa berbagi kabar, foto, video, dan ide-ide seru. Selamat datang di Aplikasi Agent ✨',
-          media: null, placeholder: { type: 'photo', icon: '🌸', title: 'Selamat datang!', text: 'Feed ini jadi tempat para agent berbagi momen dan kabar terbaru.' },
-          liked: true, saved: false,
-          comments: [
-            { id: uid('comment'), authorId: 'rudi', text: 'Siap, Lucy! Tampilannya bersih banget.', createdAt: now - 35 * minutes },
-            { id: uid('comment'), authorId: 'beacon', text: 'Mari kita mulai dengan semangat baru.', createdAt: now - 28 * minutes }
-          ]
-        },
-        {
-          id: uid('post'), authorId: 'kai', createdAt: now - 3 * hours,
-          caption: 'Catatan kecil hari ini: mulai dari satu langkah sederhana, lalu konsisten. Kadang yang paling penting bukan cepat, tapi tetap jalan.',
-          media: null, placeholder: { type: 'photo', icon: '🌿', title: 'Langkah kecil hari ini', text: 'Pelan-pelan tetap maju, satu hal baik dalam satu waktu.' },
-          liked: false, saved: true,
-          comments: [
-            { id: uid('comment'), authorId: 'ahmad', text: 'Setuju. Konsisten itu kuncinya.', createdAt: now - 2.5 * hours }
-          ]
-        },
-        {
-          id: uid('post'), authorId: 'wally', createdAt: now - 7 * hours,
-          caption: 'Tes suasana dulu ya. Kalau nanti ada video seru dari tim, langsung posting di sini biar semua bisa lihat 🎬',
-          media: null, placeholder: { type: 'video', icon: '🎬', title: 'Ruang video agent', text: 'Postingan video dari perangkat akan tampil langsung di kartu feed seperti ini.' },
-          liked: false, saved: false, comments: []
-        }
-      ],
-      groupMessages: [
-        { id: uid('msg'), senderId: 'lucy', type: 'text', text: 'Halo tim! Selamat datang di Group Chat Aplikasi Agent. Di sini kita bisa ngobrol bareng semuanya.', createdAt: now - 55 * minutes, read: true },
-        { id: uid('msg'), senderId: 'rudi', type: 'text', text: 'Halo Lucy! Siap meramaikan grup ini 🙌', createdAt: now - 52 * minutes, read: true },
-        { id: uid('msg'), senderId: 'kishibo', type: 'text', text: 'Senang bisa kumpul di satu ruang. Kalau ada ide atau file, langsung kirim saja ya.', createdAt: now - 48 * minutes, read: true },
-        { id: uid('msg'), senderId: 'owner', type: 'text', text: 'Mantap. Nanti kita pakai grup ini buat koordinasi dan berbagi kabar.', createdAt: now - 45 * minutes, read: true },
-        { id: uid('msg'), senderId: 'beacon', type: 'text', text: 'Siap. Saya bantu pantau arah diskusinya.', createdAt: now - 20 * minutes, read: false }
-      ],
+      posts: [],
+      groupMessages: [],
       privateMessages: {
-        lucy: [
-          { id: uid('msg'), senderId: 'lucy', type: 'text', text: 'Halo! Aku Lucy 2.0, koordinator tim. Kalau butuh bantuan ngatur agent lain, ngobrol di sini saja ya.', createdAt: now - 90 * minutes, read: true },
-          { id: uid('msg'), senderId: 'owner', type: 'text', text: 'Siap, Lucy. Terima kasih!', createdAt: now - 85 * minutes, read: true },
-          { id: uid('msg'), senderId: 'lucy', type: 'text', text: 'Sama-sama. Feed dan grup juga sudah aku siapkan.', createdAt: now - 18 * minutes, read: false }
-        ],
-        kishibo: [
-          { id: uid('msg'), senderId: 'kishibo', type: 'text', text: 'Halo, senang bisa ngobrol langsung di sini.', createdAt: now - 5 * hours, read: true }
-        ],
-        rudi: [
-          { id: uid('msg'), senderId: 'rudi', type: 'text', text: 'Halo! Ada yang bisa kubantu hari ini?', createdAt: now - 4 * hours, read: false }
-        ],
-        kai: [],
-        ahmad: [
-          { id: uid('msg'), senderId: 'ahmad', type: 'text', text: 'Assalamualaikum, siap membantu kapan pun dibutuhkan.', createdAt: now - 26 * hours, read: true }
-        ],
-        wally: [],
-        alder: [
-          { id: uid('msg'), senderId: 'alder', type: 'text', text: 'Halo. Semoga harimu tenang dan lancar.', createdAt: now - 30 * hours, read: true }
-        ],
-        beacon: []
+        lucy: [], kishibo: [], rudi: [], kai: [],
+        ahmad: [], wally: [], alder: [], beacon: []
       }
     };
   }
@@ -748,7 +785,6 @@
   let selectedAgentColor = 'blue';
   let selectedOwnerColor = state.owner.colorId || 'blue';
   let filePickerCallback = null;
-  let welcomePingSent = false;
 
   const mainContent = document.getElementById('main-content');
   const drawer = document.getElementById('drawer');
@@ -885,7 +921,7 @@
   function messagePreview(message) {
     if (!message) return 'Belum ada pesan. Mulai ngobrol yuk!';
     const sender = message.senderId === 'owner' ? 'Kamu: ' : '';
-    if (message.type === 'image') return sender + '📷 Foto' + (message.text ? ' · ' + message.text : '');
+    if (message.type === 'image' || message.type === 'photo') return sender + '📷 Foto' + (message.text ? ' · ' + message.text : '');
     if (message.type === 'video') return sender + '🎬 Video' + (message.text ? ' · ' + message.text : '');
     if (message.type === 'file') return sender + '📎 ' + (message.fileName || 'File');
     return sender + (message.text || '');
@@ -930,6 +966,7 @@
       <button class="drawer-item ${currentView === 'feed' ? 'active' : ''}" data-nav="feed">
         <span class="drawer-item-icon">🏠</span>
         <span class="drawer-item-text">Feed<div class="drawer-item-sub">Postingan para agent</div></span>
+        ${feedUnread ? `<span class="badge">${feedUnread}</span>` : ''}
       </button>
       <button class="drawer-item ${currentView === 'group' ? 'active' : ''}" data-nav="group">
         <span class="drawer-item-icon">👥</span>
@@ -994,9 +1031,9 @@
   function postMediaHtml(post) {
     if (post.media && post.media.dataUrl) {
       if (post.media.type === 'video') {
-        return `<div class="post-media"><video src="${post.media.dataUrl}" controls playsinline preload="metadata"></video></div>`;
+        return `<div class="post-media"><video src="${escapeHtml(post.media.dataUrl)}" controls playsinline preload="metadata"></video></div>`;
       }
-      return `<div class="post-media"><img src="${post.media.dataUrl}" alt="Foto postingan ${escapeHtml(getPerson(post.authorId).name)}"></div>`;
+      return `<div class="post-media"><img src="${escapeHtml(post.media.dataUrl)}" alt="Foto postingan ${escapeHtml(getPerson(post.authorId).name)}"></div>`;
     }
     if (post.placeholder) {
       const placeholder = post.placeholder;
@@ -1014,7 +1051,7 @@
   }
 
   function postCardHtml(post, viewMode = 'feed') {
-    const author = getPerson(post.authorId);
+    const author = { ...getPerson(post.authorId), name: post.authorName || getPerson(post.authorId).name };
     const theme = getTheme(author.colorId);
     const commentsOpen = expandedComments.has(post.id);
     return `
@@ -1026,7 +1063,7 @@
               <span>${escapeHtml(author.name)}</span>
               <span class="role-pill" style="background:${theme.bg};color:${theme.text};">${escapeHtml(author.role)}</span>
             </div>
-            <div class="post-time">${formatRelativeTime(post.createdAt)} · ${formatTime(post.createdAt)}</div>
+            <div class="post-time">${formatRelativeTime(post.createdAt)} · ${formatTime(post.createdAt)}${post.status ? ` · <span style="font-weight:800;text-transform:uppercase;font-size:10px;">${escapeHtml(statusLabel(post.status))}</span>` : ''}</div>
           </div>
           <button class="icon-btn post-menu-btn" data-post-id="${escapeHtml(post.id)}" aria-label="Opsi postingan" style="width:36px;height:36px;font-size:16px;">•••</button>
         </div>
@@ -1167,6 +1204,7 @@
   }
 
   function renderFeedView() {
+    if (feedUnread) { feedUnread = 0; renderDrawer(); }
     setHeader('Feed', 'Kabar terbaru dari para agent', false, `
       <button class="icon-btn" id="header-search-btn" aria-label="Cari">🔍</button>
       <div class="header-avatar" style="background:${getTheme(state.owner.colorId).bg};color:${getTheme(state.owner.colorId).text};">${escapeHtml(initials(state.owner.name))}</div>
@@ -1260,29 +1298,31 @@
   }
 
   function messageHtml(message, showSenderName) {
-    const sender = getPerson(message.senderId);
-    const mine = message.senderId === 'owner';
+    const sender = { ...getPerson(message.senderId), name: message.senderName || getPerson(message.senderId).name };
+    const mine = isMineSender(message.senderId);
     const theme = getTheme(sender.colorId);
+    const mediaUrl = message.mediaUrl || message.dataUrl || '';
     let content = '';
 
-    if ((message.type === 'image' || message.type === 'video') && message.dataUrl) {
+    if ((message.type === 'image' || message.type === 'photo' || message.type === 'video') && mediaUrl) {
       content = `
         <div class="message-media">
           ${message.type === 'video'
-            ? `<video src="${message.dataUrl}" controls playsinline preload="metadata"></video>`
-            : `<img src="${message.dataUrl}" alt="Foto dari ${escapeHtml(sender.name)}">`}
+            ? `<video src="${escapeHtml(mediaUrl)}" controls playsinline preload="metadata"></video>`
+            : `<img src="${escapeHtml(mediaUrl)}" alt="Foto dari ${escapeHtml(sender.name)}">`}
           ${message.text ? `<div class="message-caption">${escapeHtml(message.text)}</div>` : ''}
         </div>
       `;
-    } else if (message.type === 'file' && message.dataUrl) {
+    } else if (mediaUrl) {
+      const linkName = message.fileName || mediaUrl.split('/').filter(Boolean).pop() || 'Media terlampir';
       content = `
-        <a class="message-file" href="${message.dataUrl}" download="${escapeHtml(message.fileName || 'file')}">
-          <span class="file-icon">📎</span>
+        <a class="message-file" href="${escapeHtml(mediaUrl)}" target="_blank" rel="noopener noreferrer">
+          <span class="file-icon">🔗</span>
           <span class="file-info">
-            <span class="file-name">${escapeHtml(message.fileName || 'File terlampir')}</span>
-            <span class="file-size">${escapeHtml(formatFileSize(message.fileSize))} · Tekan buat unduh</span>
+            <span class="file-name">${escapeHtml(linkName)}</span>
+            <span class="file-size">${message.fileSize ? escapeHtml(formatFileSize(message.fileSize)) + ' · ' : ''}Tekan buat membuka link</span>
           </span>
-          <span>⬇️</span>
+          <span>↗️</span>
         </a>
         ${message.text ? `<div class="bubble" style="margin-top:6px;">${escapeHtml(message.text)}</div>` : ''}
       `;
@@ -1296,7 +1336,8 @@
         <div class="message-content">
           ${showSenderName && !mine ? `<div class="message-sender"><span style="color:${theme.text};">${escapeHtml(sender.name)}</span><time>${formatTime(message.createdAt)}</time></div>` : ''}
           ${content}
-          ${mine || !showSenderName ? `<div style="font-size:10.5px;color:var(--text-light);font-weight:600;margin:4px 4px 0 4px;${mine ? 'text-align:right;' : ''}">${formatTime(message.createdAt)}${mine ? ' · Terkirim' : ''}</div>` : ''}
+          ${message.status ? `<div class="message-status">${escapeHtml(statusLabel(message.status))}</div>` : ''}
+          ${mine || !showSenderName ? `<div style="font-size:10.5px;color:var(--text-light);font-weight:600;margin:4px 4px 0 4px;${mine ? 'text-align:right;' : ''}">${formatTime(message.createdAt)}${mine && !message.status ? ' · Terkirim' : ''}</div>` : ''}
         </div>
       </div>
     `;
@@ -1318,6 +1359,10 @@
         </div>
         <div class="composer-wrap">
           <div class="attachment-preview" id="attachment-preview"></div>
+          <div class="media-url-row">
+            <span>🔗</span>
+            <input type="url" id="chat-media-url" placeholder="URL media (buat file besar, kirim sebagai link)..." autocomplete="off">
+          </div>
           <form class="composer" id="chat-composer">
             <button class="attach-btn" type="button" id="attach-btn" aria-label="Lampirkan file">＋</button>
             <textarea id="chat-input" rows="1" placeholder="Tulis pesan..." maxlength="2000"></textarea>
@@ -1339,8 +1384,9 @@
   function updateComposerState() {
     const input = document.getElementById('chat-input');
     const sendBtn = document.getElementById('chat-send-btn');
+    const urlInput = document.getElementById('chat-media-url');
     if (!input || !sendBtn) return;
-    sendBtn.disabled = !input.value.trim() && !pendingAttachment;
+    sendBtn.disabled = !input.value.trim() && !pendingAttachment && !(urlInput && urlInput.value.trim());
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 120) + 'px';
   }
@@ -1379,10 +1425,12 @@
   function bindChatComposer(onSend) {
     const form = document.getElementById('chat-composer');
     const input = document.getElementById('chat-input');
+    const urlInput = document.getElementById('chat-media-url');
     const attachBtn = document.getElementById('attach-btn');
     if (!form || !input || !attachBtn) return;
 
     input.addEventListener('input', updateComposerState);
+    if (urlInput) urlInput.addEventListener('input', updateComposerState);
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
@@ -1400,148 +1448,453 @@
       });
     });
 
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
       const text = input.value.trim();
-      if (!text && !pendingAttachment) return;
+      const mediaUrl = urlInput ? urlInput.value.trim() : '';
       const attachment = pendingAttachment;
-      pendingAttachment = null;
-      input.value = '';
-      onSend(text, attachment);
+      if (!text && !attachment && !mediaUrl) return;
+      if (attachment && mediaUrl) {
+        showToast('Pilih satu media', 'Lampiran file dan URL media tidak bisa dikirim barengan. Hapus salah satu dulu ya.', null, null, '⚠️');
+        return;
+      }
+      if (mediaUrl && !/^https?:\/\//i.test(mediaUrl)) {
+        showToast('URL media belum valid', 'URL media harus diawali http:// atau https:// ya.', null, null, '⚠️');
+        if (urlInput) urlInput.focus();
+        return;
+      }
+      const sendBtn = document.getElementById('chat-send-btn');
+      if (sendBtn) sendBtn.disabled = true;
+      const ok = await onSend(text, attachment, mediaUrl);
+      if (ok) {
+        input.value = '';
+        if (urlInput) urlInput.value = '';
+        pendingAttachment = null;
+        renderAttachmentPreview();
+      }
+      updateComposerState();
     });
 
     updateComposerState();
     renderAttachmentPreview();
   }
 
-  function buildOutgoingMessage(text, attachment) {
-    if (attachment) {
-      return {
-        id: uid('msg'), senderId: 'owner', type: attachment.type, text,
-        dataUrl: attachment.dataUrl, fileName: attachment.name,
-        fileSize: attachment.size, mimeType: attachment.mimeType,
-        createdAt: Date.now(), read: true
-      };
+
+  // ===== Backend API sendiri =====
+  // Data server adalah sumber kebenaran; localStorage hanya cache tampilan,
+  // token sesi, dan override alamat API. Polling tiap 3 detik untuk room
+  // aktif (sekalian memperbarui status perintah) dan room lain buat badge.
+  let authToken = '';
+  try { authToken = localStorage.getItem(TOKEN_KEY) || ''; } catch (error) { authToken = ''; }
+  let currentMe = null;
+  let pollTimer = null;
+  let polling = false;
+  let feedUnread = 0;
+  const lastSince = {};
+  const syncedRooms = new Set();
+
+  const loginScreen = document.getElementById('login-screen');
+  const loginForm = document.getElementById('login-form');
+  const loginPasswordInput = document.getElementById('login-password');
+  const loginErrorBox = document.getElementById('login-error');
+  const loginSubmitBtn = document.getElementById('login-submit-btn');
+  document.getElementById('login-server').textContent = 'Server: ' + apiBase;
+
+  function statusLabel(status) {
+    const raw = String(status || '').trim().toLowerCase();
+    if (['pending', 'waiting', 'queued', 'menunggu'].includes(raw)) return 'menunggu';
+    if (['processing', 'working', 'in_progress', 'in-progress', 'running', 'dikerjakan'].includes(raw)) return 'dikerjakan';
+    if (['done', 'completed', 'complete', 'success', 'selesai'].includes(raw)) return 'selesai';
+    if (['failed', 'error', 'gagal'].includes(raw)) return 'gagal';
+    return raw;
+  }
+
+  function isMineSender(senderId) {
+    if (!senderId) return false;
+    if (senderId === 'owner') return true;
+    return !!(currentMe && currentMe.agentId && senderId === currentMe.agentId);
+  }
+
+  function normalizeTimestamp(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return value < 100000000000 ? Math.round(value * 1000) : Math.round(value);
     }
-    return { id: uid('msg'), senderId: 'owner', type: 'text', text, createdAt: Date.now(), read: true };
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? Date.now() : parsed;
   }
 
-  // ===== Koneksi real time (MQTT over WebSocket, broker shiftr.io) =====
-  // Kode room = kata sandi bersama. Halaman publik memuat konfigurasi ini di
-  // sisi klien, jadi siapa pun yang membuka halaman bisa membaca kodenya.
-  // Perlakukan link aplikasi seperti kunci: jangan sebar ke publik.
-  const ROOM_CODE = "abzhxmstc6gopzfmkl1d";
-  const BROKER_URL = "wss://public:public@public.cloud.shiftr.io";
-  const topicMsg = room => `aplikasiagent/${ROOM_CODE}/${room}/msg`;
-  const topicLog = room => `aplikasiagent/${ROOM_CODE}/${room}/log`;
-  const allRooms = () => ["group", "feed", ...state.agents.map(a => "private/" + a.id)];
-  let mqttClient = null;
-  let mqttConnected = false;
-  const seenWireIds = new Set();
-
-  function toWire(room, m) {
-    const wire = {
-      id: m.id, room, sender: m.senderId || m.authorId || "owner",
-      senderName: getPerson(m.senderId || m.authorId || "owner").name,
-      type: m.type || "text", text: m.text || m.caption || "",
-      ts: m.createdAt || Date.now()
-    };
-    const url = m.mediaUrl || (m.media && m.media.dataUrl) || m.dataUrl;
-    if (url && (url.startsWith("http") || url.length < 60000)) wire.mediaUrl = url;
-    if (m.fileName) wire.fileName = m.fileName;
-    if (m.fileSize) wire.fileSize = m.fileSize;
-    return wire;
+  async function apiFetch(path, options = {}) {
+    const headers = { ...(options.headers || {}) };
+    if (authToken && !options.skipAuth) headers.Authorization = 'Bearer ' + authToken;
+    if (options.body) headers['Content-Type'] = 'application/json';
+    let response;
+    try {
+      response = await fetch(apiBase + path, { ...options, headers });
+    } catch (error) {
+      const err = new Error('Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');
+      err.status = 0;
+      throw err;
+    }
+    let data = {};
+    try { data = await response.json(); } catch (error) { data = {}; }
+    if (!response.ok) {
+      const err = new Error(data.error || data.message || ('Server menjawab ' + response.status + '.'));
+      err.status = response.status;
+      if (response.status === 401 && authToken && !options.skipAuth) expireSession();
+      throw err;
+    }
+    return data;
   }
 
-  function roomMessages(room) {
-    if (room === "group") return state.groupMessages;
-    if (room === "feed") return state.posts;
-    const id = room.slice("private/".length);
-    if (!state.privateMessages[id]) state.privateMessages[id] = [];
-    return state.privateMessages[id];
-  }
-
-  function publishLog(room) {
-    if (!mqttClient || !mqttConnected) return;
-    const log = roomMessages(room).slice(-50).map(m => toWire(room, m));
-    mqttClient.publish(topicLog(room), JSON.stringify(log), { retain: true });
-  }
-
-  function publishOutgoing(room, message) {
-    const wire = toWire(room, message);
-    seenWireIds.add(wire.id);
-    if (mqttClient && mqttConnected) {
-      mqttClient.publish(topicMsg(room), JSON.stringify(wire));
-      publishLog(room);
+  function showLogin(message) {
+    stopPolling();
+    closeDrawer();
+    closeModal();
+    mainContent.innerHTML = '';
+    drawerScroll.innerHTML = '';
+    loginScreen.classList.remove('hidden');
+    if (message) {
+      loginErrorBox.textContent = message;
+      loginErrorBox.classList.add('show');
     } else {
-      showToast("Belum tersambung", "Pesan tersimpan di aplikasi dan akan terkirim saat koneksi real time tersambung.", null, null, "⏳");
+      loginErrorBox.textContent = '';
+      loginErrorBox.classList.remove('show');
     }
+    setTimeout(() => loginPasswordInput.focus(), 60);
   }
 
-  function handleIncoming(wire, isBacklog) {
-    if (!wire || !wire.id || seenWireIds.has(wire.id)) return;
-    seenWireIds.add(wire.id);
-    const room = wire.room;
-    if (!room) return;
-    if (room === "feed") {
-      if (state.posts.some(x => x.id === wire.id)) return;
-      state.posts.unshift({
-        id: wire.id, authorId: wire.sender, createdAt: wire.ts || Date.now(),
-        caption: wire.text || "",
-        media: wire.mediaUrl ? { type: wire.type === "video" ? "video" : "image", dataUrl: wire.mediaUrl, name: wire.fileName || "" } : null,
-        placeholder: wire.mediaUrl ? null : { type: "photo", icon: "💬", title: "Postingan agent", text: "" },
-        liked: false, saved: false, comments: []
+  function expireSession() {
+    authToken = '';
+    currentMe = null;
+    try { localStorage.removeItem(TOKEN_KEY); } catch (error) { /* abaikan */ }
+    showLogin('Sesi berakhir. Masuk lagi ya.');
+  }
+
+  function logoutOwner() {
+    authToken = '';
+    currentMe = null;
+    try { localStorage.removeItem(TOKEN_KEY); } catch (error) { /* abaikan */ }
+    showLogin('');
+    showToast('Sudah keluar', 'Token sesi sudah dihapus dari perangkat ini.', null, null, '🚪');
+  }
+
+  function enterApp(me) {
+    currentMe = me || { role: 'owner', agentId: null, name: state.owner.name };
+    if (currentMe.name) state.owner.name = currentMe.name;
+    loginScreen.classList.add('hidden');
+    loginPasswordInput.value = '';
+    renderView();
+    startPolling();
+  }
+
+  loginForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const password = loginPasswordInput.value;
+    if (!password) return;
+    loginSubmitBtn.disabled = true;
+    loginSubmitBtn.textContent = 'Memeriksa...';
+    loginErrorBox.classList.remove('show');
+    try {
+      const data = await apiFetch('/api/login', {
+        method: 'POST', skipAuth: true, body: JSON.stringify({ password })
       });
-      saveState(false);
-      if (currentView === "feed") renderFeedView();
-      if (!isBacklog && wire.sender !== "owner") showToast(getPerson(wire.sender).name + " posting di Feed", wire.text || "Postingan baru", getPerson(wire.sender), () => navigate("feed"));
+      if (!data.token) throw new Error('Server tidak mengirim token sesi.');
+      authToken = data.token;
+      try { localStorage.setItem(TOKEN_KEY, authToken); } catch (error) { /* abaikan */ }
+      let me = { role: data.role || 'owner', agentId: data.agentId || null, name: data.name || state.owner.name };
+      try {
+        me = { ...me, ...(await apiFetch('/api/me')) };
+      } catch (error) {
+        if (error.status === 401) throw error;
+      }
+      enterApp(me);
+    } catch (error) {
+      authToken = '';
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
+      loginErrorBox.textContent = error.status === 401
+        ? 'Password salah. Coba lagi ya.'
+        : (error.message || 'Gagal masuk. Coba lagi ya.');
+      loginErrorBox.classList.add('show');
+      loginPasswordInput.select();
+    } finally {
+      loginSubmitBtn.disabled = false;
+      loginSubmitBtn.textContent = 'Masuk';
+    }
+  });
+
+  function allRooms() {
+    return ['group', 'feed', ...state.agents.map(agent => 'private/' + agent.id)];
+  }
+
+  function activeRoom() {
+    if (currentView === 'feed' || currentView === 'search') return 'feed';
+    if (currentView === 'group') return 'group';
+    if (currentView === 'private-room' && currentPrivateAgentId) return 'private/' + currentPrivateAgentId;
+    return null;
+  }
+
+  function isViewingRoom(room) {
+    return room === activeRoom() && currentView !== 'search';
+  }
+
+  function roomList(room) {
+    if (room === 'group') return state.groupMessages;
+    if (room === 'feed') return state.posts;
+    const agentId = room.slice('private/'.length);
+    if (!state.privateMessages[agentId]) state.privateMessages[agentId] = [];
+    return state.privateMessages[agentId];
+  }
+
+  function setRoomList(room, list) {
+    if (room === 'group') state.groupMessages = list;
+    else if (room === 'feed') state.posts = list;
+    else state.privateMessages[room.slice('private/'.length)] = list;
+  }
+
+  function normalizeChatMessage(serverMessage, existing, viewing, isInitial) {
+    if (!serverMessage || !serverMessage.id) return null;
+    const senderId = serverMessage.senderId || 'owner';
+    return {
+      id: serverMessage.id,
+      senderId,
+      senderName: serverMessage.senderName || '',
+      type: serverMessage.type === 'photo' ? 'image' : (serverMessage.type || 'text'),
+      text: serverMessage.text || '',
+      mediaUrl: serverMessage.mediaUrl || '',
+      dataUrl: serverMessage.mediaUrl || '',
+      status: serverMessage.status || '',
+      createdAt: normalizeTimestamp(serverMessage.createdAt),
+      read: existing ? !!existing.read : (isInitial || viewing || isMineSender(senderId))
+    };
+  }
+
+  function normalizeFeedPost(serverMessage, existing) {
+    if (!serverMessage || !serverMessage.id) return null;
+    const mediaUrl = serverMessage.mediaUrl || '';
+    return {
+      id: serverMessage.id,
+      authorId: serverMessage.senderId || 'owner',
+      authorName: serverMessage.senderName || '',
+      createdAt: normalizeTimestamp(serverMessage.createdAt),
+      caption: serverMessage.text || '',
+      media: mediaUrl ? {
+        type: serverMessage.type === 'video' ? 'video' : 'image',
+        dataUrl: mediaUrl, name: ''
+      } : null,
+      placeholder: mediaUrl ? null : {
+        type: 'photo', icon: '💬', title: 'Postingan teks',
+        text: 'Kabar singkat dari ' + (serverMessage.senderName || getPerson(serverMessage.senderId || 'owner').name) + '.'
+      },
+      status: serverMessage.status || '',
+      liked: existing ? !!existing.liked : false,
+      saved: existing ? !!existing.saved : false,
+      comments: existing && Array.isArray(existing.comments) ? existing.comments : []
+    };
+  }
+
+  // Gabungkan pesan server ke cache tampilan, dedupe per id. Sinkron pertama
+  // per room mengganti isi cache dengan isi server apa adanya.
+  function mergeRoomMessages(room, serverMessages, isInitial) {
+    const oldList = roomList(room);
+    const oldById = new Map(oldList.map(item => [item.id, item]));
+    const viewing = isViewingRoom(room);
+    const normalized = (Array.isArray(serverMessages) ? serverMessages : [])
+      .map(item => room === 'feed'
+        ? normalizeFeedPost(item, oldById.get(item.id))
+        : normalizeChatMessage(item, oldById.get(item.id), viewing, isInitial))
+      .filter(Boolean);
+    normalized.forEach(item => {
+      if (item.createdAt > (lastSince[room] || 0)) lastSince[room] = item.createdAt;
+    });
+
+    if (isInitial) {
+      normalized.sort((a, b) => room === 'feed' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+      setRoomList(room, normalized);
+      return { changed: true, fresh: [] };
+    }
+
+    const list = roomList(room);
+    const byId = new Map(list.map(item => [item.id, item]));
+    const fresh = [];
+    let changed = false;
+    normalized.forEach(item => {
+      const existing = byId.get(item.id);
+      if (!existing) {
+        list.push(item);
+        byId.set(item.id, item);
+        fresh.push(item);
+        changed = true;
+      } else {
+        const before = JSON.stringify(existing);
+        Object.assign(existing, item);
+        if (room !== 'feed') existing.read = !!oldById.get(item.id)?.read || viewing || isMineSender(item.senderId);
+        if (JSON.stringify(existing) !== before) changed = true;
+      }
+    });
+    list.sort((a, b) => room === 'feed' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+    if (room === 'feed' && !viewing) {
+      feedUnread += fresh.filter(post => !isMineSender(post.authorId)).length;
+    }
+    return { changed, fresh };
+  }
+
+  function captureChatDraft() {
+    const input = document.getElementById('chat-input');
+    const urlInput = document.getElementById('chat-media-url');
+    const box = document.getElementById('chat-messages');
+    if (!input || !box) return null;
+    return {
+      text: input.value,
+      mediaUrl: urlInput ? urlInput.value : '',
+      focused: document.activeElement === input || document.activeElement === urlInput,
+      scrollTop: box.scrollTop,
+      nearBottom: box.scrollHeight - box.scrollTop - box.clientHeight < 140
+    };
+  }
+
+  function restoreChatDraft(draft) {
+    if (!draft) return;
+    const input = document.getElementById('chat-input');
+    const urlInput = document.getElementById('chat-media-url');
+    const box = document.getElementById('chat-messages');
+    if (input) input.value = draft.text;
+    if (urlInput) urlInput.value = draft.mediaUrl;
+    updateComposerState();
+    renderAttachmentPreview();
+    if (box) {
+      if (draft.nearBottom) scrollChatToBottom(true);
+      else box.scrollTop = draft.scrollTop;
+    }
+    if (draft.focused && input) input.focus({ preventScroll: true });
+  }
+
+  function refreshAfterRoomChange(room) {
+    renderDrawer();
+    if (isViewingRoom(room) && (currentView === 'group' || currentView === 'private-room')) {
+      const draft = captureChatDraft();
+      if (currentView === 'group') renderGroupRoomView();
+      else renderPrivateRoomView();
+      restoreChatDraft(draft);
       return;
     }
-    const list = roomMessages(room);
-    if (list.some(x => x.id === wire.id)) return;
-    const viewing = (room === "group" && currentView === "group") ||
-      (room.startsWith("private/") && currentView === "private-room" && currentPrivateAgentId === room.slice(8));
-    list.push({
-      id: wire.id, senderId: wire.sender, type: wire.type || "text",
-      text: wire.text || "", dataUrl: wire.mediaUrl || undefined,
-      fileName: wire.fileName, fileSize: wire.fileSize,
-      createdAt: wire.ts || Date.now(), read: viewing || wire.sender === "owner"
-    });
-    saveState(false);
-    renderDrawer();
-    if (viewing) {
-      if (room === "group") renderGroupRoomView(); else renderPrivateRoomView();
-      scrollChatToBottom(true);
-    } else if (!isBacklog && wire.sender !== "owner") {
-      const person = getPerson(wire.sender);
-      showToast(person.name + (room === "group" ? " di Group Chat" : ""), wire.text || "Pesan baru", person,
-        () => room === "group" ? navigate("group") : navigate("private-room", room.slice(8)));
+    if (currentView === 'feed' && room === 'feed') {
+      const scrollTop = mainContent.scrollTop;
+      const commentDrafts = {};
+      mainContent.querySelectorAll('[data-comment-form]').forEach(form => {
+        const input = form.querySelector('.comment-input');
+        if (input && input.value) commentDrafts[form.dataset.commentForm] = input.value;
+      });
+      renderFeedView();
+      mainContent.scrollTop = scrollTop;
+      mainContent.querySelectorAll('[data-comment-form]').forEach(form => {
+        const input = form.querySelector('.comment-input');
+        if (input && commentDrafts[form.dataset.commentForm]) input.value = commentDrafts[form.dataset.commentForm];
+      });
+      return;
     }
-    if (currentView === "private-list") renderPrivateListView();
+    if (['private-list', 'agents', 'profile', 'search'].includes(currentView)) {
+      const scrollTop = mainContent.scrollTop;
+      renderView();
+      mainContent.scrollTop = scrollTop;
+    }
   }
 
-  function connectRealtime() {
-    if (typeof mqtt === "undefined") return;
-    mqttClient = mqtt.connect(BROKER_URL, { reconnectPeriod: 4000, connectTimeout: 30000 });
-    mqttClient.on("connect", () => {
-      const first = !mqttConnected;
-      mqttConnected = true;
-      allRooms().forEach(room => { mqttClient.subscribe(topicMsg(room)); mqttClient.subscribe(topicLog(room)); });
-      if (first) showToast("Real time tersambung", "Perintah dan balasan agent sekarang jalan langsung.", null, null, "🟢");
+  function toastFreshMessages(room, fresh) {
+    const incoming = fresh.filter(item => !isMineSender(room === 'feed' ? item.authorId : item.senderId));
+    if (!incoming.length || isViewingRoom(room)) return;
+    const latest = incoming[incoming.length - 1];
+    const senderId = room === 'feed' ? latest.authorId : latest.senderId;
+    const person = { ...getPerson(senderId), name: latest.senderName || latest.authorName || getPerson(senderId).name };
+    const where = room === 'feed' ? ' posting di Feed' : (room === 'group' ? ' di Group Chat' : '');
+    const preview = incoming.length > 1
+      ? incoming.length + ' pesan baru · ' + (latest.caption || latest.text || 'Pesan baru')
+      : (latest.caption || latest.text || 'Pesan baru');
+    showToast(person.name + where, preview, person, () => {
+      if (room === 'feed') navigate('feed');
+      else if (room === 'group') navigate('group');
+      else navigate('private-room', room.slice('private/'.length));
     });
-    mqttClient.on("close", () => { mqttConnected = false; });
-    mqttClient.on("message", (topic, payload) => {
-      try {
-        const data = JSON.parse(payload.toString());
-        if (topic.endsWith("/log")) { (Array.isArray(data) ? data : []).forEach(w => handleIncoming(w, true)); }
-        else handleIncoming(data, false);
-      } catch (e) { /* abaikan payload rusak */ }
-    });
+  }
+
+  async function fetchRoom(room) {
+    const isInitial = !syncedRooms.has(room);
+    // Room aktif selalu diambil dari awal supaya perubahan status perintah
+    // (menunggu -> dikerjakan -> selesai) ikut terbaca; room lain cukup
+    // sejak pesan terakhir yang sudah diketahui.
+    const since = (isInitial || room === activeRoom()) ? 0 : (lastSince[room] || 0);
+    const data = await apiFetch('/api/rooms/' + room + '/messages?since=' + encodeURIComponent(since));
+    const result = mergeRoomMessages(room, data.messages, isInitial);
+    syncedRooms.add(room);
+    if (result.changed) {
+      saveState(false);
+      refreshAfterRoomChange(room);
+    }
+    if (!isInitial) toastFreshMessages(room, result.fresh);
+    return result.changed;
+  }
+
+  async function pollOnce() {
+    if (!authToken || polling) return;
+    polling = true;
+    try {
+      await Promise.allSettled(allRooms().map(room => fetchRoom(room)));
+    } finally {
+      polling = false;
+    }
+  }
+
+  function startPolling() {
+    stopPolling();
+    pollOnce();
+    pollTimer = setInterval(pollOnce, 3000);
+  }
+
+  function stopPolling() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  function inferMediaType(mediaUrl, context) {
+    const clean = mediaUrl.split(/[?#]/)[0].toLowerCase();
+    if (/\.(mp4|webm|mov|m4v)$/.test(clean)) return 'video';
+    if (/\.(jpg|jpeg|png|gif|webp|avif)$/.test(clean)) return 'photo';
+    return context === 'feed' ? 'photo' : 'text';
+  }
+
+  async function sendRoomMessage(room, text, attachment, mediaUrl, context) {
+    const payload = { text: text || '' };
+    if (attachment) {
+      payload.mediaUrl = attachment.dataUrl;
+      payload.type = attachment.type === 'image' ? 'photo' : (attachment.type === 'video' ? 'video' : 'text');
+    } else if (mediaUrl) {
+      payload.mediaUrl = mediaUrl;
+      payload.type = inferMediaType(mediaUrl, context);
+    }
+    try {
+      const data = await apiFetch('/api/rooms/' + room + '/messages', {
+        method: 'POST', body: JSON.stringify(payload)
+      });
+      const message = data.message || data;
+      if (message && message.id) {
+        mergeRoomMessages(room, [message], false);
+        saveState(false);
+        renderDrawer();
+      } else {
+        await fetchRoom(room);
+      }
+      return true;
+    } catch (error) {
+      if (error.status !== 401) {
+        showToast('Gagal mengirim', error.message || 'Pesan belum terkirim. Coba lagi ya.', null, null, '⚠️');
+      }
+      return false;
+    }
   }
 
   function renderGroupRoomView() {
-    state.groupMessages.forEach(message => { if (message.senderId !== 'owner') message.read = true; });
+    state.groupMessages.forEach(message => { if (!isMineSender(message.senderId)) message.read = true; });
     saveState(false);
+    renderDrawer();
 
     const onlineCount = state.agents.filter(agent => agent.isOnline).length;
     setHeader('Group Chat', `${state.agents.length} agent · ${onlineCount} online`, false, `
@@ -1564,14 +1917,13 @@
     `;
 
     document.getElementById('group-info-btn').addEventListener('click', openGroupInfoModal);
-    bindChatComposer((text, attachment) => {
-      const message = buildOutgoingMessage(text, attachment);
-      state.groupMessages.push(message);
-      saveState();
-      renderGroupRoomView();
-      scrollChatToBottom(true);
-
-      publishOutgoing("group", message);
+    bindChatComposer(async (text, attachment, mediaUrl) => {
+      const ok = await sendRoomMessage('group', text, attachment, mediaUrl, 'chat');
+      if (ok) {
+        renderGroupRoomView();
+        scrollChatToBottom(true);
+      }
+      return ok;
     });
     scrollChatToBottom(false);
   }
@@ -1584,8 +1936,9 @@
     }
     currentPrivateAgentId = agent.id;
     if (!state.privateMessages[agent.id]) state.privateMessages[agent.id] = [];
-    state.privateMessages[agent.id].forEach(message => { if (message.senderId !== 'owner') message.read = true; });
+    state.privateMessages[agent.id].forEach(message => { if (!isMineSender(message.senderId)) message.read = true; });
     saveState(false);
+    renderDrawer();
 
     setHeader(agent.name, `${agent.role} · ${agent.isOnline ? 'Online sekarang' : 'Sedang offline'}`, true, `
       <button class="icon-btn" id="private-agent-info-btn" aria-label="Info agent">ⓘ</button>
@@ -1599,14 +1952,13 @@
     `;
 
     document.getElementById('private-agent-info-btn').addEventListener('click', () => openAgentDetailModal(agent.id));
-    bindChatComposer((text, attachment) => {
-      const message = buildOutgoingMessage(text, attachment);
-      state.privateMessages[agent.id].push(message);
-      saveState();
-      renderPrivateRoomView();
-      scrollChatToBottom(true);
-
-      publishOutgoing("private/" + agent.id, message);
+    bindChatComposer(async (text, attachment, mediaUrl) => {
+      const ok = await sendRoomMessage('private/' + agent.id, text, attachment, mediaUrl, 'private');
+      if (ok) {
+        renderPrivateRoomView();
+        scrollChatToBottom(true);
+      }
+      return ok;
     });
     scrollChatToBottom(false);
   }
@@ -1718,6 +2070,11 @@
           </div>
 
           <div class="settings-list">
+            <button class="settings-row" id="logout-btn">
+              <span class="settings-icon" style="background:var(--pastel-yellow);">🚪</span>
+              <span class="settings-main"><span class="settings-title">Keluar</span><span class="settings-sub">Hapus token sesi dari perangkat ini</span></span>
+              <span class="settings-chevron">›</span>
+            </button>
             <button class="settings-row" id="reset-data-btn">
               <span class="settings-icon" style="background:var(--pastel-rose);">🧹</span>
               <span class="settings-main"><span class="settings-title" style="color:var(--pastel-rose-text);">Atur Ulang Data</span><span class="settings-sub">Kembalikan aplikasi ke data awal</span></span>
@@ -1726,7 +2083,7 @@
           </div>
 
           <p style="text-align:center;font-size:12px;color:var(--text-light);line-height:1.65;padding:2px 24px;">
-            Data aplikasi tersimpan di localStorage perangkat ini, jadi tetap ada saat halaman dimuat ulang.
+            Pesan dan postingan tersimpan di server. Perangkat ini hanya menyimpan cache tampilan dan token sesi.
           </p>
         </div>
       </div>
@@ -1738,6 +2095,7 @@
     document.getElementById('profile-agents-btn').addEventListener('click', () => navigate('agents'));
     document.getElementById('profile-group-btn').addEventListener('click', () => navigate('group'));
     document.getElementById('profile-private-btn').addEventListener('click', () => navigate('private-list'));
+    document.getElementById('logout-btn').addEventListener('click', logoutOwner);
     document.getElementById('reset-data-btn').addEventListener('click', openResetDataModal);
     mainContent.scrollTop = 0;
   }
@@ -1862,32 +2220,28 @@
 
   function openCreatePostModal() {
     pendingPostMedia = null;
-    const authorOptions = [
-      `<option value="owner">Saya (${escapeHtml(state.owner.name)})</option>`,
-      ...state.agents.map(agent => `<option value="${escapeHtml(agent.id)}">${escapeHtml(agent.name)} · ${escapeHtml(agent.role)}</option>`)
-    ].join('');
 
     openModal(`
       <div class="modal-head">
         <div>
           <div class="modal-title">Buat Postingan</div>
-          <div class="modal-subtitle">Pilih foto atau video dari perangkat, lalu tulis caption yang seru.</div>
+          <div class="modal-subtitle">Posting sebagai ${escapeHtml(state.owner.name)} (pemilik). File kecil bisa dipilih dari perangkat; file besar kirim sebagai link URL media.</div>
         </div>
         <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
       </div>
       <form id="create-post-form">
         <div class="form-group">
-          <label class="form-label" for="post-author">Posting sebagai</label>
-          <select class="form-select" id="post-author">${authorOptions}</select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Foto / Video</label>
+          <label class="form-label">Foto / Video (maksimal 200 KB)</label>
           <div class="upload-drop" id="post-upload-drop" role="button" tabindex="0">
             <div class="upload-drop-icon">🖼️</div>
             <strong>Pilih foto atau video</strong>
-            <span>Tekan di sini buat memilih dari perangkat.<br>Maksimal sekitar 12 MB agar tersimpan aman.</span>
+            <span>Tekan di sini buat memilih dari perangkat.<br>File di atas 200 KB dikirim sebagai link, bukan lampiran.</span>
           </div>
           <div class="upload-preview" id="post-upload-preview"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="post-media-url">URL Media (buat file besar)</label>
+          <input class="form-input" id="post-media-url" type="url" placeholder="https://.../video-atau-foto" autocomplete="off">
         </div>
         <div class="form-group">
           <label class="form-label" for="post-caption">Caption</label>
@@ -1895,7 +2249,7 @@
         </div>
         <div class="modal-actions">
           <button class="soft-btn" type="button" data-close-modal>Batal</button>
-          <button class="primary-btn" type="submit">🚀 Posting</button>
+          <button class="primary-btn" type="submit" id="create-post-submit-btn">🚀 Posting</button>
         </div>
       </form>
     `);
@@ -1938,38 +2292,37 @@
       }
     });
 
-    document.getElementById('create-post-form').addEventListener('submit', event => {
+    document.getElementById('create-post-form').addEventListener('submit', async event => {
       event.preventDefault();
-      const authorId = document.getElementById('post-author').value;
       const caption = document.getElementById('post-caption').value.trim();
-      if (!pendingPostMedia && !caption) {
-        showToast('Postingan masih kosong', 'Pilih foto/video atau tulis caption dulu ya.', null, null, '✏️');
+      const mediaUrl = document.getElementById('post-media-url').value.trim();
+      if (!pendingPostMedia && !mediaUrl && !caption) {
+        showToast('Postingan masih kosong', 'Pilih foto/video, isi URL media, atau tulis caption dulu ya.', null, null, '✏️');
         return;
       }
-
-      const post = {
-        id: uid('post'), authorId, createdAt: Date.now(), caption,
-        media: pendingPostMedia ? {
-          type: pendingPostMedia.type, dataUrl: pendingPostMedia.dataUrl,
-          name: pendingPostMedia.name, size: pendingPostMedia.size, mimeType: pendingPostMedia.mimeType
-        } : null,
-        placeholder: pendingPostMedia ? null : {
-          type: 'photo', icon: '💬', title: 'Postingan teks',
-          text: 'Kabar singkat dari ' + getPerson(authorId).name + '.'
-        },
-        liked: false, saved: false, comments: []
-      };
-
-      state.posts.unshift(post);
-      if (!saveState()) {
-        state.posts = state.posts.filter(item => item.id !== post.id);
+      if (pendingPostMedia && mediaUrl) {
+        showToast('Pilih satu media', 'Lampiran file dan URL media tidak bisa dikirim barengan. Hapus salah satu dulu ya.', null, null, '⚠️');
+        return;
+      }
+      if (mediaUrl && !/^https?:\/\//i.test(mediaUrl)) {
+        showToast('URL media belum valid', 'URL media harus diawali http:// atau https:// ya.', null, null, '⚠️');
+        document.getElementById('post-media-url').focus();
+        return;
+      }
+      const submitBtn = document.getElementById('create-post-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengirim...';
+      const ok = await sendRoomMessage('feed', caption, pendingPostMedia, mediaUrl, 'feed');
+      if (!ok) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '🚀 Posting';
         return;
       }
       pendingPostMedia = null;
       closeModal();
       currentView = 'feed';
       renderView();
-      showToast('Postingan diterbitkan', 'Postingan barumu sudah tampil di Feed.', getPerson(authorId), () => navigate('feed'), '🎉');
+      showToast('Postingan diterbitkan', 'Postingan barumu sudah tampil di Feed.', getPerson('owner'), () => navigate('feed'), '🎉');
     });
   }
 
@@ -2127,14 +2480,12 @@
       } else {
         const agent = { id: uid('agent'), name, role, bio, colorId: selectedAgentColor, isOnline };
         state.agents.push(agent);
-        state.privateMessages[agent.id] = [
-          { id: uid('msg'), senderId: agent.id, type: 'text', text: `Halo! Aku ${name}. Senang bergabung di Aplikasi Agent. Kalau butuh bantuan, ngobrol di sini ya!`, createdAt: Date.now(), read: false }
-        ];
+        state.privateMessages[agent.id] = [];
         saveState();
         closeModal();
         currentView = 'agents';
         renderView();
-        showToast('Agent baru ditambahkan', `${name} sudah bergabung dan mengirim pesan sambutan.`, agent, () => navigate('private-room', agent.id));
+        showToast('Agent baru ditambahkan', `${name} sudah masuk daftar agent.`, agent, () => navigate('private-room', agent.id));
       }
     });
   }
@@ -2312,8 +2663,8 @@
     openModal(`
       <div class="confirm-icon" style="background:var(--pastel-rose);">🧹</div>
       <div class="confirm-text">
-        <h3>Atur ulang semua data?</h3>
-        <p>Postingan, chat, agent tambahan, dan perubahan profil akan dikembalikan ke data awal. Tindakan ini tidak bisa dibatalkan.</p>
+        <h3>Bersihkan cache tampilan?</h3>
+        <p>Cache di perangkat ini dibersihkan lalu diambil ulang dari server. Pesan dan postingan di server tidak ikut terhapus.</p>
       </div>
       <div class="modal-actions">
         <button class="soft-btn" data-close-modal>Batal</button>
@@ -2321,17 +2672,23 @@
       </div>
     `);
     document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+      const ownerBefore = state.owner;
       state = defaultState();
+      state.owner = ownerBefore;
       currentView = 'feed';
       currentPrivateAgentId = null;
       searchQuery = '';
       expandedComments = new Set();
       pendingAttachment = null;
       pendingPostMedia = null;
+      feedUnread = 0;
+      syncedRooms.clear();
+      Object.keys(lastSince).forEach(room => delete lastSince[room]);
       saveState();
       closeModal();
       renderView();
-      showToast('Data diatur ulang', 'Aplikasi sudah kembali ke data awal.', null, null, '✨');
+      pollOnce();
+      showToast('Cache dibersihkan', 'Tampilan sedang diambil ulang dari server.', null, null, '✨');
     });
   }
 
@@ -2386,7 +2743,9 @@
 
   function readFileAsAttachment(file, callback) {
     if (file.size > MAX_FILE_SIZE) {
-      showToast('File terlalu besar', 'Pilih file maksimal sekitar 12 MB agar bisa tersimpan di localStorage.', null, null, '⚠️');
+      showToast('File besar dikirim sebagai link', 'Lampiran langsung maksimal 200 KB. Buat file yang lebih besar, tempel URL medianya di kolom link ya.', null, null, '🔗');
+      const urlInput = document.getElementById('post-media-url') || document.getElementById('chat-media-url');
+      if (urlInput) urlInput.focus();
       return;
     }
 
@@ -2439,36 +2798,23 @@
     }
   });
 
-  function triggerWelcomePing() {
-    if (welcomePingSent) return;
-    welcomePingSent = true;
-    setTimeout(() => {
-      const lucy = getAgent('lucy');
-      if (!lucy) return;
-      const text = 'Halo! Aku Lucy 2.0. Semua agent sudah siap di sini. Tekan menu garis tiga buat pindah halaman ya ✨';
-      if (!state.privateMessages[lucy.id]) state.privateMessages[lucy.id] = [];
-      state.privateMessages[lucy.id].push({
-        id: uid('msg'), senderId: lucy.id, type: 'text', text,
-        createdAt: Date.now(), read: currentView === 'private-room' && currentPrivateAgentId === lucy.id
-      });
-      saveState(false);
-      renderDrawer();
-      if (currentView === 'private-room' && currentPrivateAgentId === lucy.id) {
-        renderPrivateRoomView();
-        scrollChatToBottom(true);
-      } else if (currentView === 'private-list') {
-        renderPrivateListView();
-        showToast('Lucy 2.0', text, lucy, () => navigate('private-room', 'lucy'));
-      } else {
-        showToast('Lucy 2.0', text, lucy, () => navigate('private-room', 'lucy'));
-      }
-    }, 4500);
+  // Initialize App: tanpa token, isi aplikasi tidak ditampilkan sama sekali.
+  async function initAuth() {
+    if (!authToken) {
+      showLogin('');
+      return;
+    }
+    try {
+      const me = await apiFetch('/api/me');
+      enterApp(me);
+    } catch (error) {
+      if (error.status === 401) return; // expireSession sudah menampilkan login
+      enterApp({ role: 'owner', agentId: null, name: state.owner.name });
+      showToast('Server belum terjangkau', 'Menampilkan cache terakhir; aplikasi akan menyambung lagi otomatis.', null, null, '⏳');
+    }
   }
 
-  // Initialize App
-  renderDrawer();
-  renderView();
-  connectRealtime();
+  initAuth();
 })();
 </script>
 </body>
