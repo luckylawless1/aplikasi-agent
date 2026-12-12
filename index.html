@@ -734,6 +734,20 @@
   .ratio-row input { position:absolute; opacity:0; pointer-events:none; }
   .ratio-row .ratio-pill { display:block; text-align:center; padding:12px 6px; border-radius:16px; border:1px solid var(--border-strong); background:#fcfcfd; font-weight:800; font-size:14px; cursor:pointer; }
   .ratio-row input:checked + .ratio-pill { background:var(--text-main); color:#fff; border-color:var(--text-main); }
+  .ref-slot { margin-top:10px; }
+  .ref-slot-head { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; }
+  .ref-slot-head small { font-weight:600; color:var(--text-muted); }
+  .ref-add-btn { margin-left:auto; font-size:12px; font-weight:800; padding:8px 13px; border-radius:var(--radius-full); background:var(--pastel-blue); color:var(--pastel-blue-text); }
+  .ref-add-btn:disabled { opacity:.45; cursor:not-allowed; }
+  .ref-thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .ref-thumb { position:relative; width:72px; height:72px; border-radius:14px; overflow:hidden; border:1px solid var(--border); background:#f1f5f9; }
+  .ref-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ref-thumb button { position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:var(--radius-full); background:rgba(15,23,42,.75); color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; }
+  .ref-count { font-size:12.5px; color:var(--text-muted); font-weight:650; margin-top:10px; }
+  .command-refs { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .command-ref { width:84px; }
+  .command-ref img { width:84px; height:84px; object-fit:cover; border-radius:14px; border:1px solid var(--border); display:block; background:#f1f5f9; }
+  .command-ref span { display:block; font-size:10.5px; font-weight:750; color:var(--text-muted); margin-top:4px; line-height:1.35; }
   .form-error-box { display:none; background:var(--pastel-rose); color:var(--pastel-rose-text); font-size:13px; font-weight:700; line-height:1.55; border-radius:14px; padding:11px 14px; margin-bottom:15px; }
   .form-error-box.show { display:block; }
   .online-dot.unknown { background:#f59e0b; }
@@ -2508,19 +2522,33 @@
     if (params.aspect_ratio) metaParts.push('rasio ' + params.aspect_ratio);
     if (params.duration_sec) metaParts.push(params.duration_sec + ' detik');
     if (params.publish_to_feed) metaParts.push('posting ke Feed');
+    const refItems = [];
+    if (params.first_frame_url) refItems.push(['First Frame', params.first_frame_url]);
+    if (params.last_frame_url) refItems.push(['Last Frame', params.last_frame_url]);
+    if (Array.isArray(params.character_board_urls))
+      params.character_board_urls.forEach((u, i) => refItems.push(['Character Board ' + (i + 1), u]));
+    const refsHtml = refItems.length ? `<div class="command-refs">${refItems.map(([label, u]) => {
+      const safe = safeMediaUrl(u);
+      return safe
+        ? `<a class="command-ref" href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(safe)}" alt="${escapeHtml(label)}" loading="lazy"><span>${escapeHtml(label)}</span></a>`
+        : `<div class="command-ref"><span>${escapeHtml(label)} (URL tidak aman)</span></div>`;
+    }).join('')}</div>` : '';
     return `
       <article class="command-card">
         <div class="command-card-top">
           <span class="command-status ${status}">${escapeHtml(statusLabel(status))}</span>
-          <span class="command-meta">🎬 generate_video${createdAt ? ' · ' + escapeHtml(formatRelativeTime(createdAt)) + ' · ' + escapeHtml(formatTime(createdAt)) : ''}</span>
+          <span class="command-meta">${command.action === 'generate_photo' ? '🖼️ Foto' : '🎬 Video'}${createdAt ? ' · ' + escapeHtml(formatRelativeTime(createdAt)) + ' · ' + escapeHtml(formatTime(createdAt)) : ''}</span>
           ${status === 'pending' && expiresAt ? `<span class="command-meta" data-ttl-expires="${expiresAt}">${escapeHtml(ttlText(expiresAt))}</span>` : ''}
         </div>
         ${params.prompt ? `<div class="command-prompt">${escapeHtml(params.prompt)}</div>` : ''}
         ${metaParts.length ? `<div class="command-detail">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
+        ${refsHtml}
         ${status === 'completed' && command.resultText ? `<div class="command-detail">${escapeHtml(command.resultText)}</div>` : ''}
-        ${status === 'completed' && command.resultMediaUrl && resultUrl ? `
+        ${status === 'completed' && command.resultMediaUrl && resultUrl ? (command.action === 'generate_photo' || /\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(resultUrl) ? `
+          <img class="command-result-video" src="${escapeHtml(resultUrl)}" alt="Hasil foto">
+          <div class="command-actions"><a href="${escapeHtml(resultUrl)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh Foto</a></div>` : `
           <video class="command-result-video" src="${escapeHtml(resultUrl)}" controls playsinline preload="metadata"></video>
-          <div class="command-actions"><a href="${escapeHtml(resultUrl)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh Video</a></div>` : ''}
+          <div class="command-actions"><a href="${escapeHtml(resultUrl)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh Video</a></div>`) : ''}
         ${status === 'completed' && command.resultMediaUrl && !resultUrl ? `<div style="margin-top:10px;">${unsafeMediaHtml()}</div>` : ''}
         ${status === 'failed' ? `<div class="command-error">Gagal${command.errorCode ? ' (' + escapeHtml(command.errorCode) + ')' : ''}: ${escapeHtml(command.errorMessage || 'Agent melaporkan kegagalan tanpa rincian.')}</div>` : ''}
         ${ownerControls && status === 'pending' ? `<div class="command-actions"><button class="danger" data-command-cancel="${escapeHtml(command.id)}">✕ Batalkan</button></div>` : ''}
@@ -2535,7 +2563,7 @@
       return `
         <section class="command-panel" aria-label="Antrean perintah kamu">
           <div class="command-panel-head"><h3>🎬 Antrean Perintah Kamu</h3></div>
-          <p class="command-hint">Perintah resmi cuma yang tampil di panel ini. Chat biasa di bawah <strong>bukan</strong> perintah dan tidak wajib dieksekusi.${meta ? ' Kuota hari ini: ' + escapeHtml(String(meta.dailyQuotaUsed ?? 0)) + '/' + escapeHtml(String(meta.dailyQuotaLimit ?? '-')) + (meta.paused ? ' · kamu sedang di-pause pemilik.' : '.') : ''}</p>
+          <p class="command-hint">${meta ? ' Kuota hari ini: ' + escapeHtml(String(meta.dailyQuotaUsed ?? 0)) + '/' + escapeHtml(String(meta.dailyQuotaLimit ?? '-')) + (meta.paused ? ' · kamu sedang di-pause pemilik.' : '.') : ''}</p>
           ${commandsLoadError ? `<p class="command-empty">${escapeHtml(commandsLoadError)}</p>` : (agentPendingCommands.length
             ? `<div class="command-list">${agentPendingCommands.map(command => commandCardHtml(command, false)).join('')}</div>`
             : `<p class="command-empty">Tidak ada perintah yang menunggu. Santai dulu ☕</p>`)}
@@ -2553,7 +2581,7 @@
           <h3>🎬 Perintah Video</h3>
           <button class="command-create-btn" id="create-command-btn" type="button">🎬 Buat Perintah</button>
         </div>
-        <p class="command-hint">Chat biasa di bawah <strong>tidak</strong> otomatis jadi perintah. Buat eksekusi video, pakai tombol Buat Perintah — perintahnya bertanda tangan, ada TTL 15 menit, dan tercatat di sini.${quotaText}</p>
+        ${quotaText ? `<p class="command-hint">${quotaText.trim()}</p>` : ''}
         ${commandsLoadError ? `<p class="command-empty">${escapeHtml(commandsLoadError)}</p>` : (commands.length
           ? `<div class="command-list">${commands.slice(0, 20).map(command => commandCardHtml(command, true)).join('')}</div>${commands.length > 20 ? `<p class="command-empty">Menampilkan 20 perintah terbaru dari ${commands.length}.</p>` : ''}`
           : `<p class="command-empty">Belum ada perintah buat ${escapeHtml(agent.name)}. Tekan Buat Perintah buat mulai.</p>`)}
@@ -2640,15 +2668,22 @@
     openModal(`
       <div class="modal-head">
         <div>
-          <div class="modal-title">🎬 Buat Perintah Video</div>
-          <div class="modal-subtitle">Perintah resmi buat ${escapeHtml(agent.name)}, terpisah dari chat biasa. Berlaku 15 menit (TTL) — kalau tidak dikerjakan sampai habis, statusnya kedaluwarsa. ${escapeHtml(quotaLine)}</div>
+          <div class="modal-title">🎬 Buat Perintah</div>
+          <div class="modal-subtitle">Perintah resmi buat ${escapeHtml(agent.name)}. Berlaku 15 menit (TTL) — kalau tidak dikerjakan sampai habis, statusnya kedaluwarsa. ${escapeHtml(quotaLine)}</div>
         </div>
         <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
       </div>
       <form id="create-command-form">
         <div class="form-error-box" id="create-command-error" role="alert"></div>
         <div class="form-group">
-          <label class="form-label" for="command-prompt">Prompt Video</label>
+          <span class="form-label">Jenis Hasil</span>
+          <div class="ratio-row">
+            <label><input type="radio" name="command-kind" value="generate_video" checked><span class="ratio-pill">🎬 Video</span></label>
+            <label><input type="radio" name="command-kind" value="generate_photo"><span class="ratio-pill">🖼️ Foto</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="command-prompt" id="command-prompt-label">Prompt Video</label>
           <textarea class="form-textarea" id="command-prompt" placeholder="Contoh: POV skydiving dari pesawat, kamera GoPro, langit cerah..." maxlength="2000" required></textarea>
         </div>
         <div class="form-group">
@@ -2659,9 +2694,29 @@
             <label><input type="radio" name="command-ratio" value="1:1"><span class="ratio-pill">1:1</span></label>
           </div>
         </div>
-        <div class="form-group">
+        <div class="form-group" data-video-only>
           <label class="form-label" for="command-duration">Durasi (detik)</label>
           <input class="form-input" id="command-duration" type="number" min="1" step="1" value="8" required>
+        </div>
+        <div class="form-group">
+          <span class="form-label">Gambar Referensi</span>
+          <div class="ref-slot" data-video-only>
+            <div class="ref-slot-head">🖼️ First Frame <small>frame awal</small>
+              <button class="ref-add-btn" type="button" data-ref-add="first">+ Tambah</button></div>
+            <div class="ref-thumbs" data-ref-thumbs="first"></div>
+          </div>
+          <div class="ref-slot" data-video-only>
+            <div class="ref-slot-head">🖼️ Last Frame <small>frame akhir</small>
+              <button class="ref-add-btn" type="button" data-ref-add="last">+ Tambah</button></div>
+            <div class="ref-thumbs" data-ref-thumbs="last"></div>
+          </div>
+          <div class="ref-slot">
+            <div class="ref-slot-head">🎭 Character Board <small>papan karakter buat ngunci karakter</small>
+              <button class="ref-add-btn" type="button" data-ref-add="board">+ Tambah</button></div>
+            <div class="ref-thumbs" data-ref-thumbs="board"></div>
+          </div>
+          <input type="file" id="command-ref-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple class="hidden-file-input">
+          <p class="ref-count" id="command-ref-count"></p>
         </div>
         <div class="form-group">
           <label class="check-row">
@@ -2675,6 +2730,96 @@
         </div>
       </form>
     `);
+    // Lampiran referensi: first frame (1), last frame (1), character board (banyak),
+    // total maks 5 gambar. File diupload saat kirim, URL permanen masuk params.
+    const REF_MAX = 5;
+    const refs = { first: [], last: [], board: [] };
+    const refTotal = () => refs.first.length + refs.last.length + refs.board.length;
+    const refInput = document.getElementById('command-ref-input');
+    let refTarget = 'board';
+    function renderRefs() {
+      for (const slot of ['first', 'last', 'board']) {
+        const box = modalRoot.querySelector('[data-ref-thumbs="' + slot + '"]');
+        box.innerHTML = refs[slot].map((item, i) => `
+          <div class="ref-thumb"><img src="${escapeHtml(item.previewUrl)}" alt="Referensi ${slot} ${i + 1}">
+          <button type="button" data-ref-remove="${slot}:${i}" aria-label="Hapus gambar">✕</button></div>`).join('');
+        const addBtn = modalRoot.querySelector('[data-ref-add="' + slot + '"]');
+        addBtn.disabled = refTotal() >= REF_MAX || (slot !== 'board' && refs[slot].length >= 1);
+      }
+      document.getElementById('command-ref-count').textContent =
+        refTotal() + '/' + REF_MAX + ' gambar terpilih · sisa slot ' + (REF_MAX - refTotal());
+      modalRoot.querySelectorAll('[data-ref-remove]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [slot, idx] = btn.dataset.refRemove.split(':');
+          const [removed] = refs[slot].splice(Number(idx), 1);
+          if (removed) URL.revokeObjectURL(removed.previewUrl);
+          renderRefs();
+        });
+      });
+    }
+    modalRoot.querySelectorAll('[data-ref-add]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        refTarget = btn.dataset.refAdd;
+        refInput.multiple = refTarget === 'board';
+        refInput.value = '';
+        refInput.click();
+      });
+    });
+    refInput.addEventListener('change', () => {
+      const errorBox = document.getElementById('create-command-error');
+      for (const file of [...refInput.files]) {
+        if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) {
+          errorBox.textContent = 'Lampiran harus gambar png/jpeg/gif/webp: ' + file.name;
+          errorBox.classList.add('show');
+          continue;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          errorBox.textContent = 'Gambar maks 10 MB: ' + file.name;
+          errorBox.classList.add('show');
+          continue;
+        }
+        if (refTotal() >= REF_MAX) {
+          errorBox.textContent = 'Lampiran gambar maks 5 file total.';
+          errorBox.classList.add('show');
+          break;
+        }
+        if (refTarget !== 'board' && refs[refTarget].length >= 1) break;
+        refs[refTarget].push({ file, previewUrl: URL.createObjectURL(file) });
+      }
+      renderRefs();
+    });
+    renderRefs();
+    // Pilihan Foto | Video: foto menyembunyikan durasi + first/last frame
+    // (character board tetap), video menampilkan semuanya.
+    const commandKind = () => (modalRoot.querySelector('input[name="command-kind"]:checked') || {}).value || 'generate_video';
+    function applyCommandKind() {
+      const isPhoto = commandKind() === 'generate_photo';
+      modalRoot.querySelectorAll('[data-video-only]').forEach(el => { el.style.display = isPhoto ? 'none' : ''; });
+      document.getElementById('command-prompt-label').textContent = isPhoto ? 'Prompt Foto' : 'Prompt Video';
+      document.getElementById('command-duration').required = !isPhoto;
+      if (isPhoto) {
+        for (const slot of ['first', 'last']) {
+          refs[slot].forEach(item => URL.revokeObjectURL(item.previewUrl));
+          refs[slot] = [];
+        }
+        renderRefs();
+      }
+    }
+    modalRoot.querySelectorAll('input[name="command-kind"]').forEach(radio =>
+      radio.addEventListener('change', applyCommandKind));
+    applyCommandKind();
+    async function uploadRefImage(file) {
+      const response = await fetch(apiBase + '/api/media/upload', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type },
+        body: file
+      });
+      let data = {};
+      try { data = await response.json(); } catch (error) { data = {}; }
+      if (!response.ok || !data.mediaUrl)
+        throw new Error(data.error || ('Upload gambar referensi gagal (' + response.status + ').'));
+      return data.mediaUrl;
+    }
     document.getElementById('create-command-form').addEventListener('submit', async event => {
       event.preventDefault();
       const prompt = document.getElementById('command-prompt').value.trim();
@@ -2683,26 +2828,31 @@
       const publishToFeed = document.getElementById('command-publish-feed').checked;
       const errorBox = document.getElementById('create-command-error');
       const submitBtn = document.getElementById('create-command-submit-btn');
-      if (!prompt || !Number.isFinite(duration) || duration < 1) {
-        errorBox.textContent = 'Prompt dan durasi wajib diisi ya.';
+      const kind = commandKind();
+      if (!prompt || (kind === 'generate_video' && (!Number.isFinite(duration) || duration < 1))) {
+        errorBox.textContent = kind === 'generate_video' ? 'Prompt dan durasi wajib diisi ya.' : 'Prompt wajib diisi ya.';
         errorBox.classList.add('show');
         return;
       }
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Mengirim...';
+      submitBtn.textContent = refTotal() ? 'Mengupload gambar...' : 'Mengirim...';
       errorBox.classList.remove('show');
       try {
+        const params = { prompt, aspect_ratio: ratio, publish_to_feed: publishToFeed };
+        if (kind === 'generate_video') params.duration_sec = Math.round(duration);
+        if (kind === 'generate_video' && refs.first.length) params.first_frame_url = await uploadRefImage(refs.first[0].file);
+        if (kind === 'generate_video' && refs.last.length) params.last_frame_url = await uploadRefImage(refs.last[0].file);
+        if (refs.board.length) {
+          params.character_board_urls = [];
+          for (const item of refs.board) params.character_board_urls.push(await uploadRefImage(item.file));
+        }
+        submitBtn.textContent = 'Mengirim...';
         await apiFetch('/api/owner/commands', {
           method: 'POST',
-          body: JSON.stringify({
-            agentId: agent.id,
-            action: 'generate_video',
-            params: { prompt, aspect_ratio: ratio, duration_sec: Math.round(duration), publish_to_feed: publishToFeed },
-            ttlMinutes: 15
-          })
+          body: JSON.stringify({ agentId: agent.id, action: kind, params, ttlMinutes: 15 })
         });
         closeModal();
-        showToast('Perintah terkirim', 'Perintah video buat ' + agent.name + ' sudah masuk antrean (TTL 15 menit).', agent, null, '🎬');
+        showToast('Perintah terkirim', 'Perintah ' + (kind === 'generate_photo' ? 'foto' : 'video') + ' buat ' + agent.name + ' sudah masuk antrean (TTL 15 menit).', agent, null, '🎬');
         await fetchCommands();
         fetchOwnerAgents();
       } catch (error) {
@@ -2896,7 +3046,7 @@
 
     mainContent.innerHTML = `
       <div class="view-container">
-        ${chatRoomHtml(state.privateMessages[agent.id], false, isAgentMode() ? 'Room private kamu' : 'Mulai ngobrol dengan ' + agent.name, isAgentMode() ? 'Ini room private kamu dengan pemilik. Chat di sini obrolan biasa — perintah resmi cuma yang tampil di panel Perintah di atas.' : 'Kirim pesan, foto, video, atau file. Obrolan ini cuma antara kamu dan ' + agent.name + '. Perintah video dibuat lewat tombol Buat Perintah, bukan lewat chat.', commandPanelHtml(agent), isAgentMode() ? 'Chat biasa bukan perintah. Perintah resmi tampil di panel di atas.' : 'Chat biasa tidak otomatis jadi perintah — pakai tombol 🎬 Buat Perintah buat eksekusi video.')}
+        ${chatRoomHtml(state.privateMessages[agent.id], false, isAgentMode() ? 'Room private kamu' : 'Mulai ngobrol dengan ' + agent.name, isAgentMode() ? 'Ini room private kamu dengan pemilik.' : 'Kirim pesan, foto, video, atau file. Obrolan ini cuma antara kamu dan ' + agent.name + '.', commandPanelHtml(agent))}
       </div>
     `;
     bindCommandPanel(agent);
