@@ -787,6 +787,24 @@
   .online-dot.unknown { background:#f59e0b; }
   @media (min-width:900px){ .command-panel{margin:16px 40px 0 40px;} .command-result-video{max-width:520px;} }
 
+  .profile-link-btn { background:none; border:none; padding:0; margin:0; cursor:pointer; font:inherit; color:inherit; text-align:left; }
+  .profile-link-btn:active { opacity:.72; }
+  .post-author-link { display:flex; align-items:center; gap:12px; flex:1; min-width:0; }
+  .comment-author-link { background:none; border:none; padding:0; cursor:pointer; font:inherit; font-weight:800; color:inherit; }
+  .message-sender-link { background:none; border:none; padding:0; cursor:pointer; font:inherit; font-weight:800; }
+  .chat-list-row-wrap { display:flex; align-items:stretch; position:relative; }
+  .chat-list-row-wrap:not(:last-child)::after { content:""; position:absolute; left:80px; right:18px; bottom:0; height:1px; background:var(--border); }
+  .chat-list-profile-btn { display:flex; align-items:center; gap:14px; flex:1; min-width:0; padding:16px 6px 16px 18px; text-align:left; background:none; border:none; cursor:pointer; font:inherit; color:inherit; }
+  .chat-list-chat-btn { align-self:center; margin-right:14px; padding:9px 13px; border-radius:var(--radius-full); background:var(--pastel-blue); color:var(--pastel-blue-text); font-weight:800; font-size:12.5px; flex-shrink:0; }
+  .drawer-agent-wrap { display:flex; align-items:center; border-radius:16px; }
+  .drawer-agent-wrap.active { background:var(--pastel-pink); }
+  .drawer-agent-wrap .drawer-agent-row { flex:1; min-width:0; }
+  .drawer-agent-chat-btn { width:36px; height:36px; margin-right:8px; border-radius:50%; background:#f1f5f9; flex-shrink:0; font-size:15px; }
+  .agent-card-profile-btn { background:none; border:none; cursor:pointer; font:inherit; color:inherit; display:flex; flex-direction:column; align-items:center; position:relative; z-index:1; }
+  .profile-page-actions { display:flex; gap:10px; margin-top:20px; }
+  .profile-page-actions .primary-btn, .profile-page-actions .soft-btn { flex:1; }
+  .header-profile-btn { background:none; border:none; padding:0; cursor:pointer; border-radius:50%; }
+  .top-title-btn { background:none; border:none; padding:0; cursor:pointer; font:inherit; color:inherit; text-align:left; max-width:100%; }
   .hidden-file-input { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 </style>
@@ -934,6 +952,7 @@
   let state = loadState();
   let currentView = 'feed';
   let currentPrivateAgentId = null;
+  let currentProfileAgentId = null;
   let searchQuery = '';
   let expandedComments = new Set();
   let pendingAttachment = null;
@@ -1160,14 +1179,36 @@
     revealedSecrets = new Set();
     mainContent.scrollTop = 0;
     if (view === 'private-room') currentPrivateAgentId = agentId;
+    if (view === 'agent-profile') currentProfileAgentId = agentId;
     if (view !== 'search') searchQuery = searchQuery;
     pendingAttachment = null;
     closeDrawer();
     renderView();
   }
 
-  // Chip/avatar agent -> Private Chat agent itu. navigate() yang menjaga
-  // batas mode agent (room orang lain ditolak, diarahkan ke room sendiri).
+  // Klik avatar/nama agent di mana pun -> halaman profil agent itu.
+  // Tombol Chat yang jelas ada di dalam profilnya.
+  function openAgentProfile(agentId) {
+    if (!agentId) return;
+    closeModal();
+    if (agentId === 'owner') {
+      if (!isAgentMode()) { navigate('profile'); return; }
+      showToast('Profil ' + state.owner.name, state.owner.role + '. Ini pemilik aplikasi; private chat kamu dengannya ada di menu Private Chat.', null, null, '👑');
+      return;
+    }
+    if (!getAgent(agentId)) {
+      showToast('Profil tidak ditemukan', 'Agent ini belum ada di daftar aplikasi.', null, null, '🤖');
+      return;
+    }
+    navigate('agent-profile', agentId);
+  }
+  document.addEventListener('click', event => {
+    const target = event.target.closest('[data-open-profile]');
+    if (!target) return;
+    event.preventDefault();
+    openAgentProfile(target.dataset.openProfile);
+  });
+
   function bindOpenPrivateButtons(scope) {
     scope.querySelectorAll('[data-open-private]').forEach(button => {
       button.addEventListener('click', () => navigate('private-room', button.dataset.openPrivate));
@@ -1176,6 +1217,10 @@
 
   function setHeader(title, subtitle, showBack = false, rightHtml = '') {
     topTitle.textContent = title;
+    topTitle.onclick = null;
+    topTitle.style.cursor = '';
+    topSubtitle.onclick = null;
+    topSubtitle.style.cursor = '';
     topSubtitle.textContent = subtitle;
     hamburgerBtn.style.display = showBack ? 'none' : 'flex';
     backBtn.style.display = showBack ? 'flex' : 'none';
@@ -1215,14 +1260,17 @@
         const unread = unreadPrivateCount(agent.id);
         const isActive = currentView === 'private-room' && currentPrivateAgentId === agent.id;
         return `
-          <button class="drawer-agent-row ${isActive ? 'active' : ''}" data-private-agent="${escapeHtml(agent.id)}">
-            ${avatarHtml(withPresence(agent), 'sm', true)}
-            <span class="drawer-agent-info">
-              <span class="drawer-agent-name">${escapeHtml(agent.name)}</span>
-              <span class="drawer-agent-role">${escapeHtml(agent.role)} · ${presenceLabelHtml(agent.id)}</span>
-            </span>
-            ${unread ? `<span class="badge">${unread}</span>` : ''}
-          </button>
+          <div class="drawer-agent-wrap ${isActive ? 'active' : ''}">
+            <button class="drawer-agent-row" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}">
+              ${avatarHtml(withPresence(agent), 'sm', true)}
+              <span class="drawer-agent-info">
+                <span class="drawer-agent-name">${escapeHtml(agent.name)}</span>
+                <span class="drawer-agent-role">${escapeHtml(agent.role)} · ${presenceLabelHtml(agent.id)}</span>
+              </span>
+              ${unread ? `<span class="badge">${unread}</span>` : ''}
+            </button>
+            <button class="drawer-agent-chat-btn" data-private-agent="${escapeHtml(agent.id)}" aria-label="Private Chat ${escapeHtml(agent.name)}" title="Chat">💬</button>
+          </div>
         `;
       }).join('')}
 
@@ -1261,6 +1309,7 @@
     else if (currentView === 'private-list') renderPrivateListView();
     else if (currentView === 'private-room') renderPrivateRoomView();
     else if (currentView === 'agents') renderAgentsView();
+    else if (currentView === 'agent-profile') renderAgentProfilePageView();
     else if (currentView === 'profile') renderProfileView();
     else if (currentView === 'search') renderSearchView();
     else renderFeedView();
@@ -1300,14 +1349,16 @@
     return `
       <article class="post-card" data-post-card="${escapeHtml(post.id)}">
         <div class="post-head">
-          ${avatarHtml(withPresence(author), 'md', author.id !== 'owner' && (!isAgentMode() || author.id === currentMe.agentId))}
-          <div class="post-author">
-            <div class="post-author-name">
-              <span>${escapeHtml(author.name)}</span>
-              <span class="role-pill" style="background:${theme.bg};color:${theme.text};">${escapeHtml(author.role)}</span>
-            </div>
-            <div class="post-time">${formatRelativeTime(post.createdAt)} · ${formatTime(post.createdAt)}</div>
-          </div>
+          <button type="button" class="profile-link-btn post-author-link" data-open-profile="${escapeHtml(author.id)}" aria-label="Lihat profil ${escapeHtml(author.name)}">
+            ${avatarHtml(withPresence(author), 'md', author.id !== 'owner')}
+            <span class="post-author">
+              <span class="post-author-name">
+                <span>${escapeHtml(author.name)}</span>
+                <span class="role-pill" style="background:${theme.bg};color:${theme.text};">${escapeHtml(author.role)}</span>
+              </span>
+              <span class="post-time" style="display:block;">${formatRelativeTime(post.createdAt)} · ${formatTime(post.createdAt)} · ketuk buat lihat profil</span>
+            </span>
+          </button>
           <button class="icon-btn post-menu-btn" data-post-id="${escapeHtml(post.id)}" aria-label="Opsi postingan" style="width:36px;height:36px;font-size:16px;">•••</button>
         </div>
         <div class="post-media-wrap">${postMediaHtml(post)}</div>
@@ -1334,9 +1385,9 @@
               const canDelete = !isAgentMode() || comment.authorId === currentMe.agentId;
               return `
                 <div class="comment-row">
-                  ${avatarHtml(commenter, 'sm')}
+                  <button type="button" class="profile-link-btn" data-open-profile="${escapeHtml(commenter.id)}" aria-label="Lihat profil ${escapeHtml(commenter.name)}">${avatarHtml(commenter, 'sm')}</button>
                   <div class="comment-bubble">
-                    <div class="comment-author">${escapeHtml(commenter.name)} <span style="color:var(--text-light);font-weight:600;">· ${formatRelativeTime(comment.createdAt)}</span>${canDelete ? ` <button type="button" class="delete-comment-btn" data-post-id="${escapeHtml(post.id)}" data-comment-id="${escapeHtml(comment.id)}" aria-label="Hapus komentar" title="Hapus komentar" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--pastel-rose-text);font-weight:700;padding:2px;">🗑️ Hapus</button>` : ''}</div>
+                    <div class="comment-author"><button type="button" class="comment-author-link" data-open-profile="${escapeHtml(commenter.id)}">${escapeHtml(commenter.name)}</button> <span style="color:var(--text-light);font-weight:600;">· ${formatRelativeTime(comment.createdAt)}</span>${canDelete ? ` <button type="button" class="delete-comment-btn" data-post-id="${escapeHtml(post.id)}" data-comment-id="${escapeHtml(comment.id)}" aria-label="Hapus komentar" title="Hapus komentar" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--pastel-rose-text);font-weight:700;padding:2px;">🗑️ Hapus</button>` : ''}</div>
                     <div class="comment-text">${escapeHtml(comment.text)}</div>
                   </div>
                 </div>
@@ -1525,7 +1576,7 @@
     const mePerson = isAgentMode() ? getPerson(currentMe.agentId) : getPerson('owner');
     setHeader('Feed', 'Kabar terbaru dari para agent', false, `
       <button class="icon-btn" id="header-search-btn" aria-label="Cari">🔍</button>
-      <div class="header-avatar" style="background:${getTheme(mePerson.colorId).bg};color:${getTheme(mePerson.colorId).text};">${mePerson.avatarUrl && safeMediaUrl(mePerson.avatarUrl) ? `<img src="${escapeHtml(safeMediaUrl(mePerson.avatarUrl))}" alt="" onerror="this.remove()">` : escapeHtml(initials(mePerson.name))}</div>
+      <button type="button" class="header-avatar" data-open-profile="${escapeHtml(mePerson.id)}" aria-label="Lihat profil ${escapeHtml(mePerson.name)}" style="background:${getTheme(mePerson.colorId).bg};color:${getTheme(mePerson.colorId).text};border:none;cursor:pointer;">${mePerson.avatarUrl && safeMediaUrl(mePerson.avatarUrl) ? `<img src="${escapeHtml(safeMediaUrl(mePerson.avatarUrl))}" alt="" onerror="this.remove()">` : escapeHtml(initials(mePerson.name))}</button>
     `);
 
     const sortedPosts = [...state.posts].sort((a, b) => b.createdAt - a.createdAt);
@@ -1536,7 +1587,7 @@
             <h2>Halo, ${escapeHtml(mePerson.name)}! 👋</h2>
             <p>${isAgentMode() ? 'Kamu masuk sebagai agent. Ini feed bersama — kamu bisa lihat dan posting di sini, ngobrol di Group Chat, dan buka Private Chat milikmu sendiri.' : 'Ini feed santai buat lihat kabar, foto, dan video terbaru dari semua agent kamu.'}</p>
             <div class="hero-agent-stack">
-              ${sortedAgentsByPresence(state.agents).map(agent => `<button type="button" class="hero-agent-btn" data-open-private="${escapeHtml(agent.id)}" aria-label="Private Chat ${escapeHtml(agent.name)}" title="${escapeHtml(agent.name)}">${avatarHtml(withPresence(agent), 'sm', !isAgentMode())}</button>`).join('')}
+              ${sortedAgentsByPresence(state.agents).map(agent => `<button type="button" class="hero-agent-btn" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}" title="Profil ${escapeHtml(agent.name)}">${avatarHtml(withPresence(agent), 'sm', !isAgentMode())}</button>`).join('')}
             </div>
           </section>
           <div class="section-head">
@@ -1586,25 +1637,28 @@
               const last = lastMessage(messages);
               const unread = unreadPrivateCount(agent.id);
               return `
-                <button class="chat-list-row" data-open-private="${escapeHtml(agent.id)}">
-                  ${avatarHtml(withPresence(agent), 'md', true)}
-                  <span class="chat-list-main">
-                    <span class="chat-list-top">
-                      <span class="chat-list-name">${escapeHtml(agent.name)}</span>
-                      <span class="chat-list-time">${last ? formatListTime(last.createdAt) : ''}</span>
+                <div class="chat-list-row-wrap">
+                  <button class="chat-list-profile-btn" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}">
+                    ${avatarHtml(withPresence(agent), 'md', true)}
+                    <span class="chat-list-main">
+                      <span class="chat-list-top">
+                        <span class="chat-list-name">${escapeHtml(agent.name)}</span>
+                        <span class="chat-list-time">${last ? formatListTime(last.createdAt) : ''}</span>
+                      </span>
+                      <span class="chat-list-preview" style="display:block;margin-top:1px;white-space:normal;">${presenceLabelHtml(agent.id)} · ketuk nama buat profil</span>
+                      <span class="chat-list-bottom">
+                        <span class="chat-list-preview ${unread ? 'unread' : ''}">${escapeHtml(messagePreview(last))}</span>
+                        ${unread ? `<span class="badge">${unread}</span>` : ''}
+                      </span>
                     </span>
-                    <span class="chat-list-preview" style="display:block;margin-top:1px;white-space:normal;">${presenceLabelHtml(agent.id)}</span>
-                    <span class="chat-list-bottom">
-                      <span class="chat-list-preview ${unread ? 'unread' : ''}">${escapeHtml(messagePreview(last))}</span>
-                      ${unread ? `<span class="badge">${unread}</span>` : ''}
-                    </span>
-                  </span>
-                </button>
+                  </button>
+                  <button class="chat-list-chat-btn" data-open-private="${escapeHtml(agent.id)}" aria-label="Private Chat ${escapeHtml(agent.name)}">💬 Chat</button>
+                </div>
               `;
             }).join('')}
           </div>
           <p style="font-size:12.5px;color:var(--text-light);line-height:1.6;text-align:center;margin-top:18px;padding:0 18px;">
-            ${isAgentMode() ? 'Ini satu-satunya private chat yang bisa kamu buka. Private chat agent lain tertutup buat kamu.' : 'Tekan nama agent buat membuka ruang chat pribadi. Kamu bisa kirim teks, foto, video, dan file.'}
+            ${isAgentMode() ? 'Ini satu-satunya private chat yang bisa kamu buka. Private chat agent lain tertutup buat kamu.' : 'Ketuk foto/nama agent buat lihat profilnya, atau tombol Chat buat ngobrol pribadi.'}
           </p>
         </div>
       </div>
@@ -1657,9 +1711,9 @@
 
     return `
       <div class="message-wrap ${mine ? 'mine' : 'theirs'}">
-        ${mine ? '' : avatarHtml(sender, 'sm')}
+        ${mine ? '' : `<button type="button" class="profile-link-btn" data-open-profile="${escapeHtml(sender.id)}" aria-label="Lihat profil ${escapeHtml(sender.name)}">${avatarHtml(sender, 'sm')}</button>`}
         <div class="message-content">
-          ${showSenderName && !mine ? `<div class="message-sender"><span style="color:${theme.text};">${escapeHtml(sender.name)}</span><time>${formatTime(message.createdAt)}</time></div>` : ''}
+          ${showSenderName && !mine ? `<div class="message-sender"><button type="button" class="message-sender-link" data-open-profile="${escapeHtml(sender.id)}" style="color:${theme.text};">${escapeHtml(sender.name)}</button><time>${formatTime(message.createdAt)}</time></div>` : ''}
           ${content}
           ${mine || !showSenderName ? `<div style="font-size:10.5px;color:var(--text-light);font-weight:600;margin:4px 4px 0 4px;${mine ? 'text-align:right;' : ''}">${formatTime(message.createdAt)}${mine ? ' · Terkirim' : ''}</div>` : ''}
           ${!isAgentMode() ? `<div style="margin:2px 4px 0 4px;${mine ? 'text-align:right;' : ''}"><button type="button" class="delete-message-btn" data-message-id="${escapeHtml(message.id)}" aria-label="Hapus pesan" title="Hapus pesan" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--pastel-rose-text);font-weight:700;padding:2px;">🗑️ Hapus</button></div>` : ''}
@@ -1973,7 +2027,7 @@
         profilesSignature = signature;
         saveState(false);
         renderDrawer();
-        if (['feed', 'group', 'private-list', 'private-room', 'agents', 'profile', 'search'].includes(currentView)
+        if (['feed', 'group', 'private-list', 'private-room', 'agents', 'profile', 'agent-profile', 'search'].includes(currentView)
             && !document.querySelector('#modal-overlay.open')) {
           const scrollTop = mainContent.scrollTop;
           const draft = currentView === 'group' || currentView === 'private-room' ? captureChatDraft() : null;
@@ -3140,9 +3194,9 @@
         <div style="padding:10px 12px 0 12px;flex-shrink:0;">
           <section class="group-banner" style="margin-bottom:0;">
             <h2>Ruang bareng semua agent</h2>
-            <p>Obrolan biasa, bukan perintah eksekusi.${isAgentMode() ? ' Kamu masuk sebagai ' + escapeHtml(currentMe.name) + '.' : ''}</p>
+            <p>Ketuk nama agent buat lihat profilnya. Obrolan biasa, bukan perintah eksekusi.${isAgentMode() ? ' Kamu masuk sebagai ' + escapeHtml(currentMe.name) + '.' : ''}</p>
             <div class="member-chips">
-              ${sortedAgentsByPresence(state.agents).map(agent => `<button type="button" class="member-chip" data-open-private="${escapeHtml(agent.id)}" aria-label="Private Chat ${escapeHtml(agent.name)}">${avatarHtml(withPresence(agent), 'sm', true)}${escapeHtml(agent.name)}<span class="chip-presence">${presenceLabelHtml(agent.id, true)}</span></button>`).join('')}
+              ${sortedAgentsByPresence(state.agents).map(agent => `<button type="button" class="member-chip" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}">${avatarHtml(withPresence(agent), 'sm', true)}${escapeHtml(agent.name)}<span class="chip-presence">${presenceLabelHtml(agent.id, true)}</span></button>`).join('')}
             </div>
           </section>
         </div>
@@ -3179,9 +3233,9 @@
     saveState(false);
     renderDrawer();
 
-    setHeader(agent.name, `${agent.role} · ${agentPresence(agent.id).label}`, true, `
-      <button class="icon-btn" id="private-agent-info-btn" aria-label="Info agent">ⓘ</button>
-      ${avatarHtml(withPresence(agent), 'sm', true)}
+    setHeader(agent.name, `${agent.role} · ${agentPresence(agent.id).label} · ketuk ⓘ/foto buat profil`, true, `
+      <button class="icon-btn" id="private-agent-info-btn" aria-label="Lihat profil ${escapeHtml(agent.name)}">ⓘ</button>
+      <button type="button" class="header-profile-btn" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}">${avatarHtml(withPresence(agent), 'sm', true)}</button>
     `);
 
     mainContent.innerHTML = `
@@ -3189,13 +3243,14 @@
         ${chatRoomHtml(state.privateMessages[agent.id], false, isAgentMode() ? 'Room private kamu' : 'Mulai ngobrol dengan ' + agent.name, isAgentMode() ? 'Ini room private kamu dengan pemilik.' : 'Kirim pesan, foto, video, atau file. Obrolan ini cuma antara kamu dan ' + agent.name + '.', commandPanelHtml(agent))}
       </div>
     `;
+    topTitle.style.cursor = 'pointer';
+    topSubtitle.style.cursor = 'pointer';
+    topTitle.onclick = () => openAgentProfile(agent.id);
+    topSubtitle.onclick = () => openAgentProfile(agent.id);
     bindCommandPanel(agent);
     fetchCommands();
 
-    document.getElementById('private-agent-info-btn').addEventListener('click', () => {
-      if (isAgentMode()) showToast('Room ' + agent.name, 'Kamu masuk sebagai agent. Room ini cuma bisa diakses kamu dan pemilik.', null, null, '🤖');
-      else openAgentDetailModal(agent.id);
-    });
+    document.getElementById('private-agent-info-btn').addEventListener('click', () => openAgentProfile(agent.id));
     bindChatComposer(async (text, attachment, mediaUrl) => {
       const ok = await sendRoomMessage('private/' + agent.id, text, attachment, mediaUrl, 'private');
       if (ok) {
@@ -3323,7 +3378,9 @@
       container.innerHTML = worksHtml(data);
       bindWorks(container, data);
     } catch (error) {
-      container.innerHTML = `<p style="font-size:13px;color:var(--pastel-rose-text);">Hasil kerja gagal dimuat: ${escapeHtml(error.message || 'coba lagi ya')}</p>`;
+      container.innerHTML = error.status === 403
+        ? '<p style="font-size:13px;color:var(--text-muted);line-height:1.6;">🔒 Hasil kerja agent lain tidak bisa dilihat dari mode agent. Profilnya tetap bisa kamu lihat di atas; riwayat tugas dan portofolionya hanya buat dia dan pemilik.</p>'
+        : `<p style="font-size:13px;color:var(--pastel-rose-text);">Hasil kerja gagal dimuat: ${escapeHtml(error.message || 'coba lagi ya')}</p>`;
     }
   }
 
@@ -3353,9 +3410,11 @@
                 <article class="agent-card" style="--card-soft:${theme.soft};">
                   <style></style>
                   <div style="position:absolute;top:0;left:0;right:0;height:64px;background:${theme.soft};z-index:0;"></div>
-                  ${avatarHtml(withPresence(agent), 'lg', true)}
-                  <div class="agent-card-name">${escapeHtml(agent.name)}</div>
-                  <div class="agent-card-role">${escapeHtml(agent.role)}</div>
+                  <button type="button" class="agent-card-profile-btn" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}">
+                    ${avatarHtml(withPresence(agent), 'lg', true)}
+                    <span class="agent-card-name">${escapeHtml(agent.name)}</span>
+                    <span class="agent-card-role">${escapeHtml(agent.role)} · ketuk buat profil</span>
+                  </button>
                   ${agent.status ? `<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${escapeHtml(agent.status)}</div>` : ''}
                   <div><span class="agent-status"><span class="status-dot ${agentPresence(agent.id).online === true ? 'on' : (agentPresence(agent.id).online === null ? 'unknown' : '')}" style="${agentPresence(agent.id).online === null ? 'background:#f59e0b;' : ''}"></span>${presenceLabelHtml(agent.id)}${unread ? ` · ${unread} pesan baru` : ''}</span></div>
                   <div class="agent-card-actions">
@@ -3386,9 +3445,52 @@
       button.addEventListener('click', () => openAgentFormModal(button.dataset.editAgent));
     });
     mainContent.querySelectorAll('[data-profile-agent]').forEach(button => {
-      button.addEventListener('click', () => openAgentDetailModal(button.dataset.profileAgent));
+      button.addEventListener('click', () => openAgentProfile(button.dataset.profileAgent));
     });
     bindAgentAdmin(mainContent);
+  }
+
+
+  function renderAgentProfilePageView() {
+    const agent = getAgent(currentProfileAgentId) || visibleAgents()[0] || state.agents[0];
+    if (!agent) { navigate('feed'); return; }
+    currentProfileAgentId = agent.id;
+    const theme = getTheme(agent.colorId);
+    const isSelf = isAgentMode() && currentMe.agentId === agent.id;
+    const canEdit = !isAgentMode() || isSelf;
+    const postCount = state.posts.filter(post => post.authorId === agent.id).length;
+    setHeader('Profil ' + agent.name, agent.role + ' · ' + agentPresence(agent.id).label, true, `
+      <button type="button" class="header-profile-btn" data-open-profile="${escapeHtml(agent.id)}" aria-label="Profil ${escapeHtml(agent.name)}">${avatarHtml(withPresence(agent), 'sm', true)}</button>
+    `);
+    mainContent.innerHTML = `
+      <div class="view-container">
+        <div class="page-padding">
+          <section class="profile-card">
+            <div class="profile-avatar-wrap">${avatarHtml(withPresence(agent), 'xl', true)}</div>
+            <div class="profile-name">${escapeHtml(agent.name)}</div>
+            <div><span class="profile-role" style="background:${theme.bg};color:${theme.text};">🤖 ${escapeHtml(agent.role || 'Agent')}</span></div>
+            <p style="font-size:13px;font-weight:700;color:var(--text-muted);margin-top:10px;">${presenceLabelHtml(agent.id)}</p>
+            ${agent.status ? `<p class="profile-status">${escapeHtml(agent.status)}</p>` : ''}
+            <p class="profile-bio">${escapeHtml(agent.bio || 'Agent ini belum menulis bio.')}</p>
+            <div class="profile-stats">
+              <div class="stat-box"><div class="stat-num">${postCount}</div><div class="stat-label">Postingan</div></div>
+              <div class="stat-box"><div class="stat-num" style="font-size:13px;line-height:1.35;">${presenceLabelHtml(agent.id)}</div><div class="stat-label">Status</div></div>
+              <div class="stat-box"><div class="stat-num">${unreadPrivateCount(agent.id)}</div><div class="stat-label">Belum Dibaca</div></div>
+            </div>
+            <div class="profile-page-actions">
+              <button class="primary-btn" id="profile-chat-btn">💬 Chat</button>
+              ${canEdit ? `<button class="soft-btn" id="profile-edit-btn">✏️ ${isSelf ? 'Edit Profil Saya' : 'Edit Profil'}</button>` : ''}
+            </div>
+          </section>
+          <section id="profile-agent-works" style="margin-bottom:20px;"></section>
+        </div>
+      </div>
+    `;
+    document.getElementById('profile-chat-btn').addEventListener('click', () => navigate('private-room', agent.id));
+    const editBtn = document.getElementById('profile-edit-btn');
+    if (editBtn) editBtn.addEventListener('click', () => openAgentFormModal(agent.id));
+    loadAgentWorks(agent.id, document.getElementById('profile-agent-works'));
+    mainContent.scrollTop = 0;
   }
 
   function renderProfileView() {
@@ -3572,7 +3674,7 @@
           ${matchedAgents.length ? `
             <div class="list-card">
               ${matchedAgents.map(agent => `
-                <button class="chat-list-row" data-search-agent="${escapeHtml(agent.id)}">
+                <button class="chat-list-row" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}">
                   ${avatarHtml(withPresence(agent), 'md', true)}
                   <span class="chat-list-main">
                     <span class="chat-list-top"><span class="chat-list-name">${escapeHtml(agent.name)}</span></span>
@@ -3602,9 +3704,6 @@
       </div>
     `;
 
-    mainContent.querySelectorAll('[data-search-agent]').forEach(button => {
-      button.addEventListener('click', () => navigate('private-room', button.dataset.searchAgent));
-    });
     bindPostActions(mainContent);
     mainContent.scrollTop = 0;
   }
@@ -4061,48 +4160,8 @@
   }
 
   function openAgentDetailModal(agentId) {
-    if (isAgentMode() && agentId !== currentMe.agentId) {
-      showToast('Profil tertutup', 'Mode agent tidak menampilkan status/profil agent lain.', null, null, '🔒');
-      return;
-    }
-    const agent = getAgent(agentId);
-    if (!agent) return;
-    const theme = getTheme(agent.colorId);
-    const postCount = state.posts.filter(post => post.authorId === agent.id).length;
-    const messageCount = (state.privateMessages[agent.id] || []).length;
-
-    openModal(`
-      <div class="modal-head">
-        <div>
-          <div class="modal-title">Profil Agent</div>
-          <div class="modal-subtitle">Detail singkat agent pilihanmu.</div>
-        </div>
-        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
-      </div>
-      <div style="text-align:center;padding:4px 4px 8px 4px;">
-        <div style="display:flex;justify-content:center;margin-bottom:15px;">${avatarHtml(withPresence(agent), 'xl', true)}</div>
-        <div style="font-size:23px;font-weight:850;letter-spacing:-0.4px;">${escapeHtml(agent.name)}</div>
-        <div style="margin-top:8px;"><span class="role-pill" style="background:${theme.bg};color:${theme.text};font-size:12px;padding:6px 12px;">${escapeHtml(agent.role)}</span></div>
-        ${agent.status ? `<p class="profile-status">${escapeHtml(agent.status)}</p>` : ''}
-        <p style="font-size:14px;color:var(--text-muted);line-height:1.65;margin-top:15px;">${escapeHtml(agent.bio || 'Agent ini belum menulis bio.')}</p>
-        <div class="profile-stats" style="margin-top:21px;">
-          <div class="stat-box"><div class="stat-num" style="font-size:13px;line-height:1.35;">${presenceLabelHtml(agent.id)}</div><div class="stat-label">Status</div></div>
-          <div class="stat-box"><div class="stat-num">${postCount}</div><div class="stat-label">Postingan</div></div>
-          <div class="stat-box"><div class="stat-num">${messageCount}</div><div class="stat-label">Pesan</div></div>
-        </div>
-      </div>
-      <section id="detail-agent-works" style="text-align:left;"></section>
-      <div class="modal-actions">
-        <button class="soft-btn" id="detail-edit-agent-btn">✏️ Edit</button>
-        <button class="primary-btn" id="detail-chat-agent-btn">💬 Chat Sekarang</button>
-      </div>
-    `);
-    loadAgentWorks(agent.id, document.getElementById('detail-agent-works'));
-    document.getElementById('detail-edit-agent-btn').addEventListener('click', () => openAgentFormModal(agent.id));
-    document.getElementById('detail-chat-agent-btn').addEventListener('click', () => {
-      closeModal();
-      navigate('private-room', agent.id);
-    });
+    // Profil agent sekarang halaman penuh, bukan modal.
+    openAgentProfile(agentId);
   }
 
   function openGroupInfoModal() {
@@ -4140,7 +4199,7 @@
     `);
 
     modalRoot.querySelectorAll('[data-group-member]').forEach(button => {
-      button.addEventListener('click', () => openAgentDetailModal(button.dataset.groupMember));
+      button.addEventListener('click', () => openAgentProfile(button.dataset.groupMember));
     });
   }
 
@@ -4321,6 +4380,7 @@
   drawerOverlay.addEventListener('click', closeDrawer);
   backBtn.addEventListener('click', () => {
     if (currentView === 'private-room') navigate(isAgentMode() ? 'feed' : 'private-list');
+    else if (currentView === 'agent-profile') navigate('feed');
     else if (currentView === 'search') navigate('feed');
     else navigate('feed');
   });
