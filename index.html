@@ -3,6 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<!-- CSP ketat: script & style-elemen inline dikunci hash SHA-256 (tanpa
+     unsafe-inline buat script); style-attr tetap unsafe-inline karena
+     template memakai atribut style= di mana-mana (tidak bisa menjalankan
+     script). PENTING: setiap mengubah isi blok script/style inline, hash di
+     bawah WAJIB dihitung ulang atau aplikasi tidak jalan. Cara hitung:
+     sha256 base64 dari teks persis di antara tag pembuka dan penutup.
+     frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
+     Pages tidak bisa) jadi tidak ditulis di sini. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7ddGdYpqkae2TPbFq2P6H7bxSpxIU1MmMYQ2J7wlPlg='; script-src-attr 'none'; style-src 'sha256-69bDOEuUBYD+33f7dCyHA+16qn8ClNNtpbLj/tO5o4A='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -730,6 +739,8 @@
   .command-status.completed { background:var(--pastel-mint); color:var(--pastel-mint-text); }
   .command-status.failed, .command-status.cancelled { background:var(--pastel-rose); color:var(--pastel-rose-text); }
   .command-status.expired { background:#f1f5f9; color:var(--text-muted); }
+  .command-status.unknown, .command-status.queued, .command-status.requeued { background:#f1f5f9; color:var(--text-muted); }
+  .command-status.lease_failed, .command-status.failed_lease, .command-status.lease_expired, .command-status.claim_expired { background:var(--pastel-rose); color:var(--pastel-rose-text); }
   .command-meta { font-size:11.5px; color:var(--text-light); font-weight:650; }
   .command-prompt { font-size:14px; line-height:1.55; margin-top:8px; white-space:pre-wrap; word-break:break-word; }
   .command-detail { font-size:12.5px; color:var(--text-muted); line-height:1.55; margin-top:6px; white-space:pre-wrap; word-break:break-word; }
@@ -880,19 +891,52 @@
 
   // Base URL backend API sendiri. Ganti satu baris ini saat backend live.
   const API_BASE = 'https://aplikasi-agent-api.neon-ricotta.workers.dev';
+  // Token TIDAK PERNAH dibaca dari URL. Kalau ada parameter mirip token di
+  // query/fragment (mis. tautan kiriman orang), langsung dibersihkan dari
+  // address bar + riwayat supaya tidak ikut tersimpan/terkirim ke mana-mana.
+  // Token agent hanya dari form login, token pemilik dari respons login.
+  (function stripTokenParamsFromUrl() {
+    try {
+      const sensitive = /token|auth|session|secret|password|credential/i;
+      const url = new URL(location.href);
+      let changed = false;
+      [...url.searchParams.keys()].forEach(key => {
+        if (sensitive.test(key)) { url.searchParams.delete(key); changed = true; }
+      });
+      const hash = url.hash.replace(/^#/, '');
+      if (hash.includes('=')) {
+        const hashParams = new URLSearchParams(hash);
+        [...hashParams.keys()].forEach(key => {
+          if (sensitive.test(key)) { hashParams.delete(key); changed = true; }
+        });
+        const rest = hashParams.toString();
+        url.hash = rest ? '#' + rest : '';
+      }
+      if (changed) history.replaceState(null, '', url.pathname + url.search + url.hash);
+    } catch (error) { /* URL tidak bisa diparse: abaikan, token tetap tidak dibaca */ }
+  })();
   // Tes lokal: buka halaman dengan ?api=http://localhost:8787 (tersimpan di
   // localStorage; ?api= kosong menghapus override dan kembali ke API_BASE).
+  // Override HANYA diterima untuk API resmi / localhost tes: tautan jahat
+  // ?api=https://server-penyerang tidak boleh mengalihkan token ke sana.
   const API_OVERRIDE_KEY = 'aplikasi-agent-api-base';
+  const ALLOWED_API_BASES = [API_BASE, 'http://localhost:8787', 'http://127.0.0.1:8787'];
   function resolveApiBase() {
     try {
       const query = new URLSearchParams(location.search);
       if (query.has('api')) {
         const value = (query.get('api') || '').trim().replace(/\/+$/, '');
-        if (value) localStorage.setItem(API_OVERRIDE_KEY, value);
-        else localStorage.removeItem(API_OVERRIDE_KEY);
-        return value || API_BASE;
+        if (value && ALLOWED_API_BASES.includes(value)) {
+          localStorage.setItem(API_OVERRIDE_KEY, value);
+          return value;
+        }
+        localStorage.removeItem(API_OVERRIDE_KEY);
+        return API_BASE;
       }
-      return (localStorage.getItem(API_OVERRIDE_KEY) || API_BASE).replace(/\/+$/, '');
+      const saved = (localStorage.getItem(API_OVERRIDE_KEY) || '').replace(/\/+$/, '');
+      if (saved && ALLOWED_API_BASES.includes(saved)) return saved;
+      if (saved) localStorage.removeItem(API_OVERRIDE_KEY);
+      return API_BASE;
     } catch (error) {
       return API_BASE;
     }
@@ -1035,6 +1079,68 @@
     return '';
   }
 
+  // Pratinjau lokal (blob: hasil createObjectURL file pilihan sendiri)
+  // boleh tampil; selain itu aturan sama dengan safeMediaUrl.
+  function safePreviewUrl(value) {
+    const url = String(value ?? '').trim();
+    if (/^blob:(https?:\/\/|null\/)[^\s"'<>]+$/.test(url)) return url;
+    return safeMediaUrl(url);
+  }
+
+  // ===== Anti-respons-basi (polling vs mutasi lokal) =====
+  // Tiap sumber data (room, komentar per postingan, profil, command, dst)
+  // punya nomor urut monotonik: hanya fetch terakhir yang boleh menulis
+  // state; fetch sebelumnya di-abort. Di atas itu ada epoch mutasi: setiap
+  // mutasi lokal yang berhasil (like/hapus/komentar/kirim/dll) menaikkan
+  // epoch, jadi respons polling yang BERANGKAT sebelum mutasi tidak akan
+  // pernah menimpa hasil mutasi (postingan terhapus muncul lagi, angka
+  // like balik lama) — respons itu dibuang, polling berikutnya mengambil
+  // data segar dari server.
+  const resourceSeq = new Map();
+  const resourceControllers = new Map();
+  let mutationEpoch = 0;
+  function beginResourceFetch(key) {
+    const seq = (resourceSeq.get(key) || 0) + 1;
+    resourceSeq.set(key, seq);
+    const previous = resourceControllers.get(key);
+    if (previous) previous.abort();
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    if (controller) resourceControllers.set(key, controller);
+    return { key, seq, epoch: mutationEpoch, signal: controller ? controller.signal : undefined };
+  }
+  function isResourceFetchCurrent(ticket) {
+    return !!ticket && resourceSeq.get(ticket.key) === ticket.seq && ticket.epoch === mutationEpoch;
+  }
+  function isStaleFetchError(error, ticket) {
+    return (error && error.name === 'AbortError') || !isResourceFetchCurrent(ticket);
+  }
+  function noteLocalMutation() {
+    mutationEpoch += 1;
+  }
+  function abortAllResourceFetches() {
+    mutationEpoch += 1;
+    resourceControllers.forEach(controller => { try { controller.abort(); } catch (error) { /* abaikan */ } });
+    resourceControllers.clear();
+  }
+
+  // Pengganti onerror inline (dilarang CSP script-src-attr 'none'):
+  // <img data-img-error="remove|broken|thumb-fallback|hide">.
+  document.addEventListener('error', event => {
+    const target = event.target;
+    if (!target || target.tagName !== 'IMG' || !target.dataset || !target.dataset.imgError) return;
+    const mode = target.dataset.imgError;
+    if (mode === 'broken') {
+      if (target.parentElement) target.parentElement.classList.add('is-broken');
+      target.remove();
+    } else if (mode === 'thumb-fallback') {
+      if (target.parentElement) target.parentElement.textContent = '🖼️';
+    } else if (mode === 'hide') {
+      target.style.display = 'none';
+    } else {
+      target.remove();
+    }
+  }, true);
+
   function unsafeMediaHtml() {
     return `<div class="unsafe-media"><span>⚠️</span><span>Media tidak ditampilkan karena alamatnya tidak aman (hanya link https:// yang diterima).</span></div>`;
   }
@@ -1086,7 +1192,7 @@
     const dotClass = person.onlineState === 'on' ? 'on' : (person.onlineState === 'unknown' ? 'unknown' : '');
     const photo = person.avatarUrl ? safeMediaUrl(person.avatarUrl) : '';
     const inner = photo
-      ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" onerror="this.remove()">`
+      ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy" data-img-error="remove">`
       : escapeHtml(initials(person.name));
     return `<div class="avatar avatar-${safeSize}" style="background:${theme.bg};color:${theme.text};" aria-label="${escapeHtml(person.name)}">${inner}${showOnline ? `<span class="online-dot ${dotClass}"></span>` : ''}</div>`;
   }
@@ -1282,7 +1388,7 @@
         <span class="drawer-item-text">Agent<div class="drawer-item-sub">${state.agents.length} agent terdaftar</div></span>
       </button>`}
       <button class="drawer-item ${currentView === 'profile' ? 'active' : ''}" data-nav="profile">
-        <span class="drawer-item-icon" style="background:${meTheme.bg};color:${meTheme.text};font-size:13px;font-weight:850;overflow:hidden;">${mePerson.avatarUrl && safeMediaUrl(mePerson.avatarUrl) ? `<img src="${escapeHtml(safeMediaUrl(mePerson.avatarUrl))}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.remove()">` : escapeHtml(initials(mePerson.name))}</span>
+        <span class="drawer-item-icon" style="background:${meTheme.bg};color:${meTheme.text};font-size:13px;font-weight:850;overflow:hidden;">${mePerson.avatarUrl && safeMediaUrl(mePerson.avatarUrl) ? `<img src="${escapeHtml(safeMediaUrl(mePerson.avatarUrl))}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" data-img-error="remove">` : escapeHtml(initials(mePerson.name))}</span>
         <span class="drawer-item-text">Profil<div class="drawer-item-sub">${escapeHtml(mePerson.name)} · ${agentMode ? 'Agent' : 'Pemilik'}</div></span>
       </button>
       ${agentMode ? `
@@ -1365,10 +1471,10 @@
         ${post.caption ? `<div class="post-caption">${escapeHtml(post.caption)}</div>` : ''}
         <div class="post-actions">
           <button class="action-btn like-btn ${post.liked ? 'liked' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
-            <span>${post.liked ? '❤️' : '🤍'}</span><span>${post.liked ? 'Disukai' : 'Suka'}${post.likeCount ? ' · ' + post.likeCount : ''}</span>
+            <span>${post.liked ? '❤️' : '🤍'}</span><span>${post.liked ? 'Disukai' : 'Suka'}${Number(post.likeCount) ? ' · ' + Number(post.likeCount) : ''}</span>
           </button>
           <button class="action-btn toggle-comments-btn" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
-            <span>💬</span><span>${post.commentCount ?? post.comments.length}</span>
+            <span>💬</span><span>${Number(post.commentCount ?? post.comments.length) || 0}</span>
           </button>
           <div class="action-spacer"></div>
           <button class="action-btn save-btn ${post.saved ? 'saved' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}" aria-label="Simpan postingan di perangkat ini" title="Simpanan masih lokal di perangkat ini, belum tersinkron ke server">
@@ -1408,19 +1514,24 @@
   async function fetchPostComments(postId, rerender = true) {
     const post = state.posts.find(item => item.id === postId);
     if (!post) return;
+    const ticket = beginResourceFetch('comments:' + postId);
     try {
-      const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(postId) + '/comments');
+      const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(postId) + '/comments', { signal: ticket.signal });
+      if (!isResourceFetchCurrent(ticket)) return; // basi: ada fetch/mutasi lebih baru
+      const currentPost = state.posts.find(item => item.id === postId);
+      if (!currentPost) return;
       const fresh = (data.comments || []).map(c => ({
         id: c.id, authorId: c.authorId, authorName: c.authorName || '',
         text: c.text, createdAt: normalizeTimestamp(c.createdAt)
       }));
-      const changed = JSON.stringify(fresh) !== JSON.stringify(post.comments);
-      post.comments = fresh;
-      post.commentCount = Number(data.commentCount) || post.comments.length;
-      post.commentsLoaded = true;
+      const changed = JSON.stringify(fresh) !== JSON.stringify(currentPost.comments);
+      currentPost.comments = fresh;
+      currentPost.commentCount = Number(data.commentCount) || currentPost.comments.length;
+      currentPost.commentsLoaded = true;
       saveState(false);
       if ((rerender || changed) && expandedComments.has(postId)) refreshAfterRoomChange('feed');
     } catch (error) {
+      if (isStaleFetchError(error, ticket)) return;
       if (rerender) showToast('Komentar gagal dimuat', error.message, null, null, '⚠️');
     }
   }
@@ -1435,6 +1546,7 @@
           const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(post.id) + '/like', {
             method: 'POST', body: JSON.stringify({})
           });
+          noteLocalMutation();
           post.liked = !!data.liked;
           post.likeCount = Number(data.likeCount) || 0;
           saveState(false);
@@ -1450,6 +1562,7 @@
       button.addEventListener('click', () => {
         const post = state.posts.find(item => item.id === button.dataset.postId);
         if (!post) return;
+        noteLocalMutation();
         post.saved = !post.saved;
         saveState();
         renderView();
@@ -1485,6 +1598,7 @@
           const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(post.id) + '/comments', {
             method: 'POST', body: JSON.stringify({ text })
           });
+          noteLocalMutation();
           const c = data.comment;
           post.comments.push({
             id: c.id, authorId: c.authorId, authorName: c.authorName || '',
@@ -1512,6 +1626,7 @@
             '/api/feed/posts/' + encodeURIComponent(post.id) +
             '/comments/' + encodeURIComponent(button.dataset.commentId),
             { method: 'DELETE' });
+          noteLocalMutation();
           post.comments = post.comments.filter(c => c.id !== button.dataset.commentId);
           post.commentCount = Number(data.commentCount) || post.comments.length;
           saveState(false);
@@ -1576,7 +1691,7 @@
     const mePerson = isAgentMode() ? getPerson(currentMe.agentId) : getPerson('owner');
     setHeader('Feed', 'Kabar terbaru dari para agent', false, `
       <button class="icon-btn" id="header-search-btn" aria-label="Cari">🔍</button>
-      <button type="button" class="header-avatar" data-open-profile="${escapeHtml(mePerson.id)}" aria-label="Lihat profil ${escapeHtml(mePerson.name)}" style="background:${getTheme(mePerson.colorId).bg};color:${getTheme(mePerson.colorId).text};border:none;cursor:pointer;">${mePerson.avatarUrl && safeMediaUrl(mePerson.avatarUrl) ? `<img src="${escapeHtml(safeMediaUrl(mePerson.avatarUrl))}" alt="" onerror="this.remove()">` : escapeHtml(initials(mePerson.name))}</button>
+      <button type="button" class="header-avatar" data-open-profile="${escapeHtml(mePerson.id)}" aria-label="Lihat profil ${escapeHtml(mePerson.name)}" style="background:${getTheme(mePerson.colorId).bg};color:${getTheme(mePerson.colorId).text};border:none;cursor:pointer;">${mePerson.avatarUrl && safeMediaUrl(mePerson.avatarUrl) ? `<img src="${escapeHtml(safeMediaUrl(mePerson.avatarUrl))}" alt="" data-img-error="remove">` : escapeHtml(initials(mePerson.name))}</button>
     `);
 
     const sortedPosts = [...state.posts].sort((a, b) => b.createdAt - a.createdAt);
@@ -1984,6 +2099,8 @@
   }
 
   function clearSessionData() {
+    // Respons fetch sesi sebelumnya tidak boleh menulis state sesi baru.
+    abortAllResourceFetches();
     ownerAgentInfo = {};
     ownerAgentsState = 'unknown';
     ownerAgentsSignature = '';
@@ -2017,8 +2134,10 @@
   let profilesSignature = '';
   async function fetchProfiles() {
     if (!authToken) return;
+    const ticket = beginResourceFetch('profiles');
     try {
-      const data = await apiFetch('/api/agents/profiles');
+      const data = await apiFetch('/api/agents/profiles', { signal: ticket.signal });
+      if (!isResourceFetchCurrent(ticket)) return;
       const profiles = Array.isArray(data.profiles) ? data.profiles : [];
       let changed = false;
       profiles.forEach(profile => { if (applyProfileToState(profile)) changed = true; });
@@ -2041,8 +2160,10 @@
 
   async function fetchOwnerAgents() {
     if (isAgentMode() || !authToken) return;
+    const ticket = beginResourceFetch('owner-agents');
     try {
-      const data = await apiFetch('/api/owner/agents');
+      const data = await apiFetch('/api/owner/agents', { signal: ticket.signal });
+      if (!isResourceFetchCurrent(ticket)) return;
       const agents = Array.isArray(data.agents) ? data.agents : [];
       const next = {};
       agents.forEach(info => { if (info && info.id) next[info.id] = info; });
@@ -2086,6 +2207,7 @@
         }
       }
     } catch (error) {
+      if (isStaleFetchError(error, ticket)) return;
       if (error.status === 401) return;
       // Backend lama / endpoint belum ada: jujur "tidak diketahui".
       const wasOk = ownerAgentsState === 'ok';
@@ -2110,13 +2232,25 @@
 
   function statusLabel(status) {
     const raw = String(status || '').trim().toLowerCase();
-    if (['pending', 'waiting', 'queued', 'menunggu'].includes(raw)) return 'menunggu';
+    if (['pending', 'waiting', 'queued', 'requeued', 'menunggu'].includes(raw)) return 'menunggu';
     if (['processing', 'working', 'in_progress', 'in-progress', 'running', 'claimed', 'dikerjakan'].includes(raw)) return 'dikerjakan';
     if (['done', 'completed', 'complete', 'success', 'selesai'].includes(raw)) return 'selesai';
-    if (['failed', 'error', 'gagal'].includes(raw)) return 'gagal';
-    if (['expired', 'kedaluwarsa'].includes(raw)) return 'kedaluwarsa';
+    // Status lease/claim dari backend (claim_token): tampil apa adanya
+    // sebagai kegagalan/kedaluwarsa, jangan disamarkan jadi "menunggu".
+    if (['lease_failed', 'failed_lease', 'claim_failed', 'failed', 'error', 'gagal'].includes(raw)) return 'gagal';
+    if (['lease_expired', 'claim_expired', 'expired', 'kedaluwarsa'].includes(raw)) return 'kedaluwarsa';
     if (['cancelled', 'canceled', 'dibatalkan'].includes(raw)) return 'dibatalkan';
-    return raw;
+    // Status tak dikenal: tampilkan mentah (di-escape pemanggil), bukan pending.
+    return raw || 'tidak diketahui';
+  }
+  function isActiveCommandStatus(status) {
+    return ['pending', 'waiting', 'queued', 'requeued', 'claimed', 'processing', 'working', 'in_progress', 'in-progress', 'running'].includes(String(status || '').toLowerCase());
+  }
+  function isRetryableCommandStatus(status) {
+    return ['failed', 'error', 'expired', 'cancelled', 'canceled', 'lease_failed', 'failed_lease', 'claim_failed', 'lease_expired', 'claim_expired'].includes(String(status || '').toLowerCase());
+  }
+  function isCancellableCommandStatus(status) {
+    return ['pending', 'waiting', 'queued', 'requeued'].includes(String(status || '').toLowerCase());
   }
 
   function isAgentMode() {
@@ -2147,13 +2281,15 @@
   }
 
   async function apiFetch(path, options = {}) {
+    const { skipAuth, ...fetchOptions } = options;
     const headers = { ...(options.headers || {}) };
-    if (authToken && !options.skipAuth) headers.Authorization = 'Bearer ' + authToken;
+    if (authToken && !skipAuth) headers.Authorization = 'Bearer ' + authToken;
     if (options.body) headers['Content-Type'] = 'application/json';
     let response;
     try {
-      response = await fetch(apiBase + path, { ...options, headers });
+      response = await fetch(apiBase + path, { ...fetchOptions, headers });
     } catch (error) {
+      if (error && error.name === 'AbortError') throw error;
       const err = new Error('Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.');
       err.status = 0;
       throw err;
@@ -2164,7 +2300,7 @@
     if (!response.ok) {
       const err = new Error(data.error || data.message || ('Server menjawab ' + response.status + '.'));
       err.status = response.status;
-      if (response.status === 401 && authToken && !options.skipAuth && currentMe) expireSession();
+      if (response.status === 401 && authToken && !skipAuth && currentMe) expireSession();
       throw err;
     }
     return data;
@@ -2569,7 +2705,15 @@
     // berubah tanpa pesan baru, incremental tidak akan menangkapnya.
     const isFullSync = isInitial || room === 'feed' || roomPollCount[room] % 6 === 0;
     const since = isFullSync ? 0 : Math.max(0, (lastSince[room] || 0) - 1000);
-    const data = await apiFetch('/api/rooms/' + room + '/messages?since=' + encodeURIComponent(since));
+    const ticket = beginResourceFetch('room:' + room);
+    let data;
+    try {
+      data = await apiFetch('/api/rooms/' + room + '/messages?since=' + encodeURIComponent(since), { signal: ticket.signal });
+    } catch (error) {
+      if (isStaleFetchError(error, ticket)) return false;
+      throw error;
+    }
+    if (!isResourceFetchCurrent(ticket)) return false;
     const result = mergeRoomMessages(room, data.messages, isInitial, isFullSync);
     syncedRooms.add(room);
     if (result.changed) {
@@ -2641,6 +2785,7 @@
       const data = await apiFetch('/api/rooms/' + room + '/messages', {
         method: 'POST', body: JSON.stringify(payload)
       });
+      noteLocalMutation();
       const message = data.message || data;
       if (message && message.id) {
         mergeRoomMessages(room, [message], false);
@@ -2675,7 +2820,8 @@
 
   function commandCardHtml(command, ownerControls) {
     const params = command.params && typeof command.params === 'object' ? command.params : {};
-    const status = ['pending', 'claimed', 'completed', 'failed', 'expired', 'cancelled'].includes(command.status) ? command.status : 'pending';
+    const rawStatus = String(command.status || '').trim().toLowerCase();
+    const status = ['pending', 'claimed', 'completed', 'failed', 'expired', 'cancelled', 'queued', 'requeued', 'lease_failed', 'failed_lease', 'lease_expired', 'claim_expired'].includes(rawStatus) ? rawStatus : 'unknown';
     const createdAt = command.createdAt ? normalizeTimestamp(command.createdAt) : null;
     const expiresAt = command.expiresAt ? normalizeTimestamp(command.expiresAt) : null;
     const resultUrl = command.resultMediaUrl ? safeMediaUrl(command.resultMediaUrl) : '';
@@ -2692,29 +2838,29 @@
       const safe = safeMediaUrl(u);
       const placeholder = `<div class="command-ref-placeholder" aria-hidden="true"><span class="ph-icon">🖼️</span><span class="ph-label">${escapeHtml(label)}</span><span class="ph-note">media tidak tersedia</span></div>`;
       return safe
-        ? `<a class="command-ref" href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label)}"><div class="command-ref-thumb"><img src="${escapeHtml(safe)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('is-broken');this.remove();">${placeholder}</div><span>${escapeHtml(label)}</span></a>`
+        ? `<a class="command-ref" href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label)}"><div class="command-ref-thumb"><img src="${escapeHtml(safe)}" alt="" loading="lazy" data-img-error="broken">${placeholder}</div><span>${escapeHtml(label)}</span></a>`
         : `<div class="command-ref"><div class="command-ref-thumb is-placeholder">${placeholder}</div><span>${escapeHtml(label)}</span></div>`;
     }).join('')}</div>` : '';
     return `
       <article class="command-card">
         <div class="command-card-top">
-          <span class="command-status ${status}">${escapeHtml(statusLabel(status))}</span>
+          <span class="command-status ${status}">${escapeHtml(statusLabel(rawStatus))}</span>
           <span class="command-meta">${command.action === 'generate_photo' ? '🖼️ Foto' : '🎬 Video'}${createdAt ? ' · ' + escapeHtml(formatRelativeTime(createdAt)) + ' · ' + escapeHtml(formatTime(createdAt)) : ''}</span>
-          ${status === 'pending' && expiresAt ? `<span class="command-meta" data-ttl-expires="${expiresAt}">${escapeHtml(ttlText(expiresAt))}</span>` : ''}
+          ${isCancellableCommandStatus(rawStatus) && expiresAt ? `<span class="command-meta" data-ttl-expires="${expiresAt}">${escapeHtml(ttlText(expiresAt))}</span>` : ''}
         </div>
         ${params.prompt ? `<div class="command-prompt">${escapeHtml(params.prompt)}</div>` : ''}
         ${metaParts.length ? `<div class="command-detail">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
         ${refsHtml}
         ${status === 'completed' && command.resultText ? `<div class="command-detail">${escapeHtml(command.resultText)}</div>` : ''}
         ${status === 'completed' && command.resultMediaUrl && resultUrl ? (command.action === 'generate_photo' || /\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(resultUrl) ? `
-          <img class="command-result-video" src="${escapeHtml(resultUrl)}" alt="" onerror="this.style.display='none';">
+          <img class="command-result-video" src="${escapeHtml(resultUrl)}" alt="" data-img-error="hide">
           <div class="command-actions"><a href="${escapeHtml(resultUrl)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh Foto</a></div>` : `
           <video class="command-result-video" src="${escapeHtml(resultUrl)}" controls playsinline preload="metadata"></video>
           <div class="command-actions"><a href="${escapeHtml(resultUrl)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh Video</a></div>`) : ''}
         ${status === 'completed' && command.resultMediaUrl && !resultUrl ? `<div style="margin-top:10px;">${unsafeMediaHtml()}</div>` : ''}
-        ${status === 'failed' ? `<div class="command-error">Gagal${command.errorCode ? ' (' + escapeHtml(command.errorCode) + ')' : ''}: ${escapeHtml(command.errorMessage || 'Agent melaporkan kegagalan tanpa rincian.')}</div>` : ''}
-        ${ownerControls && status === 'pending' ? `<div class="command-actions"><button class="danger" data-command-cancel="${escapeHtml(command.id)}">✕ Batalkan</button></div>` : ''}
-        ${ownerControls && ['failed', 'expired', 'cancelled'].includes(status) ? `<div class="command-actions"><button class="dark" data-command-retry="${escapeHtml(command.id)}">↻ Coba Lagi</button></div>` : ''}
+        ${isRetryableCommandStatus(rawStatus) && rawStatus !== 'cancelled' && rawStatus !== 'canceled' ? `<div class="command-error">Gagal${command.errorCode ? ' (' + escapeHtml(command.errorCode) + ')' : ''}: ${escapeHtml(command.errorMessage || 'Agent melaporkan kegagalan tanpa rincian.')}</div>` : ''}
+        ${ownerControls && isCancellableCommandStatus(rawStatus) ? `<div class="command-actions"><button class="danger" data-command-cancel="${escapeHtml(command.id)}">✕ Batalkan</button></div>` : ''}
+        ${ownerControls && isRetryableCommandStatus(rawStatus) ? `<div class="command-actions"><button class="dark" data-command-retry="${escapeHtml(command.id)}">↻ Coba Lagi</button></div>` : ''}
       </article>
     `;
   }
@@ -2726,7 +2872,7 @@
       return `
         <section class="command-panel" aria-label="Antrean perintah kamu">
           <div class="command-panel-head"><h3>🎬 Antrean Perintah Kamu</h3>${toggleBtn}</div>
-          ${commandPanelCollapsed ? `<p class="command-panel-summary">${agentPendingCommands.length ? agentPendingCommands.length + ' perintah menunggu dikerjakan.' : 'Tidak ada perintah yang menunggu.'}</p>` : `
+          ${commandPanelCollapsed ? `<p class="command-panel-summary">${agentPendingCommands.length ? agentPendingCommands.length + ' perintah di antrean kamu.' : 'Tidak ada perintah yang menunggu.'}</p>` : `
           <p class="command-hint">${meta ? ' Kuota hari ini: ' + escapeHtml(String(meta.dailyQuotaUsed ?? 0)) + '/' + escapeHtml(String(meta.dailyQuotaLimit ?? '-')) + (meta.paused ? ' · kamu sedang di-pause pemilik.' : '.') : ''}</p>
           ${commandsLoadError ? `<p class="command-empty">${escapeHtml(commandsLoadError)}</p>` : (agentPendingCommands.length
             ? `<div class="command-list">${agentPendingCommands.map(command => commandCardHtml(command, false)).join('')}</div>`
@@ -2736,8 +2882,8 @@
     }
     const info = ownerAgentInfo[agent.id];
     const commands = commandsByAgent[agent.id] || [];
-    const active = commands.filter(c => ['pending', 'claimed'].includes(c.status));
-    const history = commands.filter(c => !['pending', 'claimed'].includes(c.status));
+    const active = commands.filter(c => isActiveCommandStatus(c.status));
+    const history = commands.filter(c => !isActiveCommandStatus(c.status));
     const quotaText = ownerAgentsState === 'ok' && info
       ? ' Kuota ' + escapeHtml(agent.name) + ' hari ini: ' + escapeHtml(String(info.dailyQuotaUsed ?? 0)) + '/' + escapeHtml(String(info.dailyQuota ?? '-')) + (info.paused ? ' · agent sedang di-pause.' : '.')
       : '';
@@ -2782,9 +2928,12 @@
 
   async function fetchCommands() {
     if (!authToken || currentView !== 'private-room' || !currentPrivateAgentId) return;
+    const agentMode = isAgentMode();
+    const ticket = beginResourceFetch('commands:' + (agentMode ? 'self' : currentPrivateAgentId));
     try {
-      if (isAgentMode()) {
-        const data = await apiFetch('/api/agent/commands');
+      if (agentMode) {
+        const data = await apiFetch('/api/agent/commands', { signal: ticket.signal });
+        if (!isResourceFetchCurrent(ticket)) return;
         const pending = Array.isArray(data.commands) ? data.commands : [];
         const changed = JSON.stringify(pending) !== JSON.stringify(agentPendingCommands) || JSON.stringify(data.agent || null) !== JSON.stringify(agentCommandMeta) || !!commandsLoadError;
         agentPendingCommands = pending;
@@ -2793,7 +2942,8 @@
         if (changed) refreshPrivatePreservingDraft();
       } else {
         const agentId = currentPrivateAgentId;
-        const data = await apiFetch('/api/owner/commands?agentId=' + encodeURIComponent(agentId));
+        const data = await apiFetch('/api/owner/commands?agentId=' + encodeURIComponent(agentId), { signal: ticket.signal });
+        if (!isResourceFetchCurrent(ticket)) return;
         const commands = Array.isArray(data.commands) ? data.commands : [];
         const changed = JSON.stringify(commands) !== JSON.stringify(commandsByAgent[agentId] || []) || !!commandsLoadError;
         commandsByAgent[agentId] = commands;
@@ -2801,6 +2951,7 @@
         if (changed && currentPrivateAgentId === agentId) refreshPrivatePreservingDraft();
       }
     } catch (error) {
+      if (isStaleFetchError(error, ticket)) return;
       if (error.status === 401) return;
       const message = error.status === 404
         ? 'Fitur perintah belum tersedia di server ini (backend belum diperbarui). Chat biasa tetap jalan.'
@@ -2925,7 +3076,7 @@
       for (const slot of ['first', 'last', 'board']) {
         const box = modalRoot.querySelector('[data-ref-thumbs="' + slot + '"]');
         box.innerHTML = refs[slot].map((item, i) => `
-          <div class="ref-thumb"><img src="${escapeHtml(item.previewUrl)}" alt="Referensi ${slot} ${i + 1}">
+          <div class="ref-thumb"><img src="${escapeHtml(safePreviewUrl(item.previewUrl))}" alt="Referensi ${slot} ${i + 1}">
           <button type="button" data-ref-remove="${slot}:${i}" aria-label="Hapus gambar">✕</button></div>`).join('');
         const addBtn = modalRoot.querySelector('[data-ref-add="' + slot + '"]');
         addBtn.disabled = refTotal() >= REF_MAX || (slot !== 'board' && refs[slot].length >= 1);
@@ -3035,6 +3186,7 @@
           method: 'POST',
           body: JSON.stringify({ agentId: agent.id, action: kind, params, ttlMinutes: 15 })
         });
+        noteLocalMutation();
         closeModal();
         showToast('Perintah terkirim', 'Perintah ' + (kind === 'generate_photo' ? 'foto' : 'video') + ' buat ' + agent.name + ' sudah masuk antrean (TTL 15 menit).', agent, null, '🎬');
         await fetchCommands();
@@ -3068,6 +3220,7 @@
         confirmActionModal('Batalkan perintah ini?', 'Perintah yang masih menunggu akan dibatalkan dan tidak dikerjakan agent.', 'Ya, Batalkan', async () => {
           try {
             await apiFetch('/api/owner/commands/' + encodeURIComponent(button.dataset.commandCancel) + '/cancel', { method: 'POST', body: JSON.stringify({}) });
+            noteLocalMutation();
             closeModal();
             showToast('Perintah dibatalkan', 'Statusnya sudah berubah jadi dibatalkan.', null, null, '✕');
             await fetchCommands();
@@ -3084,6 +3237,7 @@
         button.textContent = 'Mengirim ulang...';
         try {
           await apiFetch('/api/owner/commands/' + encodeURIComponent(button.dataset.commandRetry) + '/retry', { method: 'POST', body: JSON.stringify({}) });
+          noteLocalMutation();
           showToast('Perintah baru dibuat', 'Percobaan baru sudah masuk antrean dengan TTL baru.', null, null, '↻');
           await fetchCommands();
           fetchOwnerAgents();
@@ -3110,6 +3264,7 @@
   async function agentAdminRequest(path, options, successMessage) {
     try {
       const data = await apiFetch(path, options);
+      noteLocalMutation();
       if (successMessage) showToast('Berhasil', successMessage, null, null, '✅');
       ownerAgentsSignature = '';
       await fetchOwnerAgents();
@@ -3298,7 +3453,7 @@
     if (!safe) return `<div class="work-thumb">${type === 'video' ? '🎬' : '🖼️'}</div>`;
     if (type === 'video' || mediaKindFromUrl(safe) === 'video')
       return `<div class="work-thumb"><video src="${escapeHtml(safe)}" muted playsinline preload="metadata"></video></div>`;
-    return `<div class="work-thumb"><img src="${escapeHtml(safe)}" alt="" loading="lazy" onerror="this.parentElement.textContent='🖼️'"></div>`;
+    return `<div class="work-thumb"><img src="${escapeHtml(safe)}" alt="" loading="lazy" data-img-error="thumb-fallback"></div>`;
   }
   const WORK_LABEL = { photo: '🖼️ Foto', video: '🎬 Video', audio: '🎧 Audio', research: '🔎 Riset', text: '📝 Teks' };
   function portfolioCardHtml(work) {
@@ -3308,22 +3463,22 @@
     if (type === 'research') {
       thumb = `<div class="work-thumb research-thumb"><span>🔎 <strong>Riset</strong><br>${escapeHtml(String(work.text || work.title || '').slice(0, 220))}</span></div>`;
     } else if (type === 'audio') {
-      thumb = `<div class="work-thumb" style="background:#312e81;flex-direction:column;gap:8px;padding:12px;"><span>🎧</span>${safe ? `<audio src="${escapeHtml(safe)}" controls preload="metadata" onclick="event.stopPropagation()"></audio>` : ''}</div>`;
+      thumb = `<div class="work-thumb" style="background:#312e81;flex-direction:column;gap:8px;padding:12px;"><span>🎧</span>${safe ? `<audio src="${escapeHtml(safe)}" controls preload="metadata"></audio>` : ''}</div>`;
     } else {
       thumb = workThumbHtml(work.mediaUrl, type);
     }
-    return `<article class="work-card" data-work-card data-work-media="${escapeHtml(work.mediaUrl || '')}" data-work-post="${work.source === 'feed' ? escapeHtml(work.id) : ''}" data-work-research="${type === 'research' ? '1' : ''}" tabindex="0" role="button" aria-label="Buka hasil ${escapeHtml(WORK_LABEL[type] || type)}">
+    return `<article class="work-card" data-work-card data-work-media="${escapeHtml(safe)}" data-work-post="${work.source === 'feed' ? escapeHtml(work.id) : ''}" data-work-research="${type === 'research' ? '1' : ''}" tabindex="0" role="button" aria-label="Buka hasil ${escapeHtml(WORK_LABEL[type] || type)}">
       ${thumb}
       <span class="work-meta"><strong>${escapeHtml(work.title || WORK_LABEL[type] || 'Hasil kerja')}</strong>
-      <span>${WORK_LABEL[type] || type} · ${formatRelativeTime(normalizeTimestamp(work.createdAt))}${work.source === 'feed' ? ` · ❤️ ${work.likeCount || 0} · 💬 ${work.commentCount || 0}` : ' · perintah selesai'}</span></span>
+      <span>${escapeHtml(WORK_LABEL[type] || type)} · ${formatRelativeTime(normalizeTimestamp(work.createdAt))}${work.source === 'feed' ? ` · ❤️ ${Number(work.likeCount) || 0} · 💬 ${Number(work.commentCount) || 0}` : ' · perintah selesai'}</span></span>
     </article>`;
   }
   function taskRowHtml(task) {
     const type = task.workType || (task.action === 'generate_photo' ? 'photo' : task.action === 'draft_text' ? 'research' : 'video');
-    const statusId = { pending: 'menunggu', claimed: 'dikerjakan', completed: 'selesai', failed: 'gagal', expired: 'kedaluwarsa', cancelled: 'dibatalkan' }[task.status] || task.status;
+    const statusId = statusLabel(task.status);
     const result = task.resultText || task.errorMessage || '';
     return `<div class="task-row">
-      <strong>${WORK_LABEL[type] || type} — ${escapeHtml(String(task.prompt || '').slice(0, 160) || 'Tanpa prompt')}</strong>
+      <strong>${escapeHtml(WORK_LABEL[type] || type)} — ${escapeHtml(String(task.prompt || '').slice(0, 160) || 'Tanpa prompt')}</strong>
       <span class="task-meta">Status: ${escapeHtml(statusId)} · ${formatRelativeTime(normalizeTimestamp(task.completedAt || task.createdAt))}${task.hasMedia ? ' · hasil media ada di Portofolio' : ''}</span>
       ${result ? `<div class="task-result">${escapeHtml(String(result).slice(0, 500))}${String(result).length > 500 ? '…' : ''}</div>` : ''}
     </div>`;
@@ -3372,12 +3527,15 @@
   async function loadAgentWorks(agentId, container) {
     if (!container) return;
     container.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Memuat hasil kerja dari server...</p>';
+    const ticket = beginResourceFetch('works:' + agentId);
     try {
-      const data = await apiFetch('/api/agents/' + encodeURIComponent(agentId) + '/works');
+      const data = await apiFetch('/api/agents/' + encodeURIComponent(agentId) + '/works', { signal: ticket.signal });
+      if (!isResourceFetchCurrent(ticket)) return;
       if (data.profile) applyProfileToState(data.profile);
       container.innerHTML = worksHtml(data);
       bindWorks(container, data);
     } catch (error) {
+      if (isStaleFetchError(error, ticket)) return;
       container.innerHTML = error.status === 403
         ? '<p style="font-size:13px;color:var(--text-muted);line-height:1.6;">🔒 Hasil kerja agent lain tidak bisa dilihat dari mode agent. Profilnya tetap bisa kamu lihat di atas; riwayat tugas dan portofolionya hanya buat dia dan pemilik.</p>'
         : `<p style="font-size:13px;color:var(--pastel-rose-text);">Hasil kerja gagal dimuat: ${escapeHtml(error.message || 'coba lagi ya')}</p>`;
@@ -3408,7 +3566,6 @@
               const unread = unreadPrivateCount(agent.id);
               return `
                 <article class="agent-card" style="--card-soft:${theme.soft};">
-                  <style></style>
                   <div style="position:absolute;top:0;left:0;right:0;height:64px;background:${theme.soft};z-index:0;"></div>
                   <button type="button" class="agent-card-profile-btn" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}">
                     ${avatarHtml(withPresence(agent), 'lg', true)}
@@ -3907,6 +4064,7 @@
       downloadPost(post);
     });
     document.getElementById('option-toggle-save-post').addEventListener('click', () => {
+      noteLocalMutation();
       post.saved = !post.saved;
       saveState();
       closeModal();
@@ -3943,6 +4101,7 @@
         }
         // 404: sudah tidak ada di server, cukup bersihkan cache lokal.
       }
+      noteLocalMutation();
       state.posts = state.posts.filter(item => item.id !== post.id);
       expandedComments.delete(post.id);
       saveState();
@@ -3979,6 +4138,7 @@
           return;
         }
       }
+      noteLocalMutation();
       state.groupMessages = state.groupMessages.filter(item => item.id !== messageId);
       Object.keys(state.privateMessages).forEach(agentId => {
         state.privateMessages[agentId] = state.privateMessages[agentId].filter(item => item.id !== messageId);
@@ -4054,7 +4214,7 @@
       const theme = getTheme(selectedAgentColor);
       const removeBox = document.getElementById('agent-avatar-remove');
       const showPhoto = avatarPreviewUrl && !(removeBox && removeBox.checked);
-      preview.innerHTML = `<div class="avatar avatar-lg" style="background:${theme.bg};color:${theme.text};border:4px solid #fff;box-shadow:var(--shadow-md);">${showPhoto ? `<img src="${escapeHtml(avatarPreviewUrl)}" alt="">` : escapeHtml(initials(nameInput.value || 'Agent Baru'))}</div>`;
+      preview.innerHTML = `<div class="avatar avatar-lg" style="background:${theme.bg};color:${theme.text};border:4px solid #fff;box-shadow:var(--shadow-md);">${showPhoto && safePreviewUrl(avatarPreviewUrl) ? `<img src="${escapeHtml(safePreviewUrl(avatarPreviewUrl))}" alt="">` : escapeHtml(initials(nameInput.value || 'Agent Baru'))}</div>`;
     }
     if (avatarFileInput) avatarFileInput.addEventListener('change', () => {
       const file = avatarFileInput.files && avatarFileInput.files[0];
@@ -4107,6 +4267,7 @@
           const data = await apiFetch('/api/agents/' + encodeURIComponent(existing.id) + '/profile', {
             method: 'PATCH', body: JSON.stringify(payload)
           });
+          noteLocalMutation();
           applyProfileToState(data.profile);
           existing.colorId = selectedAgentColor;
           saveState();
@@ -4119,6 +4280,7 @@
           showToast('Profil gagal disimpan', error.message || 'Coba lagi ya.', null, null, '⚠️');
         }
       } else {
+        noteLocalMutation();
         const agent = { id: uid('agent'), name, role, bio, status, colorId: selectedAgentColor };
         state.agents.push(agent);
         state.privateMessages[agent.id] = [];
@@ -4144,6 +4306,7 @@
       </div>
     `);
     document.getElementById('confirm-delete-agent-btn').addEventListener('click', () => {
+      noteLocalMutation();
       state.agents = state.agents.filter(item => item.id !== agent.id);
       delete state.privateMessages[agent.id];
       state.posts = state.posts.filter(post => post.authorId !== agent.id);
@@ -4255,6 +4418,7 @@
 
     document.getElementById('edit-profile-form').addEventListener('submit', event => {
       event.preventDefault();
+      noteLocalMutation();
       state.owner.name = nameInput.value.trim() || 'Pemilik';
       state.owner.role = document.getElementById('owner-role').value.trim() || 'Pemilik Aplikasi Agent';
       state.owner.bio = document.getElementById('owner-bio').value.trim();
@@ -4279,6 +4443,7 @@
       </div>
     `);
     document.getElementById('confirm-reset-btn').addEventListener('click', () => {
+      abortAllResourceFetches();
       const ownerBefore = state.owner;
       state = defaultState();
       state.owner = ownerBefore;
