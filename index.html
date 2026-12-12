@@ -343,16 +343,22 @@
   .chat-list-preview.unread { color: var(--text-main); font-weight: 700; }
   .group-banner {
     background: linear-gradient(135deg, #e0e7ff, #fce7f3); border-radius: var(--radius-lg);
-    padding: 20px; margin-bottom: 18px; border: 1px solid #eef2ff;
+    padding: 10px 12px; margin-bottom: 10px; border: 1px solid #eef2ff;
   }
-  .group-banner h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
-  .group-banner p { font-size: 13.5px; color: #475569; line-height: 1.55; margin-top: 5px; }
-  .member-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 15px; }
+  .group-banner h2 { font-size: 15px; font-weight: 800; letter-spacing: -0.3px; }
+  .group-banner p { font-size: 12px; color: #475569; line-height: 1.4; margin-top: 2px; }
+  .member-chips {
+    display: flex; flex-wrap: nowrap; gap: 7px; margin-top: 8px;
+    overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
+  }
+  .member-chips::-webkit-scrollbar { display: none; }
   .member-chip {
     display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.82);
-    border: 1px solid rgba(255,255,255,0.95); padding: 5px 11px 5px 6px;
+    border: 1px solid rgba(255,255,255,0.95); padding: 4px 10px 4px 5px; flex: 0 0 auto;
     border-radius: var(--radius-full); font-size: 12px; font-weight: 700; box-shadow: var(--shadow-sm);
+    white-space: nowrap;
   }
+  .member-chip .chip-presence { font-size: 10.5px; font-weight: 600; color: #64748b; }
   .member-chip .avatar { width: 22px; height: 22px; font-size: 9px; }
 
   /* Chat Room */
@@ -1381,7 +1387,7 @@
             <h2>Halo, ${escapeHtml(mePerson.name)}! 👋</h2>
             <p>${isAgentMode() ? 'Kamu masuk sebagai agent. Ini feed bersama — kamu bisa lihat dan posting di sini, ngobrol di Group Chat, dan buka Private Chat milikmu sendiri.' : 'Ini feed santai buat lihat kabar, foto, dan video terbaru dari semua agent kamu.'}</p>
             <div class="hero-agent-stack">
-              ${state.agents.slice(0, 9).map(agent => avatarHtml(withPresence(agent), 'sm', !isAgentMode())).join('')}
+              ${sortedAgentsByPresence(state.agents).slice(0, 9).map(agent => avatarHtml(withPresence(agent), 'sm', !isAgentMode())).join('')}
             </div>
           </section>
           <div class="section-head">
@@ -1708,6 +1714,21 @@
     const lastSeen = normalizeTimestamp(info.lastSeenAt);
     const online = Date.now() - lastSeen < 2 * 60 * 1000;
     return { online, state: online ? 'on' : 'off', label: (online ? 'Online' : 'Offline') + ' · terakhir terlihat ' + agoText(lastSeen), short: online ? 'Online' : 'Offline' };
+  }
+
+  // Urutan agent: paling baru terlihat (lastSeenAt terbaru) dulu, yang
+  // belum pernah terhubung / tidak diketahui di belakang.
+  function agentLastSeen(agentId) {
+    if (isAgentMode()) return agentId === currentMe.agentId ? (selfLastApiOkAt || 0) : 0;
+    const info = ownerAgentInfo[agentId];
+    if (!info || info.lastSeenAt === null || info.lastSeenAt === undefined) return 0;
+    return normalizeTimestamp(info.lastSeenAt);
+  }
+
+  function sortedAgentsByPresence(agents) {
+    return [...agents].sort((a, b) =>
+      (agentLastSeen(b.id) - agentLastSeen(a.id))
+      || a.name.localeCompare(b.name));
   }
 
   function withPresence(person) {
@@ -2735,12 +2756,12 @@
 
     mainContent.innerHTML = `
       <div class="view-container">
-        <div style="padding:16px 16px 0 16px;flex-shrink:0;">
-          <section class="group-banner" style="margin-bottom:0;padding:17px 18px;">
-            <h2 style="font-size:17px;">Ruang bareng semua agent</h2>
-            <p style="font-size:12.5px;">Nama pengirim tampil di tiap pesan. Kamu bisa kirim teks, foto, video, dan file. Chat di sini obrolan biasa, bukan perintah eksekusi.${isAgentMode() ? ' Kamu masuk sebagai ' + escapeHtml(currentMe.name) + '.' : ''}</p>
+        <div style="padding:10px 12px 0 12px;flex-shrink:0;">
+          <section class="group-banner" style="margin-bottom:0;">
+            <h2>Ruang bareng semua agent</h2>
+            <p>Obrolan biasa, bukan perintah eksekusi.${isAgentMode() ? ' Kamu masuk sebagai ' + escapeHtml(currentMe.name) + '.' : ''}</p>
             <div class="member-chips">
-              ${state.agents.map(agent => `<span class="member-chip">${avatarHtml(agent, 'sm')}${escapeHtml(agent.name)}</span>`).join('')}
+              ${sortedAgentsByPresence(state.agents).map(agent => `<span class="member-chip">${avatarHtml(withPresence(agent), 'sm', true)}${escapeHtml(agent.name)}<span class="chip-presence">${presenceLabelHtml(agent.id, true)}</span></span>`).join('')}
             </div>
           </section>
         </div>
