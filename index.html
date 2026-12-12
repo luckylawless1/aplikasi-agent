@@ -114,6 +114,8 @@
     flex-direction: column;
   }
   .view-container { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #main-content:has(.chat-room) { overflow: hidden; }
+  .chat-room { min-height: 0; }
   .page-padding { padding: 20px 20px 100px 20px; }
 
   /* Drawer Navigation */
@@ -372,6 +374,8 @@
   .chat-messages {
     flex: 1; overflow-y: auto; padding: 20px 16px 16px 16px;
     display: flex; flex-direction: column; gap: 4px; min-height: 0;
+    overscroll-behavior: contain; border-top: 1px solid var(--border);
+    background: linear-gradient(180deg, #fdfdfd 0%, #f8fafc 100%);
   }
   .date-divider { display: flex; align-items: center; gap: 12px; margin: 10px 4px 18px 4px; }
   .date-divider::before, .date-divider::after { content: ""; flex: 1; height: 1px; background: var(--border-strong); }
@@ -688,13 +692,16 @@
   .toast-close { width: 30px; height: 30px; border-radius: var(--radius-full); background: #f1f5f9; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
 
   /* Perintah eksplisit + kelola agent (API baru) */
-  .command-panel { flex-shrink: 0; margin: 12px 16px 0 16px; background:#fff; border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow-sm); padding:14px 16px; max-height:42dvh; overflow-y:auto; }
+  .command-panel { flex-shrink: 0; margin: 12px 16px; background:#fff; border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow-sm); padding:14px 16px; position:relative; z-index:1; }
+  .command-panel-toggle { font-size:12px; font-weight:800; padding:8px 12px; border-radius:var(--radius-full); background:#f1f5f9; color:var(--text-main); flex-shrink:0; }
+  .command-panel-summary { font-size:12.5px; color:var(--text-muted); line-height:1.55; margin-top:8px; }
+  .command-history-btn { margin-top:10px; font-size:12.5px; font-weight:800; padding:9px 14px; border-radius:var(--radius-full); background:#f1f5f9; color:var(--text-main); }
   .command-panel-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
   .command-panel-head h3 { font-size:15px; font-weight:850; flex:1; min-width:130px; }
   .command-hint { font-size:12px; color:var(--text-muted); line-height:1.55; margin-top:6px; }
   .command-create-btn { background:var(--text-main); color:#fff; font-weight:800; font-size:13.5px; padding:10px 16px; border-radius:var(--radius-full); box-shadow:var(--shadow-md); }
   .command-create-btn:active { transform:scale(.96); }
-  .command-list { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+  .command-list { display:flex; flex-direction:column; gap:10px; margin-top:12px; max-height:38dvh; overflow-y:auto; overscroll-behavior:contain; padding-right:2px; scroll-padding-block:6px; }
   .command-card { border:1px solid var(--border); background:#fcfcfd; border-radius:18px; padding:13px 14px; }
   .command-card-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
   .command-status { font-size:10.5px; font-weight:850; letter-spacing:.4px; text-transform:uppercase; padding:4px 10px; border-radius:var(--radius-full); background:var(--pastel-yellow); color:var(--pastel-yellow-text); }
@@ -746,8 +753,14 @@
   .ref-count { font-size:12.5px; color:var(--text-muted); font-weight:650; margin-top:10px; }
   .command-refs { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
   .command-ref { width:84px; }
-  .command-ref img { width:84px; height:84px; object-fit:cover; border-radius:14px; border:1px solid var(--border); display:block; background:#f1f5f9; }
-  .command-ref span { display:block; font-size:10.5px; font-weight:750; color:var(--text-muted); margin-top:4px; line-height:1.35; }
+  .command-ref-thumb { position:relative; width:84px; height:84px; border-radius:14px; border:1px solid var(--border); background:#f1f5f9; overflow:hidden; }
+  .command-ref-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .command-ref-placeholder { position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:8px; text-align:center; color:var(--text-muted); background:#f8fafc; }
+  .command-ref-placeholder .ph-icon { font-size:20px; line-height:1; }
+  .command-ref-placeholder .ph-label { font-size:10px; font-weight:800; line-height:1.3; }
+  .command-ref-placeholder .ph-note { font-size:9.5px; font-weight:600; color:var(--text-light); line-height:1.3; }
+  .command-ref-thumb.is-broken .command-ref-placeholder, .command-ref-thumb.is-placeholder .command-ref-placeholder { display:flex; }
+  .command-ref > span { display:block; font-size:10.5px; font-weight:750; color:var(--text-muted); margin-top:4px; line-height:1.35; }
   .form-error-box { display:none; background:var(--pastel-rose); color:var(--pastel-rose-text); font-size:13px; font-weight:700; line-height:1.55; border-radius:14px; padding:11px 14px; margin-bottom:15px; }
   .form-error-box.show { display:block; }
   .online-dot.unknown { background:#f59e0b; }
@@ -2502,6 +2515,8 @@
 
   // ===== Perintah eksplisit (terpisah tegas dari chat biasa) =====
   let commandsLoadError = '';
+  let commandPanelCollapsed = false;
+  let commandHistoryShown = false;
 
   function ttlText(expiresAt) {
     if (!expiresAt) return '';
@@ -2529,9 +2544,10 @@
       params.character_board_urls.forEach((u, i) => refItems.push(['Character Board ' + (i + 1), u]));
     const refsHtml = refItems.length ? `<div class="command-refs">${refItems.map(([label, u]) => {
       const safe = safeMediaUrl(u);
+      const placeholder = `<div class="command-ref-placeholder" aria-hidden="true"><span class="ph-icon">🖼️</span><span class="ph-label">${escapeHtml(label)}</span><span class="ph-note">media tidak tersedia</span></div>`;
       return safe
-        ? `<a class="command-ref" href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer"><img src="${escapeHtml(safe)}" alt="${escapeHtml(label)}" loading="lazy"><span>${escapeHtml(label)}</span></a>`
-        : `<div class="command-ref"><span>${escapeHtml(label)} (URL tidak aman)</span></div>`;
+        ? `<a class="command-ref" href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(label)}"><div class="command-ref-thumb"><img src="${escapeHtml(safe)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('is-broken');this.remove();">${placeholder}</div><span>${escapeHtml(label)}</span></a>`
+        : `<div class="command-ref"><div class="command-ref-thumb is-placeholder">${placeholder}</div><span>${escapeHtml(label)}</span></div>`;
     }).join('')}</div>` : '';
     return `
       <article class="command-card">
@@ -2545,7 +2561,7 @@
         ${refsHtml}
         ${status === 'completed' && command.resultText ? `<div class="command-detail">${escapeHtml(command.resultText)}</div>` : ''}
         ${status === 'completed' && command.resultMediaUrl && resultUrl ? (command.action === 'generate_photo' || /\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(resultUrl) ? `
-          <img class="command-result-video" src="${escapeHtml(resultUrl)}" alt="Hasil foto">
+          <img class="command-result-video" src="${escapeHtml(resultUrl)}" alt="" onerror="this.style.display='none';">
           <div class="command-actions"><a href="${escapeHtml(resultUrl)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh Foto</a></div>` : `
           <video class="command-result-video" src="${escapeHtml(resultUrl)}" controls playsinline preload="metadata"></video>
           <div class="command-actions"><a href="${escapeHtml(resultUrl)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh Video</a></div>`) : ''}
@@ -2558,33 +2574,55 @@
   }
 
   function commandPanelHtml(agent) {
+    const toggleBtn = `<button class="command-panel-toggle" id="command-panel-toggle" type="button" aria-expanded="${commandPanelCollapsed ? 'false' : 'true'}">${commandPanelCollapsed ? '▾ Buka' : '▴ Ciutkan'}</button>`;
     if (isAgentMode()) {
       const meta = agentCommandMeta;
       return `
         <section class="command-panel" aria-label="Antrean perintah kamu">
-          <div class="command-panel-head"><h3>🎬 Antrean Perintah Kamu</h3></div>
+          <div class="command-panel-head"><h3>🎬 Antrean Perintah Kamu</h3>${toggleBtn}</div>
+          ${commandPanelCollapsed ? `<p class="command-panel-summary">${agentPendingCommands.length ? agentPendingCommands.length + ' perintah menunggu dikerjakan.' : 'Tidak ada perintah yang menunggu.'}</p>` : `
           <p class="command-hint">${meta ? ' Kuota hari ini: ' + escapeHtml(String(meta.dailyQuotaUsed ?? 0)) + '/' + escapeHtml(String(meta.dailyQuotaLimit ?? '-')) + (meta.paused ? ' · kamu sedang di-pause pemilik.' : '.') : ''}</p>
           ${commandsLoadError ? `<p class="command-empty">${escapeHtml(commandsLoadError)}</p>` : (agentPendingCommands.length
             ? `<div class="command-list">${agentPendingCommands.map(command => commandCardHtml(command, false)).join('')}</div>`
-            : `<p class="command-empty">Tidak ada perintah yang menunggu. Santai dulu ☕</p>`)}
+            : `<p class="command-empty">Tidak ada perintah yang menunggu. Santai dulu ☕</p>`)}`}
         </section>
       `;
     }
     const info = ownerAgentInfo[agent.id];
     const commands = commandsByAgent[agent.id] || [];
+    const active = commands.filter(c => ['pending', 'claimed'].includes(c.status));
+    const history = commands.filter(c => !['pending', 'claimed'].includes(c.status));
     const quotaText = ownerAgentsState === 'ok' && info
       ? ' Kuota ' + escapeHtml(agent.name) + ' hari ini: ' + escapeHtml(String(info.dailyQuotaUsed ?? 0)) + '/' + escapeHtml(String(info.dailyQuota ?? '-')) + (info.paused ? ' · agent sedang di-pause.' : '.')
       : '';
+    const summaryParts = [];
+    if (active.length) summaryParts.push(active.length + ' perintah aktif');
+    if (history.length) summaryParts.push(history.length + ' riwayat');
+    let body = '';
+    if (!commandPanelCollapsed) {
+      if (commandsLoadError) {
+        body = `<p class="command-empty">${escapeHtml(commandsLoadError)}</p>`;
+      } else if (!commands.length) {
+        body = `<p class="command-empty">Belum ada perintah buat ${escapeHtml(agent.name)}. Tekan Buat Perintah buat mulai.</p>`;
+      } else {
+        const shown = commandHistoryShown ? commands.slice(0, 20) : active;
+        body = (shown.length
+          ? `<div class="command-list">${shown.map(command => commandCardHtml(command, true)).join('')}</div>`
+          : `<p class="command-empty">Tidak ada perintah aktif.</p>`)
+          + (history.length ? `<button class="command-history-btn" id="command-history-toggle" type="button" aria-expanded="${commandHistoryShown ? 'true' : 'false'}">${commandHistoryShown ? '▴ Sembunyikan riwayat' : '▾ Lihat riwayat (' + history.length + ')'}</button>` : '')
+          + (commandHistoryShown && commands.length > 20 ? `<p class="command-empty">Menampilkan 20 perintah terbaru dari ${commands.length}.</p>` : '');
+      }
+    }
     return `
       <section class="command-panel" aria-label="Perintah video">
         <div class="command-panel-head">
           <h3>🎬 Perintah Video</h3>
+          ${toggleBtn}
           <button class="command-create-btn" id="create-command-btn" type="button">🎬 Buat Perintah</button>
         </div>
         ${quotaText ? `<p class="command-hint">${quotaText.trim()}</p>` : ''}
-        ${commandsLoadError ? `<p class="command-empty">${escapeHtml(commandsLoadError)}</p>` : (commands.length
-          ? `<div class="command-list">${commands.slice(0, 20).map(command => commandCardHtml(command, true)).join('')}</div>${commands.length > 20 ? `<p class="command-empty">Menampilkan 20 perintah terbaru dari ${commands.length}.</p>` : ''}`
-          : `<p class="command-empty">Belum ada perintah buat ${escapeHtml(agent.name)}. Tekan Buat Perintah buat mulai.</p>`)}
+        ${commandPanelCollapsed && summaryParts.length ? `<p class="command-panel-summary">${escapeHtml(summaryParts.join(' · '))}</p>` : ''}
+        ${body}
       </section>
     `;
   }
@@ -2867,6 +2905,16 @@
   }
 
   function bindCommandPanel(agent) {
+    const panelToggle = document.getElementById('command-panel-toggle');
+    if (panelToggle) panelToggle.addEventListener('click', () => {
+      commandPanelCollapsed = !commandPanelCollapsed;
+      refreshPrivatePreservingDraft();
+    });
+    const historyToggle = document.getElementById('command-history-toggle');
+    if (historyToggle) historyToggle.addEventListener('click', () => {
+      commandHistoryShown = !commandHistoryShown;
+      refreshPrivatePreservingDraft();
+    });
     const createBtn = document.getElementById('create-command-btn');
     if (createBtn) createBtn.addEventListener('click', () => openCreateCommandModal(agent));
     mainContent.querySelectorAll('[data-command-cancel]').forEach(button => {
