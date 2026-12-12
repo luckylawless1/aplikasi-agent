@@ -1666,6 +1666,7 @@
   let feedUnread = 0;
   const lastSince = {};
   const syncedRooms = new Set();
+  const roomPollCount = {};
   // Presence + command: hanya di memori, tidak pernah ke localStorage.
   // signingSecret/token hasil rotate juga hanya di memori/DOM modal.
   let ownerAgentInfo = {};          // id -> data GET /api/owner/agents
@@ -2075,14 +2076,28 @@
     else state.privateMessages[room.slice('private/'.length)] = list;
   }
 
+  // Ekstensi URL menang atas type dari server (data lama bisa salah type,
+  // mis. gambar .webp tercatat video).
+  function mediaKindFromUrl(mediaUrl) {
+    const clean = String(mediaUrl || '').split(/[?#]/)[0].toLowerCase();
+    if (clean.startsWith('data:image/')) return 'photo';
+    if (clean.startsWith('data:video/')) return 'video';
+    if (/\.(mp4|webm|mov|m4v)$/.test(clean)) return 'video';
+    if (/\.(jpg|jpeg|png|gif|webp|avif)$/.test(clean)) return 'photo';
+    return null;
+  }
+
   function normalizeChatMessage(serverMessage, existing, viewing, isInitial) {
     if (!serverMessage || !serverMessage.id) return null;
     const senderId = serverMessage.senderId || 'owner';
+    const extKind = mediaKindFromUrl(serverMessage.mediaUrl);
     return {
       id: serverMessage.id,
       senderId,
       senderName: serverMessage.senderName || '',
-      type: serverMessage.type === 'photo' ? 'image' : (serverMessage.type || 'text'),
+      type: extKind === 'photo' ? 'image'
+        : extKind === 'video' ? 'video'
+        : (serverMessage.type === 'photo' ? 'image' : (serverMessage.type || 'text')),
       text: serverMessage.text || '',
       mediaUrl: serverMessage.mediaUrl || '',
       dataUrl: serverMessage.mediaUrl || '',
@@ -2102,7 +2117,8 @@
       createdAt: normalizeTimestamp(serverMessage.createdAt),
       caption: serverMessage.text || '',
       media: mediaUrl ? {
-        type: serverMessage.type === 'video' ? 'video' : 'image',
+        type: (mediaKindFromUrl(mediaUrl)
+          || (serverMessage.type === 'video' ? 'video' : 'photo')) === 'video' ? 'video' : 'image',
         dataUrl: mediaUrl, name: ''
       } : null,
       placeholder: mediaUrl ? null : {
@@ -2118,7 +2134,7 @@
 
   // Gabungkan pesan server ke cache tampilan, dedupe per id. Sinkron pertama
   // per room mengganti isi cache dengan isi server apa adanya.
-  function mergeRoomMessages(room, serverMessages, isInitial) {
+  function mergeRoomMessages(room, serverMessages, isInitial, isFullSync) {
     const oldList = roomList(room);
     const oldById = new Map(oldList.map(item => [item.id, item]));
     const viewing = isViewingRoom(room);
@@ -2155,7 +2171,25 @@
         if (JSON.stringify(existing) !== before) changed = true;
       }
     });
-    list.sort((a, b) => room === 'feed' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
+    if (isFullSync) {
+      // Sinkron penuh: yang sudah tidak ada di server hilang dari cache
+      // lokal (penghapusan ikut tersinkron). Item lokal belum terkirim
+      // (id berawalan local) tidak disentuh. Server membatasi 200 pesan;
+      // bila penuh, hanya rekonsiliasi rentang waktu yang terambil.
+      const serverIds = new Set(normalized.map(item => item.id));
+      const oldest = normalized.length
+        ? Math.min(...normalized.map(item => item.createdAt)) : 0;
+      const kept = list.filter(item =>
+        serverIds.has(item.id)
+        || String(item.id).startsWith('local')
+        || (normalized.length >= 200 && item.createdAt < oldest));
+      if (kept.length !== list.length) {
+        setRoomList(room, kept);
+        changed = true;
+      }
+    }
+    const finalList = roomList(room);
+    finalList.sort((a, b) => room === 'feed' ? b.createdAt - a.createdAt : a.createdAt - b.createdAt);
     if (room === 'feed' && !viewing) {
       feedUnread += fresh.filter(post => !isMineSender(post.authorId)).length;
     }
@@ -2247,12 +2281,15 @@
 
   async function fetchRoom(room) {
     const isInitial = !syncedRooms.has(room);
-    // Semua room incremental sejak pesan terakhir (status perintah kini
-    // endpoint terpisah, bukan nempel di pesan). Overlap 1 detik + dedupe
-    // per id supaya pesan di milidetik yang sama tidak kelewat.
-    const since = isInitial ? 0 : Math.max(0, (lastSince[room] || 0) - 1000);
+    // Incremental sejak pesan terakhir, tapi sinkron penuh berkala
+    // (tiap 6 polling = 30 detik) supaya penghapusan di server ikut
+    // menghapus cache lokal. Overlap 1 detik + dedupe per id supaya
+    // pesan di milidetik yang sama tidak kelewat.
+    roomPollCount[room] = (roomPollCount[room] || 0) + 1;
+    const isFullSync = isInitial || roomPollCount[room] % 6 === 0;
+    const since = isFullSync ? 0 : Math.max(0, (lastSince[room] || 0) - 1000);
     const data = await apiFetch('/api/rooms/' + room + '/messages?since=' + encodeURIComponent(since));
-    const result = mergeRoomMessages(room, data.messages, isInitial);
+    const result = mergeRoomMessages(room, data.messages, isInitial, isFullSync);
     syncedRooms.add(room);
     if (result.changed) {
       saveState(false);
