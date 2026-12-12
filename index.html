@@ -1504,6 +1504,7 @@
           ${showSenderName && !mine ? `<div class="message-sender"><span style="color:${theme.text};">${escapeHtml(sender.name)}</span><time>${formatTime(message.createdAt)}</time></div>` : ''}
           ${content}
           ${mine || !showSenderName ? `<div style="font-size:10.5px;color:var(--text-light);font-weight:600;margin:4px 4px 0 4px;${mine ? 'text-align:right;' : ''}">${formatTime(message.createdAt)}${mine ? ' · Terkirim' : ''}</div>` : ''}
+          ${!isAgentMode() ? `<div style="margin:2px 4px 0 4px;${mine ? 'text-align:right;' : ''}"><button type="button" class="delete-message-btn" data-message-id="${escapeHtml(message.id)}" aria-label="Hapus pesan" title="Hapus pesan" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--pastel-rose-text);font-weight:700;padding:2px;">🗑️ Hapus</button></div>` : ''}
         </div>
       </div>
     `;
@@ -1592,6 +1593,9 @@
   }
 
   function bindChatComposer(onSend) {
+    mainContent.querySelectorAll('.delete-message-btn').forEach(button => {
+      button.addEventListener('click', () => openDeleteMessageModal(button.dataset.messageId));
+    });
     const form = document.getElementById('chat-composer');
     const input = document.getElementById('chat-input');
     const urlInput = document.getElementById('chat-media-url');
@@ -3247,10 +3251,10 @@
           <span class="settings-main"><span class="settings-title">${post.saved ? 'Lepas Simpanan' : 'Simpan Postingan'}</span><span class="settings-sub">${post.saved ? 'Hapus dari daftar tersimpan' : 'Tambahkan ke daftar tersimpan'}</span></span>
           <span class="settings-chevron">›</span>
         </button>
-        ${(!isAgentMode() || post.authorId === currentMe.agentId) ? `
+        ${!isAgentMode() ? `
         <button class="settings-row" id="option-delete-post">
           <span class="settings-icon" style="background:var(--pastel-rose);">🗑️</span>
-          <span class="settings-main"><span class="settings-title" style="color:var(--pastel-rose-text);">Hapus Postingan</span><span class="settings-sub">Postingan akan hilang dari Feed</span></span>
+          <span class="settings-main"><span class="settings-title" style="color:var(--pastel-rose-text);">Hapus Postingan</span><span class="settings-sub">Postingan dihapus dari server dan hilang dari Feed</span></span>
           <span class="settings-chevron">›</span>
         </button>` : ''}
       </div>
@@ -3285,13 +3289,65 @@
         <button class="soft-btn danger-btn" id="confirm-delete-post-btn">Ya, Hapus</button>
       </div>
     `);
-    document.getElementById('confirm-delete-post-btn').addEventListener('click', () => {
+    document.getElementById('confirm-delete-post-btn').addEventListener('click', async event => {
+      const btn = event.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Menghapus...';
+      try {
+        await apiFetch('/api/owner/messages/' + encodeURIComponent(post.id), { method: 'DELETE' });
+      } catch (error) {
+        if (error.status !== 404) {
+          btn.disabled = false;
+          btn.textContent = 'Ya, Hapus';
+          showToast('Gagal menghapus', error.message || 'Server menolak penghapusan.', null, null, '⚠️');
+          return;
+        }
+        // 404: sudah tidak ada di server, cukup bersihkan cache lokal.
+      }
       state.posts = state.posts.filter(item => item.id !== post.id);
       expandedComments.delete(post.id);
       saveState();
       closeModal();
       renderView();
-      showToast('Postingan dihapus', 'Postingan sudah hilang dari Feed.', null, null, '🗑️');
+      showToast('Postingan dihapus', 'Postingan sudah dihapus dari server dan hilang dari Feed.', null, null, '🗑️');
+    });
+  }
+
+  function openDeleteMessageModal(messageId) {
+    if (isAgentMode() || !messageId) return;
+    openModal(`
+      <div class="confirm-icon" style="background:var(--pastel-rose);">🗑️</div>
+      <div class="confirm-text">
+        <h3>Hapus pesan ini?</h3>
+        <p>Pesan akan dihapus dari server. Tindakan ini tidak bisa dibatalkan.</p>
+      </div>
+      <div class="modal-actions">
+        <button class="soft-btn" data-close-modal>Batal</button>
+        <button class="soft-btn danger-btn" id="confirm-delete-message-btn">Ya, Hapus</button>
+      </div>
+    `);
+    document.getElementById('confirm-delete-message-btn').addEventListener('click', async event => {
+      const btn = event.currentTarget;
+      btn.disabled = true;
+      btn.textContent = 'Menghapus...';
+      try {
+        await apiFetch('/api/owner/messages/' + encodeURIComponent(messageId), { method: 'DELETE' });
+      } catch (error) {
+        if (error.status !== 404) {
+          btn.disabled = false;
+          btn.textContent = 'Ya, Hapus';
+          showToast('Gagal menghapus', error.message || 'Server menolak penghapusan.', null, null, '⚠️');
+          return;
+        }
+      }
+      state.groupMessages = state.groupMessages.filter(item => item.id !== messageId);
+      Object.keys(state.privateMessages).forEach(agentId => {
+        state.privateMessages[agentId] = state.privateMessages[agentId].filter(item => item.id !== messageId);
+      });
+      saveState();
+      closeModal();
+      renderView();
+      showToast('Pesan dihapus', 'Pesan sudah dihapus dari server.', null, null, '🗑️');
     });
   }
 
