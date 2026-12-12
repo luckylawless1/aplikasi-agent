@@ -11,7 +11,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7ddGdYpqkae2TPbFq2P6H7bxSpxIU1MmMYQ2J7wlPlg='; script-src-attr 'none'; style-src 'sha256-69bDOEuUBYD+33f7dCyHA+16qn8ClNNtpbLj/tO5o4A='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bacM8qvMSaOq1abzk55CWj3kENKF+tgdRnHfb75pNjQ='; script-src-attr 'none'; style-src 'sha256-eVJl67K+qSu3fyxDazMcVZhO7xsXmp4v7yHCL/lV21k='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -532,6 +532,9 @@
   .profile-card > * { position: relative; z-index: 1; }
   .profile-avatar-wrap { display: flex; justify-content: center; margin-bottom: 16px; }
   .profile-avatar-wrap .avatar { border: 5px solid #ffffff; box-shadow: var(--shadow-lg); }
+  .owner-avatar-btn { position: relative; background: none; border: none; padding: 0; cursor: pointer; border-radius: 50%; }
+  .owner-avatar-btn:active { opacity: .8; }
+  .owner-avatar-badge { position: absolute; right: 2px; bottom: 2px; width: 34px; height: 34px; border-radius: 50%; background: var(--text-main); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 3px solid #fff; box-shadow: var(--shadow-md); }
   .profile-name { font-size: 24px; font-weight: 850; letter-spacing: -0.5px; }
   .profile-role { display: inline-block; margin-top: 8px; background: var(--pastel-blue); color: var(--pastel-blue-text); font-size: 12px; font-weight: 800; padding: 6px 13px; border-radius: var(--radius-full); }
   .profile-bio { font-size: 14px; color: var(--text-muted); line-height: 1.65; margin-top: 15px; }
@@ -971,6 +974,8 @@
         name: 'Pemilik',
         role: 'Pemilik Aplikasi Agent',
         bio: 'Halo! Ini ruang pribadiku buat ngobrol, mantau feed, dan ngatur semua agent dari satu tempat yang rapi dan santai.',
+        status: '',
+        avatarUrl: null,
         colorId: 'blue'
       },
       agents: [
@@ -1168,7 +1173,7 @@
 
   function getPerson(personId) {
     if (personId === 'owner') {
-      return { id: 'owner', name: state.owner.name, role: state.owner.role, colorId: state.owner.colorId };
+      return { id: 'owner', name: state.owner.name, role: state.owner.role, bio: state.owner.bio || '', status: state.owner.status || '', avatarUrl: state.owner.avatarUrl || null, colorId: state.owner.colorId };
     }
     return getAgent(personId) || { id: personId, name: 'Agent', role: 'Agent', colorId: 'blue' };
   }
@@ -2112,6 +2117,20 @@
     commandsLoadError = '';
   }
 
+  // Profil pemilik dari server menang atas cache lokal, supaya nama/foto
+  // pemilik sama di semua perangkat dan terlihat agent juga.
+  function applyOwnerProfile(profile) {
+    if (!profile || profile.id !== 'owner') return false;
+    const before = JSON.stringify([state.owner.name, state.owner.role, state.owner.bio, state.owner.status, state.owner.avatarUrl]);
+    if (profile.name) state.owner.name = profile.name;
+    if (profile.role !== undefined) state.owner.role = profile.role || 'Pemilik Aplikasi Agent';
+    if (profile.bio !== undefined) state.owner.bio = profile.bio || '';
+    if (profile.status !== undefined) state.owner.status = profile.status || '';
+    if (profile.avatarUrl !== undefined) state.owner.avatarUrl = profile.avatarUrl || null;
+    if (!isAgentMode()) currentMe.name = state.owner.name;
+    return JSON.stringify([state.owner.name, state.owner.role, state.owner.bio, state.owner.status, state.owner.avatarUrl]) !== before;
+  }
+
   function applyProfileToState(profile) {
     if (!profile || !profile.id) return false;
     let agent = getAgent(profile.id);
@@ -2140,8 +2159,9 @@
       if (!isResourceFetchCurrent(ticket)) return;
       const profiles = Array.isArray(data.profiles) ? data.profiles : [];
       let changed = false;
+      if (data.owner && applyOwnerProfile(data.owner)) changed = true;
       profiles.forEach(profile => { if (applyProfileToState(profile)) changed = true; });
-      const signature = JSON.stringify(profiles);
+      const signature = JSON.stringify([data.owner || null, profiles]);
       if (changed || signature !== profilesSignature) {
         profilesSignature = signature;
         saveState(false);
@@ -2366,13 +2386,13 @@
     clearSessionData();
     currentMe = me || { role: 'owner', agentId: null, name: state.owner.name };
     if (isAgentMode()) selfLastApiOkAt = Date.now(); // /api/me barusan sukses = heartbeat nyata sesi ini
-    if (currentMe.profile) applyProfileToState(currentMe.profile);
+    if (currentMe.profile && currentMe.profile.id === 'owner') applyOwnerProfile(currentMe.profile);
+    else if (currentMe.profile) applyProfileToState(currentMe.profile);
     if (isAgentMode()) {
       // Mode agent: buang cache private agent lain + nama pemilik dari
       // browser ini, paksa sinkron ulang hanya room yang boleh diakses.
       const mine = state.privateMessages[currentMe.agentId] || [];
       state.privateMessages = { [currentMe.agentId]: mine };
-      state.owner.name = 'Pemilik';
       syncedRooms.clear();
       Object.keys(lastSince).forEach(room => { if (room !== 'group' && room !== 'feed' && room !== 'private/' + currentMe.agentId) delete lastSince[room]; });
       currentPrivateAgentId = currentMe.agentId;
@@ -3665,16 +3685,24 @@
       <div class="view-container">
         <div class="page-padding">
           <section class="profile-card">
-            <div class="profile-avatar-wrap">${avatarHtml(owner, 'xl')}</div>
+            <div class="profile-avatar-wrap">
+              <button type="button" class="owner-avatar-btn" id="owner-avatar-btn" aria-label="Ganti foto profil pemilik" title="Ketuk buat ganti foto profil">
+                ${avatarHtml(owner, 'xl')}
+                <span class="owner-avatar-badge">📷</span>
+              </button>
+            </div>
             <div class="profile-name">${escapeHtml(state.owner.name)}</div>
             <div><span class="profile-role">👑 ${escapeHtml(state.owner.role)}</span></div>
-            <p class="profile-bio">${escapeHtml(state.owner.bio)}</p>
+            ${state.owner.status ? `<p class="profile-status">${escapeHtml(state.owner.status)}</p>` : ''}
+            <p class="profile-bio">${escapeHtml(state.owner.bio || 'Belum ada bio. Ketuk Edit Profil buat nulis bio kamu.')}</p>
+            <p style="font-size:12.5px;color:var(--text-light);margin-top:8px;">Ketuk foto di atas buat ganti foto profil dari galeri.</p>
             <div class="profile-stats">
               <div class="stat-box"><div class="stat-num">${state.agents.length}</div><div class="stat-label">Agent</div></div>
               <div class="stat-box"><div class="stat-num">${state.posts.length}</div><div class="stat-label">Postingan</div></div>
               <div class="stat-box"><div class="stat-num">${savedCount}</div><div class="stat-label">Tersimpan</div></div>
             </div>
             <button class="primary-btn" id="edit-profile-btn" style="margin-top:22px;width:100%;">✏️ Edit Profil</button>
+            ${state.owner.avatarUrl ? '<button class="soft-btn" id="remove-owner-avatar-btn" style="margin-top:10px;width:100%;">🗑️ Hapus Foto Profil</button>' : ''}
           </section>
 
           <div class="section-head"><h3>Pengaturan</h3><span>Tersimpan otomatis</span></div>
@@ -3728,6 +3756,16 @@
 
     document.getElementById('header-edit-profile-btn').addEventListener('click', openEditProfileModal);
     document.getElementById('edit-profile-btn').addEventListener('click', openEditProfileModal);
+    document.getElementById('owner-avatar-btn').addEventListener('click', () => {
+      pickFile('image/png,image/jpeg,image/gif,image/webp', file => changeOwnerAvatar(file));
+    });
+    const removeAvatarBtn = document.getElementById('remove-owner-avatar-btn');
+    if (removeAvatarBtn) removeAvatarBtn.addEventListener('click', () => {
+      confirmActionModal('Hapus foto profil?', 'Foto profil kamu dihapus dan avatar kembali ke inisial nama.', 'Ya, Hapus Foto', async () => {
+        closeModal();
+        await saveOwnerProfile({ avatarUrl: null }, 'Foto profil dihapus.');
+      });
+    });
     document.getElementById('profile-feed-btn').addEventListener('click', () => navigate('feed'));
     document.getElementById('profile-agents-btn').addEventListener('click', () => navigate('agents'));
     document.getElementById('profile-group-btn').addEventListener('click', () => navigate('group'));
@@ -4366,49 +4404,120 @@
     });
   }
 
+  // Upload foto profil lewat backend (Cloudinary di belakangnya);
+  // yang kembali URL media server sendiri.
+  async function uploadProfilePhoto(file) {
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type || ''))
+      throw new Error('Foto profil harus gambar png/jpeg/gif/webp. Foto HEIC dari iPhone ubah dulu ke JPG ya.');
+    if (file.size > 10 * 1024 * 1024) throw new Error('Foto profil maks 10 MB.');
+    const up = await fetch(apiBase + '/api/media/upload', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type },
+      body: file
+    });
+    const upData = await up.json().catch(() => ({}));
+    if (!up.ok || !upData.mediaUrl) throw new Error(upData.error || 'Upload foto profil gagal. Coba lagi ya.');
+    return upData.mediaUrl;
+  }
+
+  // Simpan profil pemilik ke server, lalu tampilkan hasil resminya.
+  async function saveOwnerProfile(payload, successText) {
+    try {
+      const data = await apiFetch('/api/owner/profile', {
+        method: 'PATCH', body: JSON.stringify(payload)
+      });
+      noteLocalMutation();
+      applyOwnerProfile(data.profile);
+      saveState();
+      renderView();
+      showToast('Profil diperbarui', successText || 'Profil pemilik sudah disimpan di server.', getPerson('owner'), null, '✅');
+      return true;
+    } catch (error) {
+      showToast('Profil gagal disimpan', error.message || 'Coba lagi ya.', null, null, '⚠️');
+      return false;
+    }
+  }
+
+  // Ketuk avatar pemilik -> galeri -> upload -> langsung jadi foto profil.
+  async function changeOwnerAvatar(file) {
+    if (!file) return;
+    showToast('Mengupload foto...', 'Foto profil kamu lagi diupload ke server.', getPerson('owner'), null, '📷');
+    try {
+      const mediaUrl = await uploadProfilePhoto(file);
+      await saveOwnerProfile({ avatarUrl: mediaUrl }, 'Foto profil baru sudah kepasang.');
+    } catch (error) {
+      showToast('Ganti foto gagal', error.message || 'Coba lagi ya.', null, null, '⚠️');
+    }
+  }
+
   function openEditProfileModal() {
     selectedOwnerColor = state.owner.colorId || 'blue';
     openModal(`
       <div class="modal-head">
         <div>
-          <div class="modal-title">Edit Profil</div>
-          <div class="modal-subtitle">Perbarui profil pemilik yang tampil di aplikasi.</div>
+          <div class="modal-title">Edit Profil Pemilik</div>
+          <div class="modal-subtitle">Nama, foto, bio, dan status tersimpan di server dan tampil sama di semua perangkat.</div>
         </div>
         <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
       </div>
       <form id="edit-profile-form">
-        <div style="display:flex;justify-content:center;margin-bottom:20px;">
-          <div id="owner-avatar-preview"></div>
+        <div style="display:flex;justify-content:center;margin-bottom:14px;">
+          <button type="button" class="owner-avatar-btn" id="owner-avatar-preview-btn" aria-label="Ganti foto profil" title="Ketuk buat ganti foto">
+            <span id="owner-avatar-preview"></span>
+            <span class="owner-avatar-badge">📷</span>
+          </button>
         </div>
         <div class="form-group">
-          <label class="form-label" for="owner-name">Nama Pemilik</label>
-          <input class="form-input" id="owner-name" type="text" maxlength="50" value="${escapeHtml(state.owner.name)}" required>
+          <label class="form-label" for="owner-avatar-file">Foto Profil (ketuk foto di atas atau pilih file, gambar maks 10 MB)</label>
+          <input class="form-input" id="owner-avatar-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+          ${state.owner.avatarUrl ? '<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:8px;"><input type="checkbox" id="owner-avatar-remove"> Hapus foto profil (kembali ke inisial)</label>' : ''}
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="owner-name">Nama Tampil</label>
+          <input class="form-input" id="owner-name" type="text" maxlength="40" value="${escapeHtml(state.owner.name)}" required>
         </div>
         <div class="form-group">
           <label class="form-label" for="owner-role">Peran / Julukan</label>
-          <input class="form-input" id="owner-role" type="text" maxlength="70" value="${escapeHtml(state.owner.role)}" required>
+          <input class="form-input" id="owner-role" type="text" maxlength="60" value="${escapeHtml(state.owner.role)}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="owner-status">Status Singkat</label>
+          <input class="form-input" id="owner-status" type="text" maxlength="80" placeholder="Contoh: Lagi mantau para agent" value="${escapeHtml(state.owner.status || '')}">
         </div>
         <div class="form-group">
           <label class="form-label" for="owner-bio">Bio</label>
-          <textarea class="form-textarea" id="owner-bio" maxlength="400">${escapeHtml(state.owner.bio)}</textarea>
+          <textarea class="form-textarea" id="owner-bio" maxlength="300">${escapeHtml(state.owner.bio || '')}</textarea>
         </div>
         <div class="form-group">
           <label class="form-label">Warna Avatar</label>
           ${colorPickerHtml(selectedOwnerColor, 'owner-color')}
         </div>
+        <div id="edit-profile-error" class="form-error-box" role="alert"></div>
         <div class="modal-actions">
           <button class="soft-btn" type="button" data-close-modal>Batal</button>
-          <button class="primary-btn" type="submit">💾 Simpan Profil</button>
+          <button class="primary-btn" type="submit" id="edit-profile-submit-btn">💾 Simpan Profil</button>
         </div>
       </form>
     `);
 
     const nameInput = document.getElementById('owner-name');
     const preview = document.getElementById('owner-avatar-preview');
+    const avatarFileInput = document.getElementById('owner-avatar-file');
+    let avatarPreviewUrl = state.owner.avatarUrl ? safeMediaUrl(state.owner.avatarUrl) : '';
     function updatePreview() {
       const theme = getTheme(selectedOwnerColor);
-      preview.innerHTML = `<div class="avatar avatar-xl" style="background:${theme.bg};color:${theme.text};border:5px solid #fff;box-shadow:var(--shadow-lg);">${escapeHtml(initials(nameInput.value || 'Pemilik'))}</div>`;
+      const removeBox = document.getElementById('owner-avatar-remove');
+      const showPhoto = avatarPreviewUrl && !(removeBox && removeBox.checked);
+      preview.innerHTML = `<span class="avatar avatar-xl" style="background:${theme.bg};color:${theme.text};border:5px solid #fff;box-shadow:var(--shadow-lg);display:flex;">${showPhoto && safePreviewUrl(avatarPreviewUrl) ? `<img src="${escapeHtml(safePreviewUrl(avatarPreviewUrl))}" alt="">` : escapeHtml(initials(nameInput.value || 'Pemilik'))}</span>`;
     }
+    // Ketuk foto di modal juga membuka galeri, sama seperti di halaman profil.
+    document.getElementById('owner-avatar-preview-btn').addEventListener('click', () => avatarFileInput.click());
+    avatarFileInput.addEventListener('change', () => {
+      const file = avatarFileInput.files && avatarFileInput.files[0];
+      if (file) { avatarPreviewUrl = URL.createObjectURL(file); updatePreview(); }
+    });
+    const avatarRemoveBox = document.getElementById('owner-avatar-remove');
+    if (avatarRemoveBox) avatarRemoveBox.addEventListener('change', updatePreview);
     nameInput.addEventListener('input', updatePreview);
     bindColorPicker(modalRoot, colorId => {
       selectedOwnerColor = colorId;
@@ -4416,17 +4525,45 @@
     });
     updatePreview();
 
-    document.getElementById('edit-profile-form').addEventListener('submit', event => {
+    document.getElementById('edit-profile-form').addEventListener('submit', async event => {
       event.preventDefault();
-      noteLocalMutation();
-      state.owner.name = nameInput.value.trim() || 'Pemilik';
-      state.owner.role = document.getElementById('owner-role').value.trim() || 'Pemilik Aplikasi Agent';
-      state.owner.bio = document.getElementById('owner-bio').value.trim();
-      state.owner.colorId = selectedOwnerColor;
-      saveState();
-      closeModal();
-      renderView();
-      showToast('Profil diperbarui', 'Profil pemilik sudah disimpan.', getPerson('owner'), null, '✅');
+      const submitBtn = document.getElementById('edit-profile-submit-btn');
+      const errorBox = document.getElementById('edit-profile-error');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Menyimpan...';
+      errorBox.textContent = '';
+      errorBox.classList.remove('show');
+      try {
+        const payload = {
+          name: nameInput.value.trim() || 'Pemilik',
+          role: document.getElementById('owner-role').value.trim() || 'Pemilik Aplikasi Agent',
+          status: document.getElementById('owner-status').value.trim(),
+          bio: document.getElementById('owner-bio').value.trim()
+        };
+        const file = avatarFileInput.files && avatarFileInput.files[0];
+        const removeBox = document.getElementById('owner-avatar-remove');
+        if (file) {
+          submitBtn.textContent = 'Mengupload foto...';
+          payload.avatarUrl = await uploadProfilePhoto(file);
+        } else if (removeBox && removeBox.checked) {
+          payload.avatarUrl = null;
+        }
+        const data = await apiFetch('/api/owner/profile', {
+          method: 'PATCH', body: JSON.stringify(payload)
+        });
+        noteLocalMutation();
+        applyOwnerProfile(data.profile);
+        state.owner.colorId = selectedOwnerColor;
+        saveState();
+        closeModal();
+        renderView();
+        showToast('Profil diperbarui', 'Profil pemilik sudah disimpan di server.', getPerson('owner'), null, '✅');
+      } catch (error) {
+        errorBox.textContent = error.message || 'Profil gagal disimpan. Coba lagi ya.';
+        errorBox.classList.add('show');
+        submitBtn.disabled = false;
+        submitBtn.textContent = '💾 Simpan Profil';
+      }
     });
   }
 
