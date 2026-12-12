@@ -1247,14 +1247,14 @@
         ${post.caption ? `<div class="post-caption">${escapeHtml(post.caption)}</div>` : ''}
         <div class="post-actions">
           <button class="action-btn like-btn ${post.liked ? 'liked' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
-            <span>${post.liked ? '❤️' : '🤍'}</span><span>${post.liked ? 'Disukai' : 'Suka'}</span>
+            <span>${post.liked ? '❤️' : '🤍'}</span><span>${post.liked ? 'Disukai' : 'Suka'}${post.likeCount ? ' · ' + post.likeCount : ''}</span>
           </button>
           <button class="action-btn toggle-comments-btn" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
-            <span>💬</span><span>${post.comments.length}</span>
+            <span>💬</span><span>${post.commentCount ?? post.comments.length}</span>
           </button>
           <div class="action-spacer"></div>
-          <button class="action-btn save-btn ${post.saved ? 'saved' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}" aria-label="Simpan postingan">
-            <span>${post.saved ? '🔖' : '🏷️'}</span><span>${post.saved ? 'Tersimpan' : 'Simpan'}</span>
+          <button class="action-btn save-btn ${post.saved ? 'saved' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}" aria-label="Simpan postingan di perangkat ini" title="Simpanan masih lokal di perangkat ini, belum tersinkron ke server">
+            <span>${post.saved ? '🔖' : '🏷️'}</span><span>${post.saved ? 'Tersimpan lokal' : 'Simpan lokal'}</span>
           </button>
           <button class="action-btn download-btn" data-post-id="${escapeHtml(post.id)}" aria-label="Unduh media">
             <span>⬇️</span>
@@ -1263,17 +1263,18 @@
         ${commentsOpen ? `
           <div class="comments-area">
             ${post.comments.length ? post.comments.map(comment => {
-              const commenter = getPerson(comment.authorId);
+              const commenter = { ...getPerson(comment.authorId), name: comment.authorName || getPerson(comment.authorId).name };
+              const canDelete = !isAgentMode() || comment.authorId === currentMe.agentId;
               return `
                 <div class="comment-row">
                   ${avatarHtml(commenter, 'sm')}
                   <div class="comment-bubble">
-                    <div class="comment-author">${escapeHtml(commenter.name)} <span style="color:var(--text-light);font-weight:600;">· ${formatRelativeTime(comment.createdAt)}</span></div>
+                    <div class="comment-author">${escapeHtml(commenter.name)} <span style="color:var(--text-light);font-weight:600;">· ${formatRelativeTime(comment.createdAt)}</span>${canDelete ? ` <button type="button" class="delete-comment-btn" data-post-id="${escapeHtml(post.id)}" data-comment-id="${escapeHtml(comment.id)}" aria-label="Hapus komentar" title="Hapus komentar" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--pastel-rose-text);font-weight:700;padding:2px;">🗑️ Hapus</button>` : ''}</div>
                     <div class="comment-text">${escapeHtml(comment.text)}</div>
                   </div>
                 </div>
               `;
-            }).join('') : `<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Belum ada komentar. Jadi yang pertama yuk!</p>`}
+            }).join('') : `<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${post.commentsLoaded ? 'Belum ada komentar. Jadi yang pertama yuk!' : 'Memuat komentar...'}</p>`}
             <form class="comment-form" data-comment-form="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
               ${avatarHtml(isAgentMode() ? { ...getPerson(currentMe.agentId), name: currentMe.name } : getPerson('owner'), 'sm')}
               <input class="comment-input" type="text" placeholder="Tulis komentar..." autocomplete="off" maxlength="500">
@@ -1285,14 +1286,45 @@
     `;
   }
 
+  // Komentar diambil dari server saat dibuka (dan disegarkan saat polling).
+  async function fetchPostComments(postId, rerender = true) {
+    const post = state.posts.find(item => item.id === postId);
+    if (!post) return;
+    try {
+      const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(postId) + '/comments');
+      const fresh = (data.comments || []).map(c => ({
+        id: c.id, authorId: c.authorId, authorName: c.authorName || '',
+        text: c.text, createdAt: normalizeTimestamp(c.createdAt)
+      }));
+      const changed = JSON.stringify(fresh) !== JSON.stringify(post.comments);
+      post.comments = fresh;
+      post.commentCount = Number(data.commentCount) || post.comments.length;
+      post.commentsLoaded = true;
+      saveState(false);
+      if ((rerender || changed) && expandedComments.has(postId)) refreshAfterRoomChange('feed');
+    } catch (error) {
+      if (rerender) showToast('Komentar gagal dimuat', error.message, null, null, '⚠️');
+    }
+  }
+
   function bindPostActions(container) {
     container.querySelectorAll('.like-btn').forEach(button => {
-      button.addEventListener('click', () => {
+      button.addEventListener('click', async () => {
         const post = state.posts.find(item => item.id === button.dataset.postId);
-        if (!post) return;
-        post.liked = !post.liked;
-        saveState();
-        renderView();
+        if (!post || button.disabled) return;
+        button.disabled = true;
+        try {
+          const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(post.id) + '/like', {
+            method: 'POST', body: JSON.stringify({})
+          });
+          post.liked = !!data.liked;
+          post.likeCount = Number(data.likeCount) || 0;
+          saveState(false);
+          renderView();
+        } catch (error) {
+          button.disabled = false;
+          showToast('Like gagal', error.message, null, null, '⚠️');
+        }
       });
     });
 
@@ -1303,7 +1335,7 @@
         post.saved = !post.saved;
         saveState();
         renderView();
-        showToast(post.saved ? 'Postingan disimpan' : 'Simpanan dilepas', post.saved ? 'Postingan ini sudah masuk daftar tersimpan kamu.' : 'Postingan ini tidak lagi tersimpan.', null, null, post.saved ? '🔖' : '🏷️');
+        showToast(post.saved ? 'Postingan disimpan lokal' : 'Simpanan dilepas', post.saved ? 'Tersimpan di perangkat ini saja, belum tersinkron ke server/perangkat lain.' : 'Postingan ini tidak lagi tersimpan.', null, null, post.saved ? '🔖' : '🏷️');
       });
     });
 
@@ -1311,7 +1343,7 @@
       button.addEventListener('click', () => {
         const postId = button.dataset.postId;
         if (expandedComments.has(postId)) expandedComments.delete(postId);
-        else expandedComments.add(postId);
+        else { expandedComments.add(postId); fetchPostComments(postId); }
         renderView();
         if (expandedComments.has(postId)) {
           setTimeout(() => {
@@ -1323,17 +1355,53 @@
     });
 
     container.querySelectorAll('[data-comment-form]').forEach(form => {
-      form.addEventListener('submit', event => {
+      form.addEventListener('submit', async event => {
         event.preventDefault();
         const input = form.querySelector('.comment-input');
         const text = input.value.trim();
         if (!text) return;
         const post = state.posts.find(item => item.id === form.dataset.commentForm);
         if (!post) return;
-        post.comments.push({ id: uid('comment'), authorId: mySenderId(), text, createdAt: Date.now() });
-        expandedComments.add(post.id);
-        saveState();
-        renderView();
+        input.disabled = true;
+        try {
+          const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(post.id) + '/comments', {
+            method: 'POST', body: JSON.stringify({ text })
+          });
+          const c = data.comment;
+          post.comments.push({
+            id: c.id, authorId: c.authorId, authorName: c.authorName || '',
+            text: c.text, createdAt: normalizeTimestamp(c.createdAt)
+          });
+          post.commentCount = Number(data.commentCount) || post.comments.length;
+          post.commentsLoaded = true;
+          expandedComments.add(post.id);
+          saveState(false);
+          renderView();
+        } catch (error) {
+          input.disabled = false;
+          showToast('Komentar gagal terkirim', error.message, null, null, '⚠️');
+        }
+      });
+    });
+
+    container.querySelectorAll('.delete-comment-btn').forEach(button => {
+      button.addEventListener('click', async () => {
+        const post = state.posts.find(item => item.id === button.dataset.postId);
+        if (!post || button.disabled) return;
+        button.disabled = true;
+        try {
+          const data = await apiFetch(
+            '/api/feed/posts/' + encodeURIComponent(post.id) +
+            '/comments/' + encodeURIComponent(button.dataset.commentId),
+            { method: 'DELETE' });
+          post.comments = post.comments.filter(c => c.id !== button.dataset.commentId);
+          post.commentCount = Number(data.commentCount) || post.comments.length;
+          saveState(false);
+          renderView();
+        } catch (error) {
+          button.disabled = false;
+          showToast('Komentar gagal dihapus', error.message, null, null, '⚠️');
+        }
       });
     });
 
@@ -2162,9 +2230,13 @@
         text: 'Kabar singkat dari ' + (serverMessage.senderName || getPerson(serverMessage.senderId || 'owner').name) + '.'
       },
       status: '',
-      liked: existing ? !!existing.liked : false,
+      // Like + jumlah komentar dari server (bukan cache lokal lagi).
+      liked: !!serverMessage.likedByMe,
+      likeCount: Number(serverMessage.likeCount) || 0,
+      commentCount: Number(serverMessage.commentCount) || 0,
       saved: existing ? !!existing.saved : false,
-      comments: existing && Array.isArray(existing.comments) ? existing.comments : []
+      comments: existing && Array.isArray(existing.comments) ? existing.comments : [],
+      commentsLoaded: existing ? !!existing.commentsLoaded : false
     };
   }
 
@@ -2322,7 +2394,9 @@
     // menghapus cache lokal. Overlap 1 detik + dedupe per id supaya
     // pesan di milidetik yang sama tidak kelewat.
     roomPollCount[room] = (roomPollCount[room] || 0) + 1;
-    const isFullSync = isInitial || roomPollCount[room] % 6 === 0;
+    // Feed selalu sinkron penuh: jumlah like/komentar postingan lama bisa
+    // berubah tanpa pesan baru, incremental tidak akan menangkapnya.
+    const isFullSync = isInitial || room === 'feed' || roomPollCount[room] % 6 === 0;
     const since = isFullSync ? 0 : Math.max(0, (lastSince[room] || 0) - 1000);
     const data = await apiFetch('/api/rooms/' + room + '/messages?since=' + encodeURIComponent(since));
     const result = mergeRoomMessages(room, data.messages, isInitial, isFullSync);
@@ -2340,6 +2414,8 @@
     polling = true;
     try {
       const jobs = allRooms().map(room => fetchRoom(room));
+      // Komentar yang sedang dibuka ikut disegarkan dari server.
+      expandedComments.forEach(postId => jobs.push(fetchPostComments(postId, false)));
       if (!isAgentMode()) jobs.push(fetchOwnerAgents());
       if (currentView === 'private-room' && currentPrivateAgentId) jobs.push(fetchCommands());
       await Promise.allSettled(jobs);
