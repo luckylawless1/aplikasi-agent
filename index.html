@@ -178,7 +178,7 @@
   .drawer-agent-row.active { background: var(--pastel-pink); }
   .drawer-agent-info { flex: 1; min-width: 0; }
   .drawer-agent-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .drawer-agent-role { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .drawer-agent-role { font-size: 12px; color: var(--text-muted); line-height: 1.4; display: block; }
   .drawer-footer { padding: 16px 20px 24px 20px; border-top: 1px solid var(--border); background: #ffffff; }
   .search-box {
     display: flex; align-items: center; gap: 10px; background: #f8fafc;
@@ -675,6 +675,58 @@
   .toast-message { font-size: 13px; color: var(--text-muted); line-height: 1.45; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .toast-close { width: 30px; height: 30px; border-radius: var(--radius-full); background: #f1f5f9; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
 
+  /* Perintah eksplisit + kelola agent (API baru) */
+  .command-panel { flex-shrink: 0; margin: 12px 16px 0 16px; background:#fff; border:1px solid var(--border); border-radius:22px; box-shadow:var(--shadow-sm); padding:14px 16px; max-height:42dvh; overflow-y:auto; }
+  .command-panel-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .command-panel-head h3 { font-size:15px; font-weight:850; flex:1; min-width:130px; }
+  .command-hint { font-size:12px; color:var(--text-muted); line-height:1.55; margin-top:6px; }
+  .command-create-btn { background:var(--text-main); color:#fff; font-weight:800; font-size:13.5px; padding:10px 16px; border-radius:var(--radius-full); box-shadow:var(--shadow-md); }
+  .command-create-btn:active { transform:scale(.96); }
+  .command-list { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+  .command-card { border:1px solid var(--border); background:#fcfcfd; border-radius:18px; padding:13px 14px; }
+  .command-card-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .command-status { font-size:10.5px; font-weight:850; letter-spacing:.4px; text-transform:uppercase; padding:4px 10px; border-radius:var(--radius-full); background:var(--pastel-yellow); color:var(--pastel-yellow-text); }
+  .command-status.claimed { background:var(--pastel-blue); color:var(--pastel-blue-text); }
+  .command-status.completed { background:var(--pastel-mint); color:var(--pastel-mint-text); }
+  .command-status.failed, .command-status.cancelled { background:var(--pastel-rose); color:var(--pastel-rose-text); }
+  .command-status.expired { background:#f1f5f9; color:var(--text-muted); }
+  .command-meta { font-size:11.5px; color:var(--text-light); font-weight:650; }
+  .command-prompt { font-size:14px; line-height:1.55; margin-top:8px; white-space:pre-wrap; word-break:break-word; }
+  .command-detail { font-size:12.5px; color:var(--text-muted); line-height:1.55; margin-top:6px; white-space:pre-wrap; word-break:break-word; }
+  .command-error { font-size:12.5px; color:var(--pastel-rose-text); background:var(--pastel-rose); border-radius:12px; padding:9px 12px; margin-top:9px; line-height:1.55; word-break:break-word; }
+  .command-result-video { width:100%; max-height:340px; border-radius:16px; background:#0f172a; margin-top:10px; }
+  .command-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:11px; }
+  .command-actions button, .command-actions a { font-size:12.5px; font-weight:800; padding:9px 14px; border-radius:var(--radius-full); background:#f1f5f9; color:var(--text-main); display:inline-flex; align-items:center; }
+  .command-actions .danger { background:var(--pastel-rose); color:var(--pastel-rose-text); }
+  .command-actions .dark { background:var(--text-main); color:#fff; }
+  .command-empty { font-size:13px; color:var(--text-muted); line-height:1.6; margin-top:10px; }
+  .unsafe-media { display:flex; gap:11px; align-items:flex-start; background:#fff7ed; border:1px solid #fed7aa; color:#9a3412; border-radius:16px; padding:13px 15px; font-size:13px; line-height:1.55; max-width:290px; }
+  .agent-admin { text-align:left; margin-top:14px; border-top:1px solid var(--border); padding-top:13px; display:flex; flex-direction:column; gap:9px; }
+  .agent-admin-row { font-size:12.5px; color:var(--text-muted); line-height:1.55; }
+  .agent-admin-row strong { color:var(--text-main); }
+  .agent-admin-btns { display:flex; flex-wrap:wrap; gap:7px; }
+  .agent-admin-btns button { font-size:12px; font-weight:800; padding:8px 12px; border-radius:var(--radius-full); background:#f1f5f9; color:var(--text-main); }
+  .agent-admin-btns button:disabled { opacity:.45; cursor:not-allowed; }
+  .agent-admin-btns button.danger { background:var(--pastel-rose); color:var(--pastel-rose-text); }
+  .agent-admin-btns button.dark { background:var(--text-main); color:#fff; }
+  .quota-edit { display:flex; gap:7px; align-items:center; }
+  .quota-edit input { width:76px; border:1px solid var(--border-strong); border-radius:12px; padding:8px 10px; font-size:13px; background:#fff; }
+  .quota-edit button { font-size:12px; font-weight:800; padding:9px 13px; border-radius:var(--radius-full); background:var(--pastel-blue); color:var(--pastel-blue-text); }
+  .secret-box { background:#0f172a; color:#e2e8f0; border-radius:14px; padding:11px 13px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12px; line-height:1.6; word-break:break-all; }
+  .check-row { display:flex; gap:11px; align-items:flex-start; background:#f8fafc; border:1px solid var(--border); border-radius:16px; padding:13px 15px; cursor:pointer; }
+  .check-row input { width:19px; height:19px; margin-top:1px; accent-color:#1e293b; flex-shrink:0; }
+  .check-row span { font-size:14px; font-weight:700; line-height:1.45; }
+  .check-row small { display:block; font-size:12.5px; font-weight:550; color:var(--text-muted); margin-top:2px; line-height:1.5; }
+  .ratio-row { display:flex; gap:8px; }
+  .ratio-row label { flex:1; }
+  .ratio-row input { position:absolute; opacity:0; pointer-events:none; }
+  .ratio-row .ratio-pill { display:block; text-align:center; padding:12px 6px; border-radius:16px; border:1px solid var(--border-strong); background:#fcfcfd; font-weight:800; font-size:14px; cursor:pointer; }
+  .ratio-row input:checked + .ratio-pill { background:var(--text-main); color:#fff; border-color:var(--text-main); }
+  .form-error-box { display:none; background:var(--pastel-rose); color:var(--pastel-rose-text); font-size:13px; font-weight:700; line-height:1.55; border-radius:14px; padding:11px 14px; margin-bottom:15px; }
+  .form-error-box.show { display:block; }
+  .online-dot.unknown { background:#f59e0b; }
+  @media (min-width:900px){ .command-panel{margin:16px 40px 0 40px;} .command-result-video{max-width:520px;} }
+
   .hidden-file-input { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
 </style>
@@ -800,15 +852,15 @@
         colorId: 'blue'
       },
       agents: [
-        { id: 'lucy', name: 'Lucy 2.0', role: 'Koordinator', colorId: 'pink', isOnline: true, bio: 'Koordinator utama yang bantu ngatur ritme tim dan mastiin semuanya jalan rapi.' },
-        { id: 'kishibo', name: 'Kishibo', role: 'Agent', colorId: 'lavender', isOnline: true, bio: 'Agent yang siap bantu mikir, nyusun ide, dan nemenin diskusi.' },
-        { id: 'rudi', name: 'Rudi', role: 'Agent', colorId: 'blue', isOnline: true, bio: 'Agent santai yang sigap kalau ada tugas dan pertanyaan baru.' },
-        { id: 'kai', name: 'Kai', role: 'Agent', colorId: 'cyan', isOnline: false, bio: 'Agent dengan gaya ringkas, cepat, dan to the point.' },
-        { id: 'ahmad', name: 'Ahmad', role: 'Agent', colorId: 'mint', isOnline: true, bio: 'Agent yang teliti dan enak diajak ngobrol pelan-pelan sampai beres.' },
-        { id: 'wally', name: 'Wally', role: 'Agent', colorId: 'yellow', isOnline: false, bio: 'Agent ceria yang suka bawa suasana jadi lebih ringan.' },
-        { id: 'alder', name: 'Alder', role: 'Agent', colorId: 'peach', isOnline: true, bio: 'Agent tenang yang bantu melihat masalah dari sudut pandang lain.' },
-        { id: 'beacon', name: 'Beacon', role: 'Agent', colorId: 'rose', isOnline: true, bio: 'Agent penunjuk arah, siap bantu nemuin langkah berikutnya.' },
-        { id: 'orion', name: 'Orion', role: 'Agent baru', colorId: 'lavender', isOnline: false, bio: 'Agent baru yang baru bergabung. Sapa dia di chat private-nya.' }
+        { id: 'lucy', name: 'Lucy 2.0', role: 'Koordinator', colorId: 'pink', bio: 'Koordinator utama yang bantu ngatur ritme tim dan mastiin semuanya jalan rapi.' },
+        { id: 'kishibo', name: 'Kishibo', role: 'Agent', colorId: 'lavender', bio: 'Agent yang siap bantu mikir, nyusun ide, dan nemenin diskusi.' },
+        { id: 'rudi', name: 'Rudi', role: 'Agent', colorId: 'blue', bio: 'Agent santai yang sigap kalau ada tugas dan pertanyaan baru.' },
+        { id: 'kai', name: 'Kai', role: 'Agent', colorId: 'cyan', bio: 'Agent dengan gaya ringkas, cepat, dan to the point.' },
+        { id: 'ahmad', name: 'Ahmad', role: 'Agent', colorId: 'mint', bio: 'Agent yang teliti dan enak diajak ngobrol pelan-pelan sampai beres.' },
+        { id: 'wally', name: 'Wally', role: 'Agent', colorId: 'yellow', bio: 'Agent ceria yang suka bawa suasana jadi lebih ringan.' },
+        { id: 'alder', name: 'Alder', role: 'Agent', colorId: 'peach', bio: 'Agent tenang yang bantu melihat masalah dari sudut pandang lain.' },
+        { id: 'beacon', name: 'Beacon', role: 'Agent', colorId: 'rose', bio: 'Agent penunjuk arah, siap bantu nemuin langkah berikutnya.' },
+        { id: 'orion', name: 'Orion', role: 'Agent baru', colorId: 'lavender', bio: 'Agent baru yang baru bergabung. Sapa dia di chat private-nya.' }
       ],
       posts: [],
       groupMessages: [],
@@ -888,6 +940,30 @@
       .replace(/'/g, '&#039;');
   }
 
+  // URL media/link hanya boleh https:// atau data:image|video lokal.
+  // Skema lain (javascript:, data:text/html, http:, blob:, relatif, dll.)
+  // tidak pernah dirender sebagai src/href.
+  function safeMediaUrl(value) {
+    const url = String(value ?? '').trim();
+    if (!url || /[\u0000-\u0020\u007f]/.test(url)) return '';
+    if (/^data:image\/(png|jpe?g|gif|webp|avif|bmp);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
+    if (/^data:video\/(mp4|webm|quicktime|ogg);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' && parsed.hostname) return url;
+    } catch (error) { /* bukan URL valid */ }
+    return '';
+  }
+
+  function unsafeMediaHtml() {
+    return `<div class="unsafe-media"><span>⚠️</span><span>Media tidak ditampilkan karena alamatnya tidak aman (hanya link https:// yang diterima).</span></div>`;
+  }
+
+  function safeFileName(name, fallback) {
+    const clean = String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim().slice(0, 120);
+    return clean || fallback;
+  }
+
   function getTheme(colorId) {
     return COLOR_THEMES.find(theme => theme.id === colorId) || COLOR_THEMES[0];
   }
@@ -906,14 +982,18 @@
 
   function getPerson(personId) {
     if (personId === 'owner') {
-      return { id: 'owner', name: state.owner.name, role: state.owner.role, colorId: state.owner.colorId, isOnline: true };
+      return { id: 'owner', name: state.owner.name, role: state.owner.role, colorId: state.owner.colorId };
     }
-    return getAgent(personId) || { id: personId, name: 'Agent', role: 'Agent', colorId: 'blue', isOnline: false };
+    return getAgent(personId) || { id: personId, name: 'Agent', role: 'Agent', colorId: 'blue' };
   }
 
   function avatarHtml(person, size = 'md', showOnline = false) {
     const theme = getTheme(person.colorId);
-    return `<div class="avatar avatar-${size}" style="background:${theme.bg};color:${theme.text};" aria-label="${escapeHtml(person.name)}">${escapeHtml(initials(person.name))}${showOnline ? `<span class="online-dot ${person.isOnline ? 'on' : ''}"></span>` : ''}</div>`;
+    const safeSize = ['sm', 'md', 'lg', 'xl'].includes(size) ? size : 'md';
+    // Titik status hanya dari presence nyata (person.onlineState hasil
+    // agentPresence), tidak pernah dari isOnline statis seed/cache.
+    const dotClass = person.onlineState === 'on' ? 'on' : (person.onlineState === 'unknown' ? 'unknown' : '');
+    return `<div class="avatar avatar-${safeSize}" style="background:${theme.bg};color:${theme.text};" aria-label="${escapeHtml(person.name)}">${escapeHtml(initials(person.name))}${showOnline ? `<span class="online-dot ${dotClass}"></span>` : ''}</div>`;
   }
 
   function formatTime(timestamp) {
@@ -1001,6 +1081,8 @@
       }
     }
     currentView = view;
+    revealedSecrets = new Set();
+    mainContent.scrollTop = 0;
     if (view === 'private-room') currentPrivateAgentId = agentId;
     if (view !== 'search') searchQuery = searchQuery;
     pendingAttachment = null;
@@ -1050,10 +1132,10 @@
         const isActive = currentView === 'private-room' && currentPrivateAgentId === agent.id;
         return `
           <button class="drawer-agent-row ${isActive ? 'active' : ''}" data-private-agent="${escapeHtml(agent.id)}">
-            ${avatarHtml(agent, 'sm', true)}
+            ${avatarHtml(withPresence(agent), 'sm', true)}
             <span class="drawer-agent-info">
               <span class="drawer-agent-name">${escapeHtml(agent.name)}</span>
-              <span class="drawer-agent-role">${escapeHtml(agent.role)} · ${agent.isOnline ? 'Online' : 'Offline'}</span>
+              <span class="drawer-agent-role">${escapeHtml(agent.role)} · ${presenceLabelHtml(agent.id)}</span>
             </span>
             ${unread ? `<span class="badge">${unread}</span>` : ''}
           </button>
@@ -1102,10 +1184,12 @@
 
   function postMediaHtml(post) {
     if (post.media && post.media.dataUrl) {
+      const safeUrl = safeMediaUrl(post.media.dataUrl);
+      if (!safeUrl) return `<div class="post-media"><div style="padding:16px;">${unsafeMediaHtml()}</div></div>`;
       if (post.media.type === 'video') {
-        return `<div class="post-media"><video src="${escapeHtml(post.media.dataUrl)}" controls playsinline preload="metadata"></video></div>`;
+        return `<div class="post-media"><video src="${escapeHtml(safeUrl)}" controls playsinline preload="metadata"></video></div>`;
       }
-      return `<div class="post-media"><img src="${escapeHtml(post.media.dataUrl)}" alt="Foto postingan ${escapeHtml(getPerson(post.authorId).name)}"></div>`;
+      return `<div class="post-media"><img src="${escapeHtml(safeUrl)}" alt="Foto postingan ${escapeHtml(getPerson(post.authorId).name)}"></div>`;
     }
     if (post.placeholder) {
       const placeholder = post.placeholder;
@@ -1129,27 +1213,27 @@
     return `
       <article class="post-card" data-post-card="${escapeHtml(post.id)}">
         <div class="post-head">
-          ${avatarHtml(author, 'md', author.id !== 'owner')}
+          ${avatarHtml(withPresence(author), 'md', author.id !== 'owner' && (!isAgentMode() || author.id === currentMe.agentId))}
           <div class="post-author">
             <div class="post-author-name">
               <span>${escapeHtml(author.name)}</span>
               <span class="role-pill" style="background:${theme.bg};color:${theme.text};">${escapeHtml(author.role)}</span>
             </div>
-            <div class="post-time">${formatRelativeTime(post.createdAt)} · ${formatTime(post.createdAt)}${post.status ? ` · <span style="font-weight:800;text-transform:uppercase;font-size:10px;">${escapeHtml(statusLabel(post.status))}</span>` : ''}</div>
+            <div class="post-time">${formatRelativeTime(post.createdAt)} · ${formatTime(post.createdAt)}</div>
           </div>
           <button class="icon-btn post-menu-btn" data-post-id="${escapeHtml(post.id)}" aria-label="Opsi postingan" style="width:36px;height:36px;font-size:16px;">•••</button>
         </div>
         <div class="post-media-wrap">${postMediaHtml(post)}</div>
         ${post.caption ? `<div class="post-caption">${escapeHtml(post.caption)}</div>` : ''}
         <div class="post-actions">
-          <button class="action-btn like-btn ${post.liked ? 'liked' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${viewMode}">
+          <button class="action-btn like-btn ${post.liked ? 'liked' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
             <span>${post.liked ? '❤️' : '🤍'}</span><span>${post.liked ? 'Disukai' : 'Suka'}</span>
           </button>
-          <button class="action-btn toggle-comments-btn" data-post-id="${escapeHtml(post.id)}" data-view="${viewMode}">
+          <button class="action-btn toggle-comments-btn" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
             <span>💬</span><span>${post.comments.length}</span>
           </button>
           <div class="action-spacer"></div>
-          <button class="action-btn save-btn ${post.saved ? 'saved' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${viewMode}" aria-label="Simpan postingan">
+          <button class="action-btn save-btn ${post.saved ? 'saved' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}" aria-label="Simpan postingan">
             <span>${post.saved ? '🔖' : '🏷️'}</span><span>${post.saved ? 'Tersimpan' : 'Simpan'}</span>
           </button>
           <button class="action-btn download-btn" data-post-id="${escapeHtml(post.id)}" aria-label="Unduh media">
@@ -1170,7 +1254,7 @@
                 </div>
               `;
             }).join('') : `<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">Belum ada komentar. Jadi yang pertama yuk!</p>`}
-            <form class="comment-form" data-comment-form="${escapeHtml(post.id)}" data-view="${viewMode}">
+            <form class="comment-form" data-comment-form="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
               ${avatarHtml(isAgentMode() ? { ...getPerson(currentMe.agentId), name: currentMe.name } : getPerson('owner'), 'sm')}
               <input class="comment-input" type="text" placeholder="Tulis komentar..." autocomplete="off" maxlength="500">
               <button class="send-mini-btn" type="submit" aria-label="Kirim komentar">➤</button>
@@ -1251,9 +1335,15 @@
 
   function downloadPost(post) {
     if (post.media && post.media.dataUrl) {
+      const safeUrl = safeMediaUrl(post.media.dataUrl);
+      if (!safeUrl) {
+        showToast('Media tidak diunduh', 'Alamat media ini tidak aman (hanya link https:// yang diterima), jadi tidak dibuka dan tidak diunduh.', null, null, '⚠️');
+        return;
+      }
       const link = document.createElement('a');
-      link.href = post.media.dataUrl;
-      link.download = post.media.name || ('postingan-' + post.id + (post.media.type === 'video' ? '.mp4' : '.jpg'));
+      link.href = safeUrl;
+      link.rel = 'noopener noreferrer';
+      link.download = safeFileName(post.media.name, 'postingan-' + safeFileName(post.id, 'media') + (post.media.type === 'video' ? '.mp4' : '.jpg'));
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -1267,7 +1357,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'postingan-' + author.name.toLowerCase().replace(/\s+/g, '-') + '.txt';
+    link.download = safeFileName('postingan-' + author.name.toLowerCase().replace(/\s+/g, '-') + '.txt', 'postingan.txt');
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -1291,7 +1381,7 @@
             <h2>Halo, ${escapeHtml(mePerson.name)}! 👋</h2>
             <p>${isAgentMode() ? 'Kamu masuk sebagai agent. Ini feed bersama — kamu bisa lihat dan posting di sini, ngobrol di Group Chat, dan buka Private Chat milikmu sendiri.' : 'Ini feed santai buat lihat kabar, foto, dan video terbaru dari semua agent kamu.'}</p>
             <div class="hero-agent-stack">
-              ${state.agents.slice(0, 9).map(agent => avatarHtml(agent, 'sm')).join('')}
+              ${state.agents.slice(0, 9).map(agent => avatarHtml(withPresence(agent), 'sm', !isAgentMode())).join('')}
             </div>
           </section>
           <div class="section-head">
@@ -1341,12 +1431,13 @@
               const unread = unreadPrivateCount(agent.id);
               return `
                 <button class="chat-list-row" data-open-private="${escapeHtml(agent.id)}">
-                  ${avatarHtml(agent, 'md', true)}
+                  ${avatarHtml(withPresence(agent), 'md', true)}
                   <span class="chat-list-main">
                     <span class="chat-list-top">
                       <span class="chat-list-name">${escapeHtml(agent.name)}</span>
                       <span class="chat-list-time">${last ? formatListTime(last.createdAt) : ''}</span>
                     </span>
+                    <span class="chat-list-preview" style="display:block;margin-top:1px;white-space:normal;">${presenceLabelHtml(agent.id)}</span>
                     <span class="chat-list-bottom">
                       <span class="chat-list-preview ${unread ? 'unread' : ''}">${escapeHtml(messagePreview(last))}</span>
                       ${unread ? `<span class="badge">${unread}</span>` : ''}
@@ -1374,10 +1465,13 @@
     const sender = { ...getPerson(message.senderId), name: message.senderName || getPerson(message.senderId).name };
     const mine = isMineSender(message.senderId);
     const theme = getTheme(sender.colorId);
-    const mediaUrl = message.mediaUrl || message.dataUrl || '';
+    const rawMediaUrl = message.mediaUrl || message.dataUrl || '';
+    const mediaUrl = safeMediaUrl(rawMediaUrl);
     let content = '';
 
-    if ((message.type === 'image' || message.type === 'photo' || message.type === 'video') && mediaUrl) {
+    if (rawMediaUrl && !mediaUrl) {
+      content = `${unsafeMediaHtml()}${message.text ? `<div class="bubble" style="margin-top:6px;">${escapeHtml(message.text)}</div>` : ''}`;
+    } else if ((message.type === 'image' || message.type === 'photo' || message.type === 'video') && mediaUrl) {
       content = `
         <div class="message-media">
           ${message.type === 'video'
@@ -1387,7 +1481,7 @@
         </div>
       `;
     } else if (mediaUrl) {
-      const linkName = message.fileName || mediaUrl.split('/').filter(Boolean).pop() || 'Media terlampir';
+      const linkName = message.fileName || mediaUrl.split(/[?#]/)[0].split('/').filter(Boolean).pop() || 'Media terlampir';
       content = `
         <a class="message-file" href="${escapeHtml(mediaUrl)}" target="_blank" rel="noopener noreferrer">
           <span class="file-icon">🔗</span>
@@ -1409,16 +1503,16 @@
         <div class="message-content">
           ${showSenderName && !mine ? `<div class="message-sender"><span style="color:${theme.text};">${escapeHtml(sender.name)}</span><time>${formatTime(message.createdAt)}</time></div>` : ''}
           ${content}
-          ${message.status ? `<div class="message-status">${escapeHtml(statusLabel(message.status))}</div>` : ''}
-          ${mine || !showSenderName ? `<div style="font-size:10.5px;color:var(--text-light);font-weight:600;margin:4px 4px 0 4px;${mine ? 'text-align:right;' : ''}">${formatTime(message.createdAt)}${mine && !message.status ? ' · Terkirim' : ''}</div>` : ''}
+          ${mine || !showSenderName ? `<div style="font-size:10.5px;color:var(--text-light);font-weight:600;margin:4px 4px 0 4px;${mine ? 'text-align:right;' : ''}">${formatTime(message.createdAt)}${mine ? ' · Terkirim' : ''}</div>` : ''}
         </div>
       </div>
     `;
   }
 
-  function chatRoomHtml(messages, showSenderName, emptyTitle, emptyText) {
+  function chatRoomHtml(messages, showSenderName, emptyTitle, emptyText, topPanelHtml = '', composerHint = '') {
     return `
       <div class="chat-room">
+        ${topPanelHtml}
         <div class="chat-messages" id="chat-messages">
           <div class="date-divider"><span>Hari ini</span></div>
           ${messages.length ? messages.map(message => messageHtml(message, showSenderName)).join('') : `
@@ -1438,9 +1532,10 @@
           </div>
           <form class="composer" id="chat-composer">
             <button class="attach-btn" type="button" id="attach-btn" aria-label="Lampirkan file">＋</button>
-            <textarea id="chat-input" rows="1" placeholder="Tulis pesan..." maxlength="2000"></textarea>
+            <textarea id="chat-input" rows="1" placeholder="Tulis pesan chat biasa..." maxlength="2000"></textarea>
             <button class="composer-send" type="submit" id="chat-send-btn" aria-label="Kirim pesan" disabled>➤</button>
           </form>
+          ${composerHint ? `<p style="font-size:11.5px;color:var(--text-light);line-height:1.5;margin-top:8px;text-align:center;">${escapeHtml(composerHint)}</p>` : ''}
         </div>
       </div>
     `;
@@ -1475,8 +1570,9 @@
     }
 
     let thumb = '📎';
-    if (pendingAttachment.type === 'image') thumb = `<img src="${pendingAttachment.dataUrl}" alt="Pratinjau foto">`;
-    else if (pendingAttachment.type === 'video') thumb = `<video src="${pendingAttachment.dataUrl}" muted playsinline preload="metadata"></video>`;
+    const safeThumb = safeMediaUrl(pendingAttachment.dataUrl);
+    if (pendingAttachment.type === 'image' && safeThumb) thumb = `<img src="${escapeHtml(safeThumb)}" alt="Pratinjau foto">`;
+    else if (pendingAttachment.type === 'video' && safeThumb) thumb = `<video src="${escapeHtml(safeThumb)}" muted playsinline preload="metadata"></video>`;
     else if (pendingAttachment.type === 'file') thumb = '📄';
 
     preview.className = 'attachment-preview show';
@@ -1531,8 +1627,8 @@
         showToast('Pilih satu media', 'Lampiran file dan URL media tidak bisa dikirim barengan. Hapus salah satu dulu ya.', null, null, '⚠️');
         return;
       }
-      if (mediaUrl && !/^https?:\/\//i.test(mediaUrl)) {
-        showToast('URL media belum valid', 'URL media harus diawali http:// atau https:// ya.', null, null, '⚠️');
+      if (mediaUrl && !safeMediaUrl(mediaUrl)) {
+        showToast('URL media belum valid', 'URL media harus berupa link https:// yang valid ya.', null, null, '⚠️');
         if (urlInput) urlInput.focus();
         return;
       }
@@ -1555,8 +1651,9 @@
 
   // ===== Backend API sendiri =====
   // Data server adalah sumber kebenaran; localStorage hanya cache tampilan,
-  // token sesi, dan override alamat API. Polling tiap 3 detik untuk room
-  // aktif (sekalian memperbarui status perintah) dan room lain buat badge.
+  // token sesi, dan override alamat API. Polling tiap 5 detik, berhenti
+  // saat tab tersembunyi. Chat biasa BUKAN perintah: perintah hanya lewat
+  // POST /api/owner/commands (tombol Buat Perintah).
   let authToken = '';
   try { authToken = localStorage.getItem(TOKEN_KEY) || ''; } catch (error) { authToken = ''; }
   let currentMe = null;
@@ -1565,6 +1662,165 @@
   let feedUnread = 0;
   const lastSince = {};
   const syncedRooms = new Set();
+  // Presence + command: hanya di memori, tidak pernah ke localStorage.
+  // signingSecret/token hasil rotate juga hanya di memori/DOM modal.
+  let ownerAgentInfo = {};          // id -> data GET /api/owner/agents
+  let ownerAgentsState = 'unknown'; // 'unknown' | 'ok' | 'error'
+  let ownerAgentsSignature = '';
+  let commandsByAgent = {};         // owner: id -> [command]
+  let agentPendingCommands = [];    // agent: pending milik sendiri
+  let agentCommandMeta = null;      // agent: {paused,dailyQuotaUsed,dailyQuotaLimit}
+  let revealedSecrets = new Set();
+  let selfLastApiOkAt = null;       // agent: panggilan API sukses terakhir dari sesi ini
+
+  function agoText(timestamp) {
+    const diff = Math.max(0, Date.now() - timestamp);
+    const sec = Math.floor(diff / 1000);
+    if (sec < 45) return 'baru saja';
+    if (sec < 3600) return Math.max(1, Math.floor(sec / 60)) + ' menit lalu';
+    if (sec < 86400) return Math.floor(sec / 3600) + ' jam lalu';
+    return Math.floor(sec / 86400) + ' hari lalu';
+  }
+
+  // Status online REAL dari heartbeat backend (lastSeenAt), ambang 2 menit.
+  // Tidak pernah memakai isOnline statis seed/cache. Endpoint belum ada /
+  // gagal / data belum datang = "tidak diketahui", bukan online karangan.
+  function agentPresence(agentId) {
+    if (isAgentMode()) {
+      if (agentId !== currentMe.agentId) return { online: null, state: 'hidden', label: '', short: '' };
+      if (selfLastApiOkAt) {
+        const online = Date.now() - selfLastApiOkAt < 2 * 60 * 1000;
+        return { online, state: online ? 'on' : 'off', label: (online ? 'Online' : 'Offline') + ' · terakhir terlihat ' + agoText(selfLastApiOkAt), short: online ? 'Online' : 'Offline' };
+      }
+      return { online: null, state: 'unknown', label: 'Status tidak diketahui', short: 'Tidak diketahui' };
+    }
+    if (ownerAgentsState !== 'ok') return { online: null, state: 'unknown', label: 'Status tidak diketahui', short: 'Tidak diketahui' };
+    const info = ownerAgentInfo[agentId];
+    if (!info || !('lastSeenAt' in info)) return { online: null, state: 'unknown', label: 'Status tidak diketahui', short: 'Tidak diketahui' };
+    if (info.lastSeenAt === null || info.lastSeenAt === undefined) {
+      return { online: false, state: 'never', label: 'Belum pernah terhubung', short: 'Belum pernah terhubung' };
+    }
+    const lastSeen = normalizeTimestamp(info.lastSeenAt);
+    const online = Date.now() - lastSeen < 2 * 60 * 1000;
+    return { online, state: online ? 'on' : 'off', label: (online ? 'Online' : 'Offline') + ' · terakhir terlihat ' + agoText(lastSeen), short: online ? 'Online' : 'Offline' };
+  }
+
+  function withPresence(person) {
+    if (!person || person.id === 'owner') return person;
+    const presence = agentPresence(person.id);
+    return { ...person, onlineState: presence.online === true ? 'on' : (presence.online === false ? 'off' : 'unknown') };
+  }
+
+  function presenceLabelHtml(agentId, short = false) {
+    const presence = agentPresence(agentId);
+    return `<span data-presence-label="${escapeHtml(agentId)}" data-presence-short="${short ? '1' : ''}">${escapeHtml(short ? presence.short : presence.label)}</span>`;
+  }
+
+  function updatePresenceDom() {
+    document.querySelectorAll('[data-presence-label]').forEach(el => {
+      const presence = agentPresence(el.dataset.presenceLabel);
+      el.textContent = el.dataset.presenceShort ? presence.short : presence.label;
+    });
+    if (currentView === 'private-room' && currentPrivateAgentId) {
+      const agent = getAgent(currentPrivateAgentId);
+      if (agent) topSubtitle.textContent = agent.role + ' · ' + agentPresence(agent.id).label;
+    }
+    if (currentView === 'group' && !isAgentMode()) {
+      const known = state.agents.filter(a => agentPresence(a.id).online !== null);
+      const onlineCount = known.filter(a => agentPresence(a.id).online).length;
+      topSubtitle.textContent = state.agents.length + ' agent · ' + (ownerAgentsState === 'ok' ? onlineCount + ' online' : 'status tidak diketahui');
+    }
+  }
+
+  async function copyText(text, label) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Tersalin', label + ' sudah disalin. Simpan di tempat aman ya.', null, null, '📋');
+      return true;
+    } catch (error) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      area.remove();
+      showToast(ok ? 'Tersalin' : 'Gagal menyalin', ok ? label + ' sudah disalin.' : 'Browser menolak salin otomatis. Salin manual dari kotak teksnya ya.', null, null, ok ? '📋' : '⚠️');
+      return ok;
+    }
+  }
+
+  function clearSessionData() {
+    ownerAgentInfo = {};
+    ownerAgentsState = 'unknown';
+    ownerAgentsSignature = '';
+    commandsByAgent = {};
+    agentPendingCommands = [];
+    agentCommandMeta = null;
+    revealedSecrets = new Set();
+    selfLastApiOkAt = null;
+    commandsLoadError = '';
+  }
+
+  async function fetchOwnerAgents() {
+    if (isAgentMode() || !authToken) return;
+    try {
+      const data = await apiFetch('/api/owner/agents');
+      const agents = Array.isArray(data.agents) ? data.agents : [];
+      const next = {};
+      agents.forEach(info => { if (info && info.id) next[info.id] = info; });
+      ownerAgentInfo = next;
+      ownerAgentsState = 'ok';
+      // Agent dari server yang belum ada di cache lokal ikut ditampilkan.
+      let added = false;
+      agents.forEach(info => {
+        if (!info || !info.id) return;
+        const local = getAgent(info.id);
+        if (!local) {
+          state.agents.push({ id: info.id, name: info.name || info.id, role: 'Agent', colorId: COLOR_THEMES[state.agents.length % COLOR_THEMES.length].id, bio: '' });
+          if (!state.privateMessages[info.id]) state.privateMessages[info.id] = [];
+          added = true;
+        } else if (info.name && local.name !== info.name) {
+          local.name = info.name;
+        }
+      });
+      if (added) saveState(false);
+      // Rerender penuh hanya bila hal struktural berubah (bukan tiap
+      // heartbeat), supaya input kuota/modal tidak terganggu polling.
+      const signature = JSON.stringify(agents.map(info => [info.id, info.name, !!info.paused, info.dailyQuota, info.dailyQuotaUsed, !!info.hasToken, agentPresence(info.id).online, info.lastSeenAt === null]));
+      const changed = signature !== ownerAgentsSignature;
+      ownerAgentsSignature = signature;
+      updatePresenceDom();
+      if (changed) {
+        renderDrawer();
+        if (currentView === 'agents') {
+          const quotaDrafts = {};
+          mainContent.querySelectorAll('[data-quota-input]').forEach(input => { quotaDrafts[input.dataset.quotaInput] = input.value; });
+          const scrollTop = mainContent.scrollTop;
+          renderAgentsView();
+          mainContent.scrollTop = scrollTop;
+          mainContent.querySelectorAll('[data-quota-input]').forEach(input => {
+            if (quotaDrafts[input.dataset.quotaInput] !== undefined && document.activeElement !== input) input.value = quotaDrafts[input.dataset.quotaInput];
+          });
+        } else if (['private-list', 'search'].includes(currentView)) {
+          const scrollTop = mainContent.scrollTop;
+          renderView();
+          mainContent.scrollTop = scrollTop;
+        }
+      }
+    } catch (error) {
+      if (error.status === 401) return;
+      // Backend lama / endpoint belum ada: jujur "tidak diketahui".
+      const wasOk = ownerAgentsState === 'ok';
+      ownerAgentsState = 'error';
+      ownerAgentInfo = {};
+      ownerAgentsSignature = '';
+      updatePresenceDom();
+      if (wasOk) renderDrawer();
+    }
+  }
+
 
   const loginScreen = document.getElementById('login-screen');
   const loginForm = document.getElementById('login-form');
@@ -1579,9 +1835,11 @@
   function statusLabel(status) {
     const raw = String(status || '').trim().toLowerCase();
     if (['pending', 'waiting', 'queued', 'menunggu'].includes(raw)) return 'menunggu';
-    if (['processing', 'working', 'in_progress', 'in-progress', 'running', 'dikerjakan'].includes(raw)) return 'dikerjakan';
+    if (['processing', 'working', 'in_progress', 'in-progress', 'running', 'claimed', 'dikerjakan'].includes(raw)) return 'dikerjakan';
     if (['done', 'completed', 'complete', 'success', 'selesai'].includes(raw)) return 'selesai';
     if (['failed', 'error', 'gagal'].includes(raw)) return 'gagal';
+    if (['expired', 'kedaluwarsa'].includes(raw)) return 'kedaluwarsa';
+    if (['cancelled', 'canceled', 'dibatalkan'].includes(raw)) return 'dibatalkan';
     return raw;
   }
 
@@ -1626,6 +1884,7 @@
     }
     let data = {};
     try { data = await response.json(); } catch (error) { data = {}; }
+    if (response.ok && currentMe && currentMe.role === 'agent') selfLastApiOkAt = Date.now();
     if (!response.ok) {
       const err = new Error(data.error || data.message || ('Server menjawab ' + response.status + '.'));
       err.status = response.status;
@@ -1656,22 +1915,45 @@
   function expireSession() {
     authToken = '';
     currentMe = null;
+    clearSessionData();
     try { localStorage.removeItem(TOKEN_KEY); } catch (error) { /* abaikan */ }
     showLogin('Sesi berakhir. Masuk lagi ya.');
   }
 
-  function logoutOwner() {
-    const wasAgent = isAgentMode();
+  function finishLocalLogout(message) {
     authToken = '';
     currentMe = null;
+    clearSessionData();
     stopPolling();
     try { localStorage.removeItem(TOKEN_KEY); } catch (error) { /* abaikan */ }
-    showLogin('');
-    showToast('Sudah keluar', wasAgent ? 'Token agent sudah dihapus dari browser ini.' : 'Token sesi sudah dihapus dari perangkat ini.', null, null, '🚪');
+    showLogin(message || '');
+  }
+
+  async function logoutOwner() {
+    const wasAgent = isAgentMode();
+    // Pemilik: cabut sesi ini di server. Agent: token kamarnya tidak
+    // dicabut server, cukup dihapus dari browser ini.
+    if (!wasAgent && authToken) {
+      try { await apiFetch('/api/logout', { method: 'POST', body: JSON.stringify({}) }); } catch (error) { /* tetap keluar lokal */ }
+    }
+    finishLocalLogout('');
+    showToast('Sudah keluar', wasAgent ? 'Token agent sudah dihapus dari browser ini.' : 'Sesi di perangkat ini sudah dicabut dan tokennya dihapus.', null, null, '🚪');
+  }
+
+  async function revokeAllSessions() {
+    try {
+      const data = await apiFetch('/api/owner/revoke-sessions', { method: 'POST', body: JSON.stringify({}) });
+      const revoked = typeof data.revoked === 'number' ? data.revoked : null;
+      finishLocalLogout('Sudah keluar dari semua perangkat' + (revoked !== null ? ' (' + revoked + ' sesi dihapus)' : '') + '. Masuk lagi ya.');
+    } catch (error) {
+      if (error.status !== 401) showToast('Gagal mencabut sesi', error.message || 'Coba lagi ya.', null, null, '⚠️');
+    }
   }
 
   function enterApp(me) {
+    clearSessionData();
     currentMe = me || { role: 'owner', agentId: null, name: state.owner.name };
+    if (isAgentMode()) selfLastApiOkAt = Date.now(); // /api/me barusan sukses = heartbeat nyata sesi ini
     if (isAgentMode()) {
       // Mode agent: buang cache private agent lain + nama pemilik dari
       // browser ini, paksa sinkron ulang hanya room yang boleh diakses.
@@ -1718,14 +2000,15 @@
     } catch (error) {
       authToken = '';
       try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* abaikan */ }
-      loginErrorBox.textContent = error.status === 401
-        ? 'Password salah. Coba lagi ya.'
-        : (error.message || 'Gagal masuk. Coba lagi ya.');
+      // 429 (terlalu banyak percobaan) ditampilkan apa adanya dari server.
+      loginErrorBox.textContent = error.status === 429
+        ? (error.message || 'Terlalu banyak percobaan login. Tunggu sebentar lalu coba lagi.')
+        : (error.status === 401 ? 'Password salah. Coba lagi ya.' : (error.message || 'Gagal masuk. Coba lagi ya.'));
       loginErrorBox.classList.add('show');
       loginPasswordInput.select();
     } finally {
       loginSubmitBtn.disabled = false;
-      loginSubmitBtn.textContent = 'Masuk';
+      loginSubmitBtn.textContent = 'Masuk sebagai Pemilik';
     }
   });
 
@@ -1799,7 +2082,7 @@
       text: serverMessage.text || '',
       mediaUrl: serverMessage.mediaUrl || '',
       dataUrl: serverMessage.mediaUrl || '',
-      status: serverMessage.status || '',
+      status: '',
       createdAt: normalizeTimestamp(serverMessage.createdAt),
       read: existing ? !!existing.read : (isInitial || viewing || isMineSender(senderId))
     };
@@ -1822,7 +2105,7 @@
         type: 'photo', icon: '💬', title: 'Postingan teks',
         text: 'Kabar singkat dari ' + (serverMessage.senderName || getPerson(serverMessage.senderId || 'owner').name) + '.'
       },
-      status: serverMessage.status || '',
+      status: '',
       liked: existing ? !!existing.liked : false,
       saved: existing ? !!existing.saved : false,
       comments: existing && Array.isArray(existing.comments) ? existing.comments : []
@@ -1931,8 +2214,13 @@
     }
     if (['private-list', 'agents', 'profile', 'search'].includes(currentView)) {
       const scrollTop = mainContent.scrollTop;
+      const quotaDrafts = {};
+      mainContent.querySelectorAll('[data-quota-input]').forEach(input => { quotaDrafts[input.dataset.quotaInput] = input.value; });
       renderView();
       mainContent.scrollTop = scrollTop;
+      mainContent.querySelectorAll('[data-quota-input]').forEach(input => {
+        if (quotaDrafts[input.dataset.quotaInput] !== undefined) input.value = quotaDrafts[input.dataset.quotaInput];
+      });
     }
   }
 
@@ -1955,10 +2243,10 @@
 
   async function fetchRoom(room) {
     const isInitial = !syncedRooms.has(room);
-    // Room aktif selalu diambil dari awal supaya perubahan status perintah
-    // (menunggu -> dikerjakan -> selesai) ikut terbaca; room lain cukup
-    // sejak pesan terakhir yang sudah diketahui.
-    const since = (isInitial || room === activeRoom()) ? 0 : (lastSince[room] || 0);
+    // Semua room incremental sejak pesan terakhir (status perintah kini
+    // endpoint terpisah, bukan nempel di pesan). Overlap 1 detik + dedupe
+    // per id supaya pesan di milidetik yang sama tidak kelewat.
+    const since = isInitial ? 0 : Math.max(0, (lastSince[room] || 0) - 1000);
     const data = await apiFetch('/api/rooms/' + room + '/messages?since=' + encodeURIComponent(since));
     const result = mergeRoomMessages(room, data.messages, isInitial);
     syncedRooms.add(room);
@@ -1971,10 +2259,14 @@
   }
 
   async function pollOnce() {
-    if (!authToken || polling) return;
+    if (!authToken || polling || document.hidden) return;
     polling = true;
     try {
-      await Promise.allSettled(allRooms().map(room => fetchRoom(room)));
+      const jobs = allRooms().map(room => fetchRoom(room));
+      if (!isAgentMode()) jobs.push(fetchOwnerAgents());
+      if (currentView === 'private-room' && currentPrivateAgentId) jobs.push(fetchCommands());
+      await Promise.allSettled(jobs);
+      updatePresenceDom();
     } finally {
       polling = false;
     }
@@ -1983,8 +2275,20 @@
   function startPolling() {
     stopPolling();
     pollOnce();
-    pollTimer = setInterval(pollOnce, 3000);
+    pollTimer = setInterval(pollOnce, 5000);
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && authToken && currentMe) pollOnce();
+  });
+
+  // Sisa TTL diperbarui tiap detik di DOM saja, tanpa fetch.
+  setInterval(() => {
+    if (document.hidden) return;
+    document.querySelectorAll('[data-ttl-expires]').forEach(el => {
+      el.textContent = ttlText(Number(el.dataset.ttlExpires));
+    });
+  }, 1000);
 
   function stopPolling() {
     if (pollTimer) clearInterval(pollTimer);
@@ -2028,13 +2332,363 @@
     }
   }
 
+
+  // ===== Perintah eksplisit (terpisah tegas dari chat biasa) =====
+  let commandsLoadError = '';
+
+  function ttlText(expiresAt) {
+    if (!expiresAt) return '';
+    const remain = expiresAt - Date.now();
+    if (remain <= 0) return 'TTL habis';
+    const sec = Math.ceil(remain / 1000);
+    if (sec < 60) return 'sisa TTL ' + sec + ' detik';
+    return 'sisa TTL ' + Math.floor(sec / 60) + ' menit ' + (sec % 60) + ' detik';
+  }
+
+  function commandCardHtml(command, ownerControls) {
+    const params = command.params && typeof command.params === 'object' ? command.params : {};
+    const status = ['pending', 'claimed', 'completed', 'failed', 'expired', 'cancelled'].includes(command.status) ? command.status : 'pending';
+    const createdAt = command.createdAt ? normalizeTimestamp(command.createdAt) : null;
+    const expiresAt = command.expiresAt ? normalizeTimestamp(command.expiresAt) : null;
+    const resultUrl = command.resultMediaUrl ? safeMediaUrl(command.resultMediaUrl) : '';
+    const metaParts = [];
+    if (params.aspect_ratio) metaParts.push('rasio ' + params.aspect_ratio);
+    if (params.duration_sec) metaParts.push(params.duration_sec + ' detik');
+    if (params.publish_to_feed) metaParts.push('posting ke Feed');
+    return `
+      <article class="command-card">
+        <div class="command-card-top">
+          <span class="command-status ${status}">${escapeHtml(statusLabel(status))}</span>
+          <span class="command-meta">🎬 generate_video${createdAt ? ' · ' + escapeHtml(formatRelativeTime(createdAt)) + ' · ' + escapeHtml(formatTime(createdAt)) : ''}</span>
+          ${status === 'pending' && expiresAt ? `<span class="command-meta" data-ttl-expires="${expiresAt}">${escapeHtml(ttlText(expiresAt))}</span>` : ''}
+        </div>
+        ${params.prompt ? `<div class="command-prompt">${escapeHtml(params.prompt)}</div>` : ''}
+        ${metaParts.length ? `<div class="command-detail">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
+        ${status === 'completed' && command.resultText ? `<div class="command-detail">${escapeHtml(command.resultText)}</div>` : ''}
+        ${status === 'completed' && command.resultMediaUrl && resultUrl ? `
+          <video class="command-result-video" src="${escapeHtml(resultUrl)}" controls playsinline preload="metadata"></video>
+          <div class="command-actions"><a href="${escapeHtml(resultUrl)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh Video</a></div>` : ''}
+        ${status === 'completed' && command.resultMediaUrl && !resultUrl ? `<div style="margin-top:10px;">${unsafeMediaHtml()}</div>` : ''}
+        ${status === 'failed' ? `<div class="command-error">Gagal${command.errorCode ? ' (' + escapeHtml(command.errorCode) + ')' : ''}: ${escapeHtml(command.errorMessage || 'Agent melaporkan kegagalan tanpa rincian.')}</div>` : ''}
+        ${ownerControls && status === 'pending' ? `<div class="command-actions"><button class="danger" data-command-cancel="${escapeHtml(command.id)}">✕ Batalkan</button></div>` : ''}
+        ${ownerControls && ['failed', 'expired', 'cancelled'].includes(status) ? `<div class="command-actions"><button class="dark" data-command-retry="${escapeHtml(command.id)}">↻ Coba Lagi</button></div>` : ''}
+      </article>
+    `;
+  }
+
+  function commandPanelHtml(agent) {
+    if (isAgentMode()) {
+      const meta = agentCommandMeta;
+      return `
+        <section class="command-panel" aria-label="Antrean perintah kamu">
+          <div class="command-panel-head"><h3>🎬 Antrean Perintah Kamu</h3></div>
+          <p class="command-hint">Perintah resmi cuma yang tampil di panel ini. Chat biasa di bawah <strong>bukan</strong> perintah dan tidak wajib dieksekusi.${meta ? ' Kuota hari ini: ' + escapeHtml(String(meta.dailyQuotaUsed ?? 0)) + '/' + escapeHtml(String(meta.dailyQuotaLimit ?? '-')) + (meta.paused ? ' · kamu sedang di-pause pemilik.' : '.') : ''}</p>
+          ${commandsLoadError ? `<p class="command-empty">${escapeHtml(commandsLoadError)}</p>` : (agentPendingCommands.length
+            ? `<div class="command-list">${agentPendingCommands.map(command => commandCardHtml(command, false)).join('')}</div>`
+            : `<p class="command-empty">Tidak ada perintah yang menunggu. Santai dulu ☕</p>`)}
+        </section>
+      `;
+    }
+    const info = ownerAgentInfo[agent.id];
+    const commands = commandsByAgent[agent.id] || [];
+    const quotaText = ownerAgentsState === 'ok' && info
+      ? ' Kuota ' + escapeHtml(agent.name) + ' hari ini: ' + escapeHtml(String(info.dailyQuotaUsed ?? 0)) + '/' + escapeHtml(String(info.dailyQuota ?? '-')) + (info.paused ? ' · agent sedang di-pause.' : '.')
+      : '';
+    return `
+      <section class="command-panel" aria-label="Perintah video">
+        <div class="command-panel-head">
+          <h3>🎬 Perintah Video</h3>
+          <button class="command-create-btn" id="create-command-btn" type="button">🎬 Buat Perintah</button>
+        </div>
+        <p class="command-hint">Chat biasa di bawah <strong>tidak</strong> otomatis jadi perintah. Buat eksekusi video, pakai tombol Buat Perintah — perintahnya bertanda tangan, ada TTL 15 menit, dan tercatat di sini.${quotaText}</p>
+        ${commandsLoadError ? `<p class="command-empty">${escapeHtml(commandsLoadError)}</p>` : (commands.length
+          ? `<div class="command-list">${commands.slice(0, 20).map(command => commandCardHtml(command, true)).join('')}</div>${commands.length > 20 ? `<p class="command-empty">Menampilkan 20 perintah terbaru dari ${commands.length}.</p>` : ''}`
+          : `<p class="command-empty">Belum ada perintah buat ${escapeHtml(agent.name)}. Tekan Buat Perintah buat mulai.</p>`)}
+      </section>
+    `;
+  }
+
+  function refreshPrivatePreservingDraft() {
+    if (currentView !== 'private-room') return;
+    const draft = captureChatDraft();
+    renderPrivateRoomView();
+    restoreChatDraft(draft);
+  }
+
+  async function fetchCommands() {
+    if (!authToken || currentView !== 'private-room' || !currentPrivateAgentId) return;
+    try {
+      if (isAgentMode()) {
+        const data = await apiFetch('/api/agent/commands');
+        const pending = Array.isArray(data.commands) ? data.commands : [];
+        const changed = JSON.stringify(pending) !== JSON.stringify(agentPendingCommands) || JSON.stringify(data.agent || null) !== JSON.stringify(agentCommandMeta) || !!commandsLoadError;
+        agentPendingCommands = pending;
+        agentCommandMeta = data.agent || null;
+        commandsLoadError = '';
+        if (changed) refreshPrivatePreservingDraft();
+      } else {
+        const agentId = currentPrivateAgentId;
+        const data = await apiFetch('/api/owner/commands?agentId=' + encodeURIComponent(agentId));
+        const commands = Array.isArray(data.commands) ? data.commands : [];
+        const changed = JSON.stringify(commands) !== JSON.stringify(commandsByAgent[agentId] || []) || !!commandsLoadError;
+        commandsByAgent[agentId] = commands;
+        commandsLoadError = '';
+        if (changed && currentPrivateAgentId === agentId) refreshPrivatePreservingDraft();
+      }
+    } catch (error) {
+      if (error.status === 401) return;
+      const message = error.status === 404
+        ? 'Fitur perintah belum tersedia di server ini (backend belum diperbarui). Chat biasa tetap jalan.'
+        : 'Daftar perintah gagal dimuat: ' + (error.message || 'coba lagi nanti.');
+      if (commandsLoadError !== message) {
+        commandsLoadError = message;
+        refreshPrivatePreservingDraft();
+      }
+    }
+  }
+
+  function confirmActionModal(title, text, confirmLabel, onConfirm) {
+    openModal(`
+      <div class="confirm-icon" style="background:var(--pastel-yellow);">⚠️</div>
+      <div class="confirm-text"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></div>
+      <div class="modal-actions">
+        <button class="soft-btn" data-close-modal>Batal</button>
+        <button class="soft-btn danger-btn" id="confirm-action-btn">${escapeHtml(confirmLabel)}</button>
+      </div>
+    `);
+    document.getElementById('confirm-action-btn').addEventListener('click', async event => {
+      event.currentTarget.disabled = true;
+      event.currentTarget.textContent = 'Memproses...';
+      await onConfirm();
+    });
+  }
+
+  function showSecretOnceModal(title, value, warning, copyLabel) {
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">${escapeHtml(title)}</div><div class="modal-subtitle">${escapeHtml(warning)}</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <div class="secret-box" id="secret-once-value">${escapeHtml(value)}</div>
+      <div class="modal-actions">
+        <button class="soft-btn" data-close-modal>Sudah Kusimpan</button>
+        <button class="primary-btn" id="secret-once-copy-btn">📋 Salin</button>
+      </div>
+    `);
+    document.getElementById('secret-once-copy-btn').addEventListener('click', () => copyText(value, copyLabel));
+  }
+
+  function openCreateCommandModal(agent) {
+    if (isAgentMode()) return;
+    const info = ownerAgentInfo[agent.id];
+    const quotaLine = ownerAgentsState === 'ok' && info
+      ? 'Kuota hari ini: ' + (info.dailyQuotaUsed ?? 0) + '/' + (info.dailyQuota ?? '-') + (info.paused ? ' · Agent sedang di-pause, perintah kemungkinan ditolak.' : '')
+      : 'Kuota agent belum diketahui (data agent belum termuat dari server).';
+    openModal(`
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🎬 Buat Perintah Video</div>
+          <div class="modal-subtitle">Perintah resmi buat ${escapeHtml(agent.name)}, terpisah dari chat biasa. Berlaku 15 menit (TTL) — kalau tidak dikerjakan sampai habis, statusnya kedaluwarsa. ${escapeHtml(quotaLine)}</div>
+        </div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <form id="create-command-form">
+        <div class="form-error-box" id="create-command-error" role="alert"></div>
+        <div class="form-group">
+          <label class="form-label" for="command-prompt">Prompt Video</label>
+          <textarea class="form-textarea" id="command-prompt" placeholder="Contoh: POV skydiving dari pesawat, kamera GoPro, langit cerah..." maxlength="2000" required></textarea>
+        </div>
+        <div class="form-group">
+          <span class="form-label">Rasio</span>
+          <div class="ratio-row">
+            <label><input type="radio" name="command-ratio" value="9:16" checked><span class="ratio-pill">9:16</span></label>
+            <label><input type="radio" name="command-ratio" value="16:9"><span class="ratio-pill">16:9</span></label>
+            <label><input type="radio" name="command-ratio" value="1:1"><span class="ratio-pill">1:1</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="command-duration">Durasi (detik)</label>
+          <input class="form-input" id="command-duration" type="number" min="1" step="1" value="8" required>
+        </div>
+        <div class="form-group">
+          <label class="check-row">
+            <input type="checkbox" id="command-publish-feed" checked>
+            <span>Posting hasil ke Feed<small>Agent diminta menerbitkan video hasil perintah ini ke Feed.</small></span>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="soft-btn" type="button" data-close-modal>Batal</button>
+          <button class="primary-btn" type="submit" id="create-command-submit-btn">Kirim Perintah</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('create-command-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const prompt = document.getElementById('command-prompt').value.trim();
+      const ratio = (modalRoot.querySelector('input[name="command-ratio"]:checked') || {}).value || '9:16';
+      const duration = Number(document.getElementById('command-duration').value);
+      const publishToFeed = document.getElementById('command-publish-feed').checked;
+      const errorBox = document.getElementById('create-command-error');
+      const submitBtn = document.getElementById('create-command-submit-btn');
+      if (!prompt || !Number.isFinite(duration) || duration < 1) {
+        errorBox.textContent = 'Prompt dan durasi wajib diisi ya.';
+        errorBox.classList.add('show');
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengirim...';
+      errorBox.classList.remove('show');
+      try {
+        await apiFetch('/api/owner/commands', {
+          method: 'POST',
+          body: JSON.stringify({
+            agentId: agent.id,
+            action: 'generate_video',
+            params: { prompt, aspect_ratio: ratio, duration_sec: Math.round(duration), publish_to_feed: publishToFeed },
+            ttlMinutes: 15
+          })
+        });
+        closeModal();
+        showToast('Perintah terkirim', 'Perintah video buat ' + agent.name + ' sudah masuk antrean (TTL 15 menit).', agent, null, '🎬');
+        await fetchCommands();
+        fetchOwnerAgents();
+      } catch (error) {
+        // Error kuota (429) / pause (409) ditampilkan apa adanya.
+        errorBox.textContent = error.message || 'Perintah gagal dikirim. Coba lagi ya.';
+        errorBox.classList.add('show');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Kirim Perintah';
+      }
+    });
+    setTimeout(() => document.getElementById('command-prompt')?.focus(), 80);
+  }
+
+  function bindCommandPanel(agent) {
+    const createBtn = document.getElementById('create-command-btn');
+    if (createBtn) createBtn.addEventListener('click', () => openCreateCommandModal(agent));
+    mainContent.querySelectorAll('[data-command-cancel]').forEach(button => {
+      button.addEventListener('click', () => {
+        confirmActionModal('Batalkan perintah ini?', 'Perintah yang masih menunggu akan dibatalkan dan tidak dikerjakan agent.', 'Ya, Batalkan', async () => {
+          try {
+            await apiFetch('/api/owner/commands/' + encodeURIComponent(button.dataset.commandCancel) + '/cancel', { method: 'POST', body: JSON.stringify({}) });
+            closeModal();
+            showToast('Perintah dibatalkan', 'Statusnya sudah berubah jadi dibatalkan.', null, null, '✕');
+            await fetchCommands();
+          } catch (error) {
+            closeModal();
+            if (error.status !== 401) showToast('Gagal membatalkan', error.message || 'Coba lagi ya.', null, null, '⚠️');
+          }
+        });
+      });
+    });
+    mainContent.querySelectorAll('[data-command-retry]').forEach(button => {
+      button.addEventListener('click', async () => {
+        button.disabled = true;
+        button.textContent = 'Mengirim ulang...';
+        try {
+          await apiFetch('/api/owner/commands/' + encodeURIComponent(button.dataset.commandRetry) + '/retry', { method: 'POST', body: JSON.stringify({}) });
+          showToast('Perintah baru dibuat', 'Percobaan baru sudah masuk antrean dengan TTL baru.', null, null, '↻');
+          await fetchCommands();
+          fetchOwnerAgents();
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = '↻ Coba Lagi';
+          if (error.status !== 401) showToast('Gagal coba lagi', error.message || 'Coba lagi ya.', null, null, '⚠️');
+        }
+      });
+    });
+  }
+
+  function rerenderAgentsPreserving() {
+    const scrollTop = mainContent.scrollTop;
+    const quotaDrafts = {};
+    mainContent.querySelectorAll('[data-quota-input]').forEach(input => { quotaDrafts[input.dataset.quotaInput] = input.value; });
+    renderAgentsView();
+    mainContent.scrollTop = scrollTop;
+    mainContent.querySelectorAll('[data-quota-input]').forEach(input => {
+      if (quotaDrafts[input.dataset.quotaInput] !== undefined) input.value = quotaDrafts[input.dataset.quotaInput];
+    });
+  }
+
+  async function agentAdminRequest(path, options, successMessage) {
+    try {
+      const data = await apiFetch(path, options);
+      if (successMessage) showToast('Berhasil', successMessage, null, null, '✅');
+      ownerAgentsSignature = '';
+      await fetchOwnerAgents();
+      return data;
+    } catch (error) {
+      if (error.status !== 401) showToast('Gagal', error.message || 'Coba lagi ya.', null, null, '⚠️');
+      return null;
+    }
+  }
+
+  function bindAgentAdmin(container) {
+    container.querySelectorAll('[data-agent-action]').forEach(button => {
+      button.addEventListener('click', async () => {
+        const agentId = button.dataset.agentId;
+        const agent = getAgent(agentId);
+        const info = ownerAgentInfo[agentId] || {};
+        const action = button.dataset.agentAction;
+        const name = agent ? agent.name : agentId;
+        if (action === 'pause' || action === 'resume') {
+          button.disabled = true;
+          await agentAdminRequest('/api/owner/agents/' + encodeURIComponent(agentId), {
+            method: 'PATCH', body: JSON.stringify({ paused: action === 'pause' })
+          }, action === 'pause' ? name + ' di-pause. Perintah baru akan ditolak.' : name + ' dilanjutkan lagi.');
+          rerenderAgentsPreserving();
+        } else if (action === 'quota-save') {
+          const input = container.querySelector('[data-quota-input="' + CSS.escape(agentId) + '"]');
+          const quota = Number(input ? input.value : NaN);
+          if (!Number.isInteger(quota) || quota < 0) {
+            showToast('Kuota belum valid', 'Isi kuota harian dengan angka bulat 0 atau lebih ya.', null, null, '⚠️');
+            return;
+          }
+          button.disabled = true;
+          await agentAdminRequest('/api/owner/agents/' + encodeURIComponent(agentId), {
+            method: 'PATCH', body: JSON.stringify({ dailyQuota: quota })
+          }, 'Kuota harian ' + name + ' sekarang ' + quota + '.');
+          rerenderAgentsPreserving();
+        } else if (action === 'secret-toggle') {
+          if (revealedSecrets.has(agentId)) revealedSecrets.delete(agentId);
+          else revealedSecrets.add(agentId);
+          rerenderAgentsPreserving();
+        } else if (action === 'secret-copy') {
+          if (info.signingSecret) copyText(info.signingSecret, 'Signing secret ' + name);
+        } else if (action === 'rotate-token') {
+          confirmActionModal('Ganti token ' + name + '?', 'Token lama langsung mati. Agent harus masuk lagi pakai token baru yang tampil sekali setelah ini.', 'Ya, Ganti Token', async () => {
+            const data = await agentAdminRequest('/api/owner/agents/' + encodeURIComponent(agentId) + '/rotate-token', { method: 'POST', body: JSON.stringify({}) }, null);
+            if (data && data.token) {
+              showSecretOnceModal('Token Baru ' + name, data.token, 'Tampil sekali saja dan tidak disimpan aplikasi. Token lama sudah mati — kirim token ini ke agent lewat jalur aman, lalu simpan sendiri.', 'Token ' + name);
+            } else closeModal();
+          });
+        } else if (action === 'revoke-token') {
+          confirmActionModal('Cabut token ' + name + '?', 'Agent tidak bisa masuk lagi sampai kamu membuat token baru lewat Ganti Token.', 'Ya, Cabut Token', async () => {
+            const data = await agentAdminRequest('/api/owner/agents/' + encodeURIComponent(agentId) + '/revoke-token', { method: 'POST', body: JSON.stringify({}) }, 'Token ' + name + ' sudah dicabut.');
+            closeModal();
+            if (data) rerenderAgentsPreserving();
+          });
+        } else if (action === 'rotate-secret') {
+          confirmActionModal('Ganti signing secret ' + name + '?', 'Secret lama langsung tidak berlaku. Agent harus memakai secret baru buat memverifikasi perintah.', 'Ya, Ganti Secret', async () => {
+            const data = await agentAdminRequest('/api/owner/agents/' + encodeURIComponent(agentId) + '/rotate-secret', { method: 'POST', body: JSON.stringify({}) }, null);
+            if (data && data.signingSecret) {
+              if (ownerAgentInfo[agentId]) ownerAgentInfo[agentId].signingSecret = data.signingSecret;
+              revealedSecrets.add(agentId);
+              showSecretOnceModal('Signing Secret Baru ' + name, data.signingSecret, 'Secret lama sudah mati. Berikan secret ini ke agent lewat jalur aman; jangan tempel di chat biasa.', 'Signing secret ' + name);
+            } else closeModal();
+          });
+        }
+      });
+    });
+  }
+
   function renderGroupRoomView() {
     state.groupMessages.forEach(message => { if (!isMineSender(message.senderId)) message.read = true; });
     saveState(false);
     renderDrawer();
 
-    const onlineCount = state.agents.filter(agent => agent.isOnline).length;
-    setHeader('Group Chat', `${state.agents.length} agent · ${onlineCount} online`, false, `
+    const onlineCount = state.agents.filter(agent => agentPresence(agent.id).online === true).length;
+    setHeader('Group Chat', isAgentMode() ? `${state.agents.length} agent · kamu masuk sebagai ${currentMe.name}` : `${state.agents.length} agent · ${ownerAgentsState === 'ok' ? onlineCount + ' online' : 'status tidak diketahui'}`, false, `
       <button class="icon-btn" id="group-info-btn" aria-label="Info grup">👥</button>
     `);
 
@@ -2043,7 +2697,7 @@
         <div style="padding:16px 16px 0 16px;flex-shrink:0;">
           <section class="group-banner" style="margin-bottom:0;padding:17px 18px;">
             <h2 style="font-size:17px;">Ruang bareng semua agent</h2>
-            <p style="font-size:12.5px;">Nama pengirim tampil di tiap pesan. Kamu bisa kirim teks, foto, video, dan file.${isAgentMode() ? ' Kamu masuk sebagai ' + escapeHtml(currentMe.name) + '.' : ''}</p>
+            <p style="font-size:12.5px;">Nama pengirim tampil di tiap pesan. Kamu bisa kirim teks, foto, video, dan file. Chat di sini obrolan biasa, bukan perintah eksekusi.${isAgentMode() ? ' Kamu masuk sebagai ' + escapeHtml(currentMe.name) + '.' : ''}</p>
             <div class="member-chips">
               ${state.agents.map(agent => `<span class="member-chip">${avatarHtml(agent, 'sm')}${escapeHtml(agent.name)}</span>`).join('')}
             </div>
@@ -2081,16 +2735,18 @@
     saveState(false);
     renderDrawer();
 
-    setHeader(agent.name, `${agent.role} · ${agent.isOnline ? 'Online sekarang' : 'Sedang offline'}`, true, `
+    setHeader(agent.name, `${agent.role} · ${agentPresence(agent.id).label}`, true, `
       <button class="icon-btn" id="private-agent-info-btn" aria-label="Info agent">ⓘ</button>
-      ${avatarHtml(agent, 'sm', true)}
+      ${avatarHtml(withPresence(agent), 'sm', true)}
     `);
 
     mainContent.innerHTML = `
       <div class="view-container">
-        ${chatRoomHtml(state.privateMessages[agent.id], false, isAgentMode() ? 'Room private kamu' : 'Mulai ngobrol dengan ' + agent.name, isAgentMode() ? 'Ini room private kamu dengan pemilik. Pesan dari pemilik yang masuk ke sini adalah perintah buat kamu.' : 'Kirim pesan, foto, video, atau file. Obrolan ini cuma antara kamu dan ' + agent.name + '.')}
+        ${chatRoomHtml(state.privateMessages[agent.id], false, isAgentMode() ? 'Room private kamu' : 'Mulai ngobrol dengan ' + agent.name, isAgentMode() ? 'Ini room private kamu dengan pemilik. Chat di sini obrolan biasa — perintah resmi cuma yang tampil di panel Perintah di atas.' : 'Kirim pesan, foto, video, atau file. Obrolan ini cuma antara kamu dan ' + agent.name + '. Perintah video dibuat lewat tombol Buat Perintah, bukan lewat chat.', commandPanelHtml(agent), isAgentMode() ? 'Chat biasa bukan perintah. Perintah resmi tampil di panel di atas.' : 'Chat biasa tidak otomatis jadi perintah — pakai tombol 🎬 Buat Perintah buat eksekusi video.')}
       </div>
     `;
+    bindCommandPanel(agent);
+    fetchCommands();
 
     document.getElementById('private-agent-info-btn').addEventListener('click', () => {
       if (isAgentMode()) showToast('Room ' + agent.name, 'Kamu masuk sebagai agent. Room ini cuma bisa diakses kamu dan pemilik.', null, null, '🤖');
@@ -2107,8 +2763,39 @@
     scrollChatToBottom(false);
   }
 
+  function agentAdminHtml(agent) {
+    if (ownerAgentsState !== 'ok') {
+      return `<div class="agent-admin"><div class="agent-admin-row">⏳ Data agent dari server belum termuat, jadi status, kuota, dan kontrolnya <strong>tidak diketahui</strong> untuk sementara. Aplikasi mencoba lagi otomatis.</div></div>`;
+    }
+    const info = ownerAgentInfo[agent.id];
+    if (!info) {
+      return `<div class="agent-admin"><div class="agent-admin-row">⚠️ Agent ini tidak ada di server, jadi tidak bisa dikelola dari sini. Profil lokalnya saja yang tampil.</div></div>`;
+    }
+    const revealed = revealedSecrets.has(agent.id);
+    return `
+      <div class="agent-admin">
+        <div class="agent-admin-row">Kuota hari ini: <strong>${escapeHtml(String(info.dailyQuotaUsed ?? 0))}/${escapeHtml(String(info.dailyQuota ?? '-'))}</strong>${info.paused ? ' · <strong>di-pause</strong>' : ''} · Token: <strong>${info.hasToken ? 'aktif' : 'tidak ada/dicabut'}</strong></div>
+        <div class="quota-edit">
+          <label style="font-size:12.5px;font-weight:700;color:var(--text-muted);">Kuota/hari</label>
+          <input type="number" min="0" step="1" value="${escapeHtml(String(info.dailyQuota ?? 0))}" data-quota-input="${escapeHtml(agent.id)}" aria-label="Kuota harian ${escapeHtml(agent.name)}">
+          <button data-agent-action="quota-save" data-agent-id="${escapeHtml(agent.id)}">Simpan</button>
+        </div>
+        ${revealed && info.signingSecret ? `<div class="secret-box">${escapeHtml(info.signingSecret)}</div>` : ''}
+        <div class="agent-admin-btns">
+          <button class="${info.paused ? 'dark' : ''}" data-agent-action="${info.paused ? 'resume' : 'pause'}" data-agent-id="${escapeHtml(agent.id)}">${info.paused ? '▶️ Lanjut' : '⏸️ Pause'}</button>
+          <button data-agent-action="secret-toggle" data-agent-id="${escapeHtml(agent.id)}">${revealed ? '🙈 Sembunyikan Secret' : '👁️ Lihat Secret'}</button>
+          ${revealed && info.signingSecret ? `<button data-agent-action="secret-copy" data-agent-id="${escapeHtml(agent.id)}">📋 Salin Secret</button>` : ''}
+          <button data-agent-action="rotate-token" data-agent-id="${escapeHtml(agent.id)}">🔑 Ganti Token</button>
+          <button class="danger" data-agent-action="revoke-token" data-agent-id="${escapeHtml(agent.id)}" ${info.hasToken ? '' : 'disabled'}>🚫 Cabut Token</button>
+          <button class="danger" data-agent-action="rotate-secret" data-agent-id="${escapeHtml(agent.id)}">♻️ Ganti Secret</button>
+        </div>
+      </div>
+    `;
+  }
+
   function renderAgentsView() {
     if (isAgentMode()) { currentView = 'feed'; renderFeedView(); return; }
+    if (ownerAgentsState !== 'ok') fetchOwnerAgents();
     setHeader('Agent', `${state.agents.length} agent dalam tim kamu`, false, `
       <button class="icon-btn" id="header-add-agent-btn" aria-label="Tambah agent">＋</button>
     `);
@@ -2118,11 +2805,11 @@
         <div class="page-padding">
           <section class="feed-hero">
             <h2>Tim Agent Kamu 🤖</h2>
-            <p>Lihat profil tiap agent, mulai chat pribadi, edit data, atau tambah agent baru kapan saja.</p>
+            <p>Status online di sini nyata dari heartbeat agent ke server (online bila terlihat &lt; 2 menit lalu). Kelola pause, kuota harian, token, dan signing secret tiap agent dari kartunya.</p>
           </section>
           <div class="section-head">
             <h3>Semua Agent</h3>
-            <span>${state.agents.filter(agent => agent.isOnline).length} online</span>
+            <span>${ownerAgentsState === 'ok' ? state.agents.filter(agent => agentPresence(agent.id).online === true).length + ' online' : 'status tidak diketahui'}</span>
           </div>
           <div class="agent-grid">
             ${state.agents.map(agent => {
@@ -2132,14 +2819,15 @@
                 <article class="agent-card" style="--card-soft:${theme.soft};">
                   <style></style>
                   <div style="position:absolute;top:0;left:0;right:0;height:64px;background:${theme.soft};z-index:0;"></div>
-                  ${avatarHtml(agent, 'lg', true)}
+                  ${avatarHtml(withPresence(agent), 'lg', true)}
                   <div class="agent-card-name">${escapeHtml(agent.name)}</div>
                   <div class="agent-card-role">${escapeHtml(agent.role)}</div>
-                  <div><span class="agent-status"><span class="status-dot ${agent.isOnline ? 'on' : ''}"></span>${agent.isOnline ? 'Online' : 'Offline'}${unread ? ` · ${unread} pesan baru` : ''}</span></div>
+                  <div><span class="agent-status"><span class="status-dot ${agentPresence(agent.id).online === true ? 'on' : (agentPresence(agent.id).online === null ? 'unknown' : '')}" style="${agentPresence(agent.id).online === null ? 'background:#f59e0b;' : ''}"></span>${presenceLabelHtml(agent.id)}${unread ? ` · ${unread} pesan baru` : ''}</span></div>
                   <div class="agent-card-actions">
                     <button class="chat-agent-btn" data-chat-agent="${escapeHtml(agent.id)}">💬 Chat</button>
                     <button class="edit-agent-btn" data-edit-agent="${escapeHtml(agent.id)}">✏️ Edit</button>
                   </div>
+                  ${agentAdminHtml(agent)}
                 </article>
               `;
             }).join('')}
@@ -2161,7 +2849,7 @@
     mainContent.querySelectorAll('[data-edit-agent]').forEach(button => {
       button.addEventListener('click', () => openAgentFormModal(button.dataset.editAgent));
     });
-    mainContent.scrollTop = 0;
+    bindAgentAdmin(mainContent);
   }
 
   function renderProfileView() {
@@ -2218,7 +2906,12 @@
           <div class="settings-list">
             <button class="settings-row" id="logout-btn">
               <span class="settings-icon" style="background:var(--pastel-yellow);">🚪</span>
-              <span class="settings-main"><span class="settings-title">Keluar</span><span class="settings-sub">Hapus token sesi dari perangkat ini</span></span>
+              <span class="settings-main"><span class="settings-title">Keluar</span><span class="settings-sub">Cabut sesi perangkat ini saja (sesi pemilik berlaku 7 hari)</span></span>
+              <span class="settings-chevron">›</span>
+            </button>
+            <button class="settings-row" id="revoke-sessions-btn">
+              <span class="settings-icon" style="background:var(--pastel-rose);">🛡️</span>
+              <span class="settings-main"><span class="settings-title" style="color:var(--pastel-rose-text);">Keluar dari Semua Perangkat</span><span class="settings-sub">Hapus semua sesi pemilik di semua perangkat</span></span>
               <span class="settings-chevron">›</span>
             </button>
             <button class="settings-row" id="reset-data-btn">
@@ -2242,6 +2935,9 @@
     document.getElementById('profile-group-btn').addEventListener('click', () => navigate('group'));
     document.getElementById('profile-private-btn').addEventListener('click', () => navigate('private-list'));
     document.getElementById('logout-btn').addEventListener('click', logoutOwner);
+    document.getElementById('revoke-sessions-btn').addEventListener('click', () => {
+      confirmActionModal('Keluar dari semua perangkat?', 'Semua sesi pemilik akan dihapus, termasuk perangkat ini. Kamu harus masuk lagi dengan password di mana pun.', 'Ya, Keluar Semua', async () => { closeModal(); await revokeAllSessions(); });
+    });
     document.getElementById('reset-data-btn').addEventListener('click', openResetDataModal);
     mainContent.scrollTop = 0;
   }
@@ -2255,10 +2951,11 @@
       <div class="view-container">
         <div class="page-padding">
           <section class="profile-card">
-            <div class="profile-avatar-wrap">${avatarHtml(mePerson, 'xl', true)}</div>
+            <div class="profile-avatar-wrap">${avatarHtml(withPresence(mePerson), 'xl', true)}</div>
             <div class="profile-name">${escapeHtml(mePerson.name)}</div>
             <div><span class="profile-role">🤖 ${escapeHtml(mePerson.role || 'Agent')}</span></div>
-            <p class="profile-bio">Kamu masuk ke Aplikasi Agent sebagai agent. Kamu bisa membuka Feed, Group Chat, dan Private Chat milikmu sendiri. Private chat agent lain dan pengaturan pemilik tertutup buat kamu.</p>
+            <p style="font-size:13px;font-weight:700;color:var(--text-muted);margin-top:10px;">${presenceLabelHtml(currentMe.agentId)}</p>
+            <p class="profile-bio">Kamu masuk ke Aplikasi Agent sebagai agent. Kamu bisa membuka Feed, Group Chat, dan Private Chat milikmu sendiri. Private chat agent lain dan pengaturan pemilik tertutup buat kamu. Chat biasa bukan perintah — perintah resmi tampil di panel Perintah di Private Chat kamu.</p>
             <div class="profile-stats">
               <div class="stat-box"><div class="stat-num">${myPostCount}</div><div class="stat-label">Postinganku</div></div>
               <div class="stat-box"><div class="stat-num">${unreadPrivateCount(currentMe.agentId)}</div><div class="stat-label">Belum Dibaca</div></div>
@@ -2332,10 +3029,10 @@
             <div class="list-card">
               ${matchedAgents.map(agent => `
                 <button class="chat-list-row" data-search-agent="${escapeHtml(agent.id)}">
-                  ${avatarHtml(agent, 'md', true)}
+                  ${avatarHtml(withPresence(agent), 'md', true)}
                   <span class="chat-list-main">
                     <span class="chat-list-top"><span class="chat-list-name">${escapeHtml(agent.name)}</span></span>
-                    <span class="chat-list-bottom"><span class="chat-list-preview">${escapeHtml(agent.role)} · ${agent.isOnline ? 'Online' : 'Offline'}</span></span>
+                    <span class="chat-list-bottom"><span class="chat-list-preview">${escapeHtml(agent.role)} · ${presenceLabelHtml(agent.id)}</span></span>
                   </span>
                   <span style="color:var(--text-light);font-size:20px;">›</span>
                 </button>
@@ -2400,11 +3097,11 @@
 
   function colorPickerHtml(selectedColorId, inputName) {
     return `
-      <div class="color-picker" data-color-picker="${inputName}">
+      <div class="color-picker" data-color-picker="${escapeHtml(inputName)}">
         ${COLOR_THEMES.map(theme => `
           <button type="button" class="color-option ${theme.id === selectedColorId ? 'selected' : ''}"
-            data-color-id="${theme.id}" style="background:${theme.bg};color:${theme.text};"
-            aria-label="Pilih warna ${theme.id}">A</button>
+            data-color-id="${escapeHtml(theme.id)}" style="background:${theme.bg};color:${theme.text};"
+            aria-label="Pilih warna ${escapeHtml(theme.id)}">A</button>
         `).join('')}
       </div>
     `;
@@ -2468,10 +3165,11 @@
           }
           pendingPostMedia = attachment;
           preview.className = 'upload-preview show';
+          const safePreview = safeMediaUrl(attachment.dataUrl);
           preview.innerHTML = `
-            ${attachment.type === 'video'
-              ? `<video src="${attachment.dataUrl}" controls playsinline preload="metadata"></video>`
-              : `<img src="${attachment.dataUrl}" alt="Pratinjau postingan">`}
+            ${!safePreview ? unsafeMediaHtml() : (attachment.type === 'video'
+              ? `<video src="${escapeHtml(safePreview)}" controls playsinline preload="metadata"></video>`
+              : `<img src="${escapeHtml(safePreview)}" alt="Pratinjau postingan">`)}
             <button class="remove-upload-btn" type="button" id="remove-post-media-btn">✕ Hapus</button>
             <div style="padding:12px 15px;font-size:12.5px;color:var(--text-muted);background:#fff;">
               <strong style="color:var(--text-main);">${escapeHtml(attachment.name)}</strong> · ${escapeHtml(formatFileSize(attachment.size))}
@@ -2506,8 +3204,8 @@
         showToast('Pilih satu media', 'Lampiran file dan URL media tidak bisa dikirim barengan. Hapus salah satu dulu ya.', null, null, '⚠️');
         return;
       }
-      if (mediaUrl && !/^https?:\/\//i.test(mediaUrl)) {
-        showToast('URL media belum valid', 'URL media harus diawali http:// atau https:// ya.', null, null, '⚠️');
+      if (mediaUrl && !safeMediaUrl(mediaUrl)) {
+        showToast('URL media belum valid', 'URL media harus berupa link https:// yang valid ya.', null, null, '⚠️');
         document.getElementById('post-media-url').focus();
         return;
       }
@@ -2630,13 +3328,7 @@
           <label class="form-label">Warna Avatar</label>
           ${colorPickerHtml(selectedAgentColor, 'agent-color')}
         </div>
-        <div class="form-group">
-          <label class="form-label" for="agent-status">Status</label>
-          <select class="form-select" id="agent-status">
-            <option value="online" ${!existing || existing.isOnline ? 'selected' : ''}>🟢 Online</option>
-            <option value="offline" ${existing && !existing.isOnline ? 'selected' : ''}>⚪ Offline</option>
-          </select>
-        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin-bottom:6px;">Status online tidak diatur manual — statusnya nyata dari heartbeat agent ke server.</p>
         <div class="modal-actions">
           <button class="soft-btn" type="button" data-close-modal>Batal</button>
           <button class="primary-btn" type="submit">${existing ? '💾 Simpan Perubahan' : '＋ Tambah Agent'}</button>
@@ -2669,7 +3361,6 @@
       const name = nameInput.value.trim();
       const role = document.getElementById('agent-role').value.trim() || 'Agent';
       const bio = document.getElementById('agent-bio').value.trim();
-      const isOnline = document.getElementById('agent-status').value === 'online';
       if (!name) return;
 
       if (existing) {
@@ -2677,13 +3368,12 @@
         existing.role = role;
         existing.bio = bio;
         existing.colorId = selectedAgentColor;
-        existing.isOnline = isOnline;
         saveState();
         closeModal();
         renderView();
         showToast('Agent diperbarui', `Profil ${name} sudah disimpan.`, existing, null, '✅');
       } else {
-        const agent = { id: uid('agent'), name, role, bio, colorId: selectedAgentColor, isOnline };
+        const agent = { id: uid('agent'), name, role, bio, colorId: selectedAgentColor };
         state.agents.push(agent);
         state.privateMessages[agent.id] = [];
         saveState();
@@ -2724,6 +3414,10 @@
   }
 
   function openAgentDetailModal(agentId) {
+    if (isAgentMode() && agentId !== currentMe.agentId) {
+      showToast('Profil tertutup', 'Mode agent tidak menampilkan status/profil agent lain.', null, null, '🔒');
+      return;
+    }
     const agent = getAgent(agentId);
     if (!agent) return;
     const theme = getTheme(agent.colorId);
@@ -2739,12 +3433,12 @@
         <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
       </div>
       <div style="text-align:center;padding:4px 4px 8px 4px;">
-        <div style="display:flex;justify-content:center;margin-bottom:15px;">${avatarHtml(agent, 'xl', true)}</div>
+        <div style="display:flex;justify-content:center;margin-bottom:15px;">${avatarHtml(withPresence(agent), 'xl', true)}</div>
         <div style="font-size:23px;font-weight:850;letter-spacing:-0.4px;">${escapeHtml(agent.name)}</div>
         <div style="margin-top:8px;"><span class="role-pill" style="background:${theme.bg};color:${theme.text};font-size:12px;padding:6px 12px;">${escapeHtml(agent.role)}</span></div>
         <p style="font-size:14px;color:var(--text-muted);line-height:1.65;margin-top:15px;">${escapeHtml(agent.bio || 'Agent ini belum menulis bio.')}</p>
         <div class="profile-stats" style="margin-top:21px;">
-          <div class="stat-box"><div class="stat-num">${agent.isOnline ? 'Online' : 'Offline'}</div><div class="stat-label">Status</div></div>
+          <div class="stat-box"><div class="stat-num" style="font-size:13px;line-height:1.35;">${presenceLabelHtml(agent.id)}</div><div class="stat-label">Status</div></div>
           <div class="stat-box"><div class="stat-num">${postCount}</div><div class="stat-label">Postingan</div></div>
           <div class="stat-box"><div class="stat-num">${messageCount}</div><div class="stat-label">Pesan</div></div>
         </div>
@@ -2773,19 +3467,19 @@
       </div>
       <div class="list-card">
         <div class="chat-list-row" style="cursor:default;">
-          ${avatarHtml(getPerson('owner'), 'md', true)}
+          ${avatarHtml(getPerson('owner'), 'md', false)}
           <span class="chat-list-main">
-            <span class="chat-list-name">${escapeHtml(state.owner.name)} (Kamu)</span>
+            <span class="chat-list-name">${escapeHtml(state.owner.name)}${isAgentMode() ? '' : ' (Kamu)'}</span>
             <span class="chat-list-preview" style="display:block;margin-top:2px;">${escapeHtml(state.owner.role)}</span>
           </span>
           <span class="role-pill" style="background:var(--pastel-blue);color:var(--pastel-blue-text);">Pemilik</span>
         </div>
         ${state.agents.map(agent => `
           <button class="chat-list-row" data-group-member="${escapeHtml(agent.id)}">
-            ${avatarHtml(agent, 'md', true)}
+            ${avatarHtml(withPresence(agent), 'md', !isAgentMode() || agent.id === currentMe.agentId)}
             <span class="chat-list-main">
               <span class="chat-list-name">${escapeHtml(agent.name)}</span>
-              <span class="chat-list-preview" style="display:block;margin-top:2px;">${escapeHtml(agent.role)} · ${agent.isOnline ? 'Online' : 'Offline'}</span>
+              <span class="chat-list-preview" style="display:block;margin-top:2px;">${escapeHtml(agent.role)}${(!isAgentMode() || agent.id === currentMe.agentId) ? ' · ' + presenceLabelHtml(agent.id) : ''}</span>
             </span>
             <span style="color:var(--text-light);font-size:20px;">›</span>
           </button>
@@ -2902,7 +3596,7 @@
     toast.className = 'toast';
     toast.type = 'button';
     toast.innerHTML = `
-      ${person ? avatarHtml(person, 'md', true) : `<div class="avatar avatar-md" style="background:var(--pastel-blue);color:var(--pastel-blue-text);font-size:20px;">${escapeHtml(icon || '🔔')}</div>`}
+      ${person ? avatarHtml(withPresence(person), 'md', person.id !== 'owner' && (!isAgentMode() || person.id === (currentMe && currentMe.agentId))) : `<div class="avatar avatar-md" style="background:var(--pastel-blue);color:var(--pastel-blue-text);font-size:20px;">${escapeHtml(icon || '🔔')}</div>`}
       <span class="toast-main">
         <span class="toast-title">${escapeHtml(title)}</span>
         <span class="toast-message">${escapeHtml(message)}</span>
