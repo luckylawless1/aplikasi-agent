@@ -1987,7 +1987,7 @@
 
   // ===== Backend API sendiri =====
   // Data server adalah sumber kebenaran; localStorage hanya cache tampilan,
-  // token sesi, dan override alamat API. Polling tiap 5 detik, berhenti
+  // token sesi, dan override alamat API. Polling tiap 20 detik bertingkat, berhenti
   // saat tab tersembunyi. Chat biasa BUKAN perintah: perintah hanya lewat
   // POST /api/owner/commands (tombol Buat Perintah).
   let authToken = '';
@@ -2721,9 +2721,10 @@
     // menghapus cache lokal. Overlap 1 detik + dedupe per id supaya
     // pesan di milidetik yang sama tidak kelewat.
     roomPollCount[room] = (roomPollCount[room] || 0) + 1;
-    // Feed selalu sinkron penuh: jumlah like/komentar postingan lama bisa
-    // berubah tanpa pesan baru, incremental tidak akan menangkapnya.
-    const isFullSync = isInitial || room === 'feed' || roomPollCount[room] % 6 === 0;
+    // Feed sinkron penuh tiap 3 polling (60 detik): jumlah like/komentar
+    // postingan lama bisa berubah tanpa pesan baru; di antaranya
+    // incremental saja supaya hemat request/operasi backend.
+    const isFullSync = isInitial || roomPollCount[room] % (room === 'feed' ? 3 : 6) === 0;
     const since = isFullSync ? 0 : Math.max(0, (lastSince[room] || 0) - 1000);
     const ticket = beginResourceFetch('room:' + room);
     let data;
@@ -2744,15 +2745,23 @@
     return result.changed;
   }
 
+  let pollCycle = 0;
   async function pollOnce() {
     if (!authToken || polling || document.hidden) return;
     polling = true;
     try {
-      const jobs = allRooms().map(room => fetchRoom(room));
-      // Komentar yang sedang dibuka ikut disegarkan dari server.
-      expandedComments.forEach(postId => jobs.push(fetchPostComments(postId, false)));
-      jobs.push(fetchProfiles());
-      if (!isAgentMode()) jobs.push(fetchOwnerAgents());
+      // Polling bertingkat (hemat kuota Worker): tiap 20 detik hanya room
+      // aktif + feed; semua room + profil + presence tiap 3 siklus
+      // (60 detik). Siklus pertama selalu penuh.
+      const fullCycle = pollCycle % 3 === 0;
+      pollCycle++;
+      const rooms = fullCycle ? allRooms() : [...new Set([activeRoom(), 'feed'].filter(Boolean))];
+      const jobs = rooms.map(room => fetchRoom(room));
+      if (currentView === 'feed') expandedComments.forEach(postId => jobs.push(fetchPostComments(postId, false)));
+      if (fullCycle) {
+        jobs.push(fetchProfiles());
+        if (!isAgentMode()) jobs.push(fetchOwnerAgents());
+      }
       if (currentView === 'private-room' && currentPrivateAgentId) jobs.push(fetchCommands());
       await Promise.allSettled(jobs);
       updatePresenceDom();
@@ -2764,7 +2773,7 @@
   function startPolling() {
     stopPolling();
     pollOnce();
-    pollTimer = setInterval(pollOnce, 5000);
+    pollTimer = setInterval(pollOnce, 20000);
   }
 
   document.addEventListener('visibilitychange', () => {
