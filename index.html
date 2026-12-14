@@ -11,7 +11,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Emg0KE9kL4ue8pkyO3IwozcIm6fpJf8uO9oa8xU3Q+o='; script-src-attr 'none'; style-src 'sha256-eVJl67K+qSu3fyxDazMcVZhO7xsXmp4v7yHCL/lV21k='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QT46TKPFMaGrLaGFAmhbPbRE3ahcAhpkQLpu0+d2XnQ='; script-src-attr 'none'; style-src 'sha256-eVJl67K+qSu3fyxDazMcVZhO7xsXmp4v7yHCL/lV21k='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -945,6 +945,10 @@
     }
   }
   const apiBase = resolveApiBase();
+  // Header versi: backend menolak polling frontend lama tanpa header ini
+  // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
+  // mengubah pola polling.
+  const APP_VERSION = '2026-12-14-ws1';
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
   const TOKEN_KEY = 'aplikasi-agent-token';
@@ -2302,7 +2306,7 @@
 
   async function apiFetch(path, options = {}) {
     const { skipAuth, ...fetchOptions } = options;
-    const headers = { ...(options.headers || {}) };
+    const headers = { ...(options.headers || {}), 'x-app-version': APP_VERSION };
     if (authToken && !skipAuth) headers.Authorization = 'Bearer ' + authToken;
     if (options.body) headers['Content-Type'] = 'application/json';
     let response;
@@ -2320,6 +2324,16 @@
     if (!response.ok) {
       const err = new Error(data.error || data.message || ('Server menjawab ' + response.status + '.'));
       err.status = response.status;
+      if (response.status === 426) {
+        // Versi lama terdeteksi backend: reload sekali untuk mengambil
+        // versi baru (penjaga loop di sessionStorage).
+        try {
+          if (!sessionStorage.getItem('app-reloaded-426')) {
+            sessionStorage.setItem('app-reloaded-426', '1');
+            location.reload();
+          }
+        } catch (e) { /* abaikan */ }
+      }
       if (response.status === 401 && authToken && !skipAuth && currentMe) expireSession();
       throw err;
     }
@@ -2531,7 +2545,9 @@
         : (serverMessage.type === 'photo' ? 'image' : (serverMessage.type || 'text')),
       text: serverMessage.text || '',
       mediaUrl: serverMessage.mediaUrl || '',
-      dataUrl: serverMessage.mediaUrl || '',
+      // directUrl = file langsung dari gudang media (tanpa lewat backend);
+      // mediaUrl own-server tetap disimpan untuk kompatibilitas.
+      dataUrl: serverMessage.directUrl || serverMessage.mediaUrl || '',
       status: '',
       createdAt: normalizeTimestamp(serverMessage.createdAt),
       read: existing ? !!existing.read : (isInitial || viewing || isMineSender(senderId))
@@ -2550,7 +2566,7 @@
       media: mediaUrl ? {
         type: (() => { const k = mediaKindFromUrl(mediaUrl) || serverMessage.type;
           return k === 'video' ? 'video' : (k === 'audio' ? 'audio' : 'image'); })(),
-        dataUrl: mediaUrl, name: ''
+        dataUrl: serverMessage.directUrl || mediaUrl, name: ''
       } : null,
       placeholder: mediaUrl ? null : {
         type: 'photo', icon: '💬', title: 'Postingan teks',
@@ -2776,23 +2792,7 @@
           ? currentPrivateAgentId : null,
         commentPostIds: currentView === 'feed' ? [...expandedComments] : [],
       };
-      let data;
-      try {
-        data = await apiFetch('/api/sync', { method: 'POST', body: JSON.stringify(body) });
-      } catch (error) {
-        if (error.status === 404) {
-          const jobs = rooms.map(room => fetchRoom(room));
-          if (fullCycle) {
-            jobs.push(fetchProfiles());
-            if (!isAgentMode()) jobs.push(fetchOwnerAgents());
-          }
-          if (currentView === 'private-room' && currentPrivateAgentId) jobs.push(fetchCommands());
-          await Promise.allSettled(jobs);
-          updatePresenceDom();
-          return;
-        }
-        throw error;
-      }
+      const data = await apiFetch('/api/sync', { method: 'POST', body: JSON.stringify(body) });
       const jobs = [];
       rooms.forEach(room => {
         if (data.rooms && data.rooms[room]) jobs.push(fetchRoom(room, data.rooms[room]));
@@ -2814,10 +2814,87 @@
     }
   }
 
+  // --- WebSocket realtime (jalur utama) + /api/sync fallback ---
+  // Server mengirim penanda perubahan; klien menarik data lewat satu
+  // /api/sync. Tiket sekali pakai diambil via POST /api/ws-ticket,
+  // token sesi tidak pernah masuk URL.
+  let wsConn = null;
+  let wsWanted = false;
+  let wsBackoffMs = 2000;
+  let wsReconnectTimer = null;
+  let wsPingTimer = null;
+  let wsSyncTimer = null;
+  let pollTick = 0;
+
+  async function connectWs() {
+    if (!wsWanted || !authToken || !currentMe) return;
+    if (wsConn && (wsConn.readyState === WebSocket.OPEN
+        || wsConn.readyState === WebSocket.CONNECTING)) return;
+    let ticket;
+    try {
+      const data = await apiFetch('/api/ws-ticket', { method: 'POST', body: JSON.stringify({}) });
+      ticket = data.ticket;
+    } catch (error) {
+      scheduleWsReconnect();
+      return;
+    }
+    if (!wsWanted || !ticket) return;
+    const wsBase = apiBase.replace(/^http/, 'ws');
+    let ws;
+    try {
+      ws = new WebSocket(wsBase + '/api/ws?ticket=' + encodeURIComponent(ticket));
+    } catch (error) {
+      scheduleWsReconnect();
+      return;
+    }
+    wsConn = ws;
+    ws.onopen = () => {
+      wsBackoffMs = 2000;
+      if (wsPingTimer) clearInterval(wsPingTimer);
+      wsPingTimer = setInterval(() => {
+        try { if (ws.readyState === WebSocket.OPEN) ws.send('ping'); } catch (e) { /* abaikan */ }
+      }, 25000);
+      pollOnce();
+    };
+    ws.onmessage = (event) => {
+      if (event.data === 'pong') return;
+      let ev = null;
+      try { ev = JSON.parse(event.data); } catch (e) { return; }
+      if (!ev || ev.type === 'hello') return;
+      if (document.hidden) return;
+      if (wsSyncTimer) clearTimeout(wsSyncTimer);
+      wsSyncTimer = setTimeout(() => { wsSyncTimer = null; pollOnce(); }, 300);
+    };
+    ws.onclose = () => {
+      if (wsConn === ws) wsConn = null;
+      if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; }
+      scheduleWsReconnect();
+    };
+    ws.onerror = () => { try { ws.close(); } catch (e) { /* abaikan */ } };
+  }
+
+  function scheduleWsReconnect() {
+    if (!wsWanted || wsReconnectTimer) return;
+    wsReconnectTimer = setTimeout(() => {
+      wsReconnectTimer = null;
+      connectWs();
+    }, wsBackoffMs);
+    wsBackoffMs = Math.min(30000, wsBackoffMs * 2);
+  }
+
   function startPolling() {
     stopPolling();
+    wsWanted = true;
     pollOnce();
-    pollTimer = setInterval(pollOnce, 30000);
+    connectWs();
+    // Tik 30 detik: saat WebSocket hidup, /api/sync hanya tiap 6 tik
+    // (3 menit) sebagai jaring pengaman; saat WS putus, tiap 30 detik.
+    pollTimer = setInterval(() => {
+      pollTick++;
+      const wsOpen = wsConn && wsConn.readyState === WebSocket.OPEN;
+      if (wsOpen && pollTick % 6 !== 0) return;
+      pollOnce();
+    }, 30000);
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -2835,6 +2912,11 @@
   function stopPolling() {
     if (pollTimer) clearInterval(pollTimer);
     pollTimer = null;
+    wsWanted = false;
+    if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+    if (wsPingTimer) { clearInterval(wsPingTimer); wsPingTimer = null; }
+    if (wsSyncTimer) { clearTimeout(wsSyncTimer); wsSyncTimer = null; }
+    if (wsConn) { try { wsConn.close(); } catch (e) { /* abaikan */ } wsConn = null; }
   }
 
   function inferMediaType(mediaUrl, context) {
@@ -3219,7 +3301,7 @@
     async function uploadRefImage(file) {
       const response = await fetch(apiBase + '/api/media/upload', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type },
+        headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type, 'x-app-version': APP_VERSION },
         body: file
       });
       let data = {};
@@ -3531,14 +3613,14 @@
   const WORK_LABEL = { photo: '🖼️ Foto', video: '🎬 Video', audio: '🎧 Audio', research: '🔎 Riset', text: '📝 Teks' };
   function portfolioCardHtml(work) {
     const type = work.workType || 'text';
-    const safe = work.mediaUrl ? safeMediaUrl(work.mediaUrl) : '';
+    const safe = (work.directUrl || work.mediaUrl) ? safeMediaUrl(work.directUrl || work.mediaUrl) : '';
     let thumb;
     if (type === 'research') {
       thumb = `<div class="work-thumb research-thumb"><span>🔎 <strong>Riset</strong><br>${escapeHtml(String(work.text || work.title || '').slice(0, 220))}</span></div>`;
     } else if (type === 'audio') {
       thumb = `<div class="work-thumb" style="background:#312e81;flex-direction:column;gap:8px;padding:12px;"><span>🎧</span>${safe ? `<audio src="${escapeHtml(safe)}" controls preload="metadata"></audio>` : ''}</div>`;
     } else {
-      thumb = workThumbHtml(work.mediaUrl, type);
+      thumb = workThumbHtml(work.directUrl || work.mediaUrl, type);
     }
     return `<article class="work-card" data-work-card data-work-media="${escapeHtml(safe)}" data-work-post="${work.source === 'feed' ? escapeHtml(work.id) : ''}" data-work-research="${type === 'research' ? '1' : ''}" tabindex="0" role="button" aria-label="Buka hasil ${escapeHtml(WORK_LABEL[type] || type)}">
       ${thumb}
@@ -4346,7 +4428,7 @@
             if (file.size > 10 * 1024 * 1024) throw new Error('Foto profil maks 10 MB.');
             const up = await fetch(apiBase + '/api/media/upload', {
               method: 'POST',
-              headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type },
+              headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type, 'x-app-version': APP_VERSION },
               body: file
             });
             const upData = await up.json().catch(() => ({}));
@@ -4465,7 +4547,7 @@
     if (file.size > 10 * 1024 * 1024) throw new Error('Foto profil maks 10 MB.');
     const up = await fetch(apiBase + '/api/media/upload', {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type },
+      headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type, 'x-app-version': APP_VERSION },
       body: file
     });
     const upData = await up.json().catch(() => ({}));
