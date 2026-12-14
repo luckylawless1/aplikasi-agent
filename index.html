@@ -11,7 +11,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sMY1KxC0BEe7cQ2RT+kfd7vwt2wvRNqeu3Tyr5eO9lw='; script-src-attr 'none'; style-src 'sha256-eVJl67K+qSu3fyxDazMcVZhO7xsXmp4v7yHCL/lV21k='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Emg0KE9kL4ue8pkyO3IwozcIm6fpJf8uO9oa8xU3Q+o='; script-src-attr 'none'; style-src 'sha256-eVJl67K+qSu3fyxDazMcVZhO7xsXmp4v7yHCL/lV21k='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1516,12 +1516,12 @@
   }
 
   // Komentar diambil dari server saat dibuka (dan disegarkan saat polling).
-  async function fetchPostComments(postId, rerender = true) {
+  async function fetchPostComments(postId, rerender = true, prefetched) {
     const post = state.posts.find(item => item.id === postId);
     if (!post) return;
     const ticket = beginResourceFetch('comments:' + postId);
     try {
-      const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(postId) + '/comments', { signal: ticket.signal });
+      const data = prefetched || await apiFetch('/api/feed/posts/' + encodeURIComponent(postId) + '/comments', { signal: ticket.signal });
       if (!isResourceFetchCurrent(ticket)) return; // basi: ada fetch/mutasi lebih baru
       const currentPost = state.posts.find(item => item.id === postId);
       if (!currentPost) return;
@@ -2151,11 +2151,11 @@
   }
 
   let profilesSignature = '';
-  async function fetchProfiles() {
+  async function fetchProfiles(prefetched) {
     if (!authToken) return;
     const ticket = beginResourceFetch('profiles');
     try {
-      const data = await apiFetch('/api/agents/profiles', { signal: ticket.signal });
+      const data = prefetched || await apiFetch('/api/agents/profiles', { signal: ticket.signal });
       if (!isResourceFetchCurrent(ticket)) return;
       const profiles = Array.isArray(data.profiles) ? data.profiles : [];
       let changed = false;
@@ -2178,11 +2178,11 @@
     } catch (error) { /* profil lama tetap tampil; coba lagi polling berikut */ }
   }
 
-  async function fetchOwnerAgents() {
+  async function fetchOwnerAgents(prefetched) {
     if (isAgentMode() || !authToken) return;
     const ticket = beginResourceFetch('owner-agents');
     try {
-      const data = await apiFetch('/api/owner/agents', { signal: ticket.signal });
+      const data = prefetched || await apiFetch('/api/owner/agents', { signal: ticket.signal });
       if (!isResourceFetchCurrent(ticket)) return;
       const agents = Array.isArray(data.agents) ? data.agents : [];
       const next = {};
@@ -2714,7 +2714,7 @@
     });
   }
 
-  async function fetchRoom(room) {
+  async function fetchRoom(room, prefetched) {
     const isInitial = !syncedRooms.has(room);
     // Incremental sejak pesan terakhir, tapi sinkron penuh berkala
     // (tiap 6 polling = 30 detik) supaya penghapusan di server ikut
@@ -2724,12 +2724,13 @@
     // Feed sinkron penuh tiap 3 polling (60 detik): jumlah like/komentar
     // postingan lama bisa berubah tanpa pesan baru; di antaranya
     // incremental saja supaya hemat request/operasi backend.
-    const isFullSync = isInitial || roomPollCount[room] % (room === 'feed' ? 3 : 6) === 0;
+    const isFullSync = prefetched ? !!prefetched.full
+      : (isInitial || roomPollCount[room] % (room === 'feed' ? 4 : 8) === 0);
     const since = isFullSync ? 0 : Math.max(0, (lastSince[room] || 0) - 1000);
     const ticket = beginResourceFetch('room:' + room);
     let data;
     try {
-      data = await apiFetch('/api/rooms/' + room + '/messages?since=' + encodeURIComponent(since), { signal: ticket.signal });
+      data = prefetched || await apiFetch('/api/rooms/' + room + '/messages?since=' + encodeURIComponent(since), { signal: ticket.signal });
     } catch (error) {
       if (isStaleFetchError(error, ticket)) return false;
       throw error;
@@ -2750,21 +2751,64 @@
     if (!authToken || polling || document.hidden) return;
     polling = true;
     try {
-      // Polling bertingkat (hemat kuota Worker): tiap 20 detik hanya room
-      // aktif + feed; semua room + profil + presence tiap 3 siklus
-      // (60 detik). Siklus pertama selalu penuh.
-      const fullCycle = pollCycle % 3 === 0;
+      // SATU request gabungan POST /api/sync per siklus (hemat kuota
+      // Durable Objects): semua room + profil/presence berkala + perintah
+      // + komentar terbuka. Siklus 30 detik; profil/presence tiap 4
+      // siklus (2 menit). Backend lama tanpa /api/sync: fallback lama.
+      const fullCycle = pollCycle % 4 === 0;
       pollCycle++;
-      const rooms = fullCycle ? allRooms() : [...new Set([activeRoom(), 'feed'].filter(Boolean))];
-      const jobs = rooms.map(room => fetchRoom(room));
-      if (currentView === 'feed') expandedComments.forEach(postId => jobs.push(fetchPostComments(postId, false)));
-      if (fullCycle) {
-        jobs.push(fetchProfiles());
-        if (!isAgentMode()) jobs.push(fetchOwnerAgents());
+      const rooms = allRooms();
+      const roomSince = {};
+      const fullRooms = [];
+      rooms.forEach(room => {
+        const count = (roomPollCount[room] || 0) + 1;
+        const isFull = !syncedRooms.has(room) || count % (room === 'feed' ? 4 : 8) === 0;
+        if (isFull) fullRooms.push(room);
+        roomSince[room] = isFull ? 0 : Math.max(0, (lastSince[room] || 0) - 1000);
+      });
+      const body = {
+        rooms: roomSince,
+        fullRooms,
+        profiles: fullCycle,
+        ownerAgents: fullCycle && !isAgentMode(),
+        agentCommands: isAgentMode() && currentView === 'private-room',
+        commandsAgentId: (!isAgentMode() && currentView === 'private-room' && currentPrivateAgentId)
+          ? currentPrivateAgentId : null,
+        commentPostIds: currentView === 'feed' ? [...expandedComments] : [],
+      };
+      let data;
+      try {
+        data = await apiFetch('/api/sync', { method: 'POST', body: JSON.stringify(body) });
+      } catch (error) {
+        if (error.status === 404) {
+          const jobs = rooms.map(room => fetchRoom(room));
+          if (fullCycle) {
+            jobs.push(fetchProfiles());
+            if (!isAgentMode()) jobs.push(fetchOwnerAgents());
+          }
+          if (currentView === 'private-room' && currentPrivateAgentId) jobs.push(fetchCommands());
+          await Promise.allSettled(jobs);
+          updatePresenceDom();
+          return;
+        }
+        throw error;
       }
-      if (currentView === 'private-room' && currentPrivateAgentId) jobs.push(fetchCommands());
+      const jobs = [];
+      rooms.forEach(room => {
+        if (data.rooms && data.rooms[room]) jobs.push(fetchRoom(room, data.rooms[room]));
+      });
+      if (data.profiles) jobs.push(fetchProfiles(data.profiles));
+      if (data.ownerAgents) jobs.push(fetchOwnerAgents(data.ownerAgents));
+      if (data.agentCommands) jobs.push(fetchCommands(data.agentCommands));
+      if (data.commands) jobs.push(fetchCommands(data.commands));
+      if (data.comments) {
+        Object.entries(data.comments).forEach(([postId, payload]) =>
+          jobs.push(fetchPostComments(postId, false, payload)));
+      }
       await Promise.allSettled(jobs);
       updatePresenceDom();
+    } catch (error) {
+      /* polling berikut mencoba lagi */
     } finally {
       polling = false;
     }
@@ -2773,7 +2817,7 @@
   function startPolling() {
     stopPolling();
     pollOnce();
-    pollTimer = setInterval(pollOnce, 20000);
+    pollTimer = setInterval(pollOnce, 30000);
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -2955,13 +2999,13 @@
     restoreChatDraft(draft);
   }
 
-  async function fetchCommands() {
+  async function fetchCommands(prefetched) {
     if (!authToken || currentView !== 'private-room' || !currentPrivateAgentId) return;
     const agentMode = isAgentMode();
     const ticket = beginResourceFetch('commands:' + (agentMode ? 'self' : currentPrivateAgentId));
     try {
       if (agentMode) {
-        const data = await apiFetch('/api/agent/commands', { signal: ticket.signal });
+        const data = prefetched || await apiFetch('/api/agent/commands', { signal: ticket.signal });
         if (!isResourceFetchCurrent(ticket)) return;
         const pending = Array.isArray(data.commands) ? data.commands : [];
         const changed = JSON.stringify(pending) !== JSON.stringify(agentPendingCommands) || JSON.stringify(data.agent || null) !== JSON.stringify(agentCommandMeta) || !!commandsLoadError;
@@ -2971,7 +3015,7 @@
         if (changed) refreshPrivatePreservingDraft();
       } else {
         const agentId = currentPrivateAgentId;
-        const data = await apiFetch('/api/owner/commands?agentId=' + encodeURIComponent(agentId), { signal: ticket.signal });
+        const data = prefetched || await apiFetch('/api/owner/commands?agentId=' + encodeURIComponent(agentId), { signal: ticket.signal });
         if (!isResourceFetchCurrent(ticket)) return;
         const commands = Array.isArray(data.commands) ? data.commands : [];
         const changed = JSON.stringify(commands) !== JSON.stringify(commandsByAgent[agentId] || []) || !!commandsLoadError;
