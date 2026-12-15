@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4XLWYZN4/K80EKvqmq1ut/Fzf1tbdVfGMkDM8qhQu68='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-SenqyeVWDFYLlLafouCi60Dhlu/J0MIb329dBXaBmLs='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-SJ4+Mpzfw8r2KdJn4Sx5JM6xChtUE0O7B2Y2gAJ4Hlo='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-qjuXOZviUYBrZteWFmb9K8i3K4EUEB1Hfeee3QxUb+M='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1443,6 +1443,27 @@
   .message-sender-link{color:var(--accent) !important;}
   .mention-opt span{color:var(--text-main) !important;}
   .stage-meta strong{color:var(--text-main) !important;}
+
+  /* ===== Prompt Builder Studio 2026-12-15 ===== */
+  .pb-panel{background:var(--subtle);border:1px solid var(--border);border-radius:16px;padding:13px;margin-top:10px;}
+  .pb-head{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .pb-head .form-label{margin:0;}
+  .pb-clear{font-size:12px;font-weight:800;color:var(--accent);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:6px 11px;cursor:pointer;font:inherit;}
+  .pb-group{margin-top:11px;}
+  .pb-group-label{font-size:12.5px;font-weight:800;color:var(--text-main);margin-bottom:7px;}
+  .pb-chips{display:flex;gap:7px;flex-wrap:wrap;}
+  .pb-chip{padding:8px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);font:inherit;font-weight:750;font-size:13px;color:var(--text-main);cursor:pointer;text-align:left;}
+  .pb-chip small{display:block;font-size:11px;font-weight:650;color:var(--text-muted);margin-top:1px;}
+  .pb-chip.active{background:var(--btn-strong-bg);color:var(--btn-strong-text);border-color:var(--btn-strong-bg);}
+  .pb-chip.active small{color:var(--btn-strong-text);}
+  .pb-preset.active{background:var(--cta-grad);color:var(--on-accent);border-color:transparent;}
+  .pb-preview{margin-top:12px;background:var(--surface);border:1px dashed var(--border-strong);border-radius:12px;padding:10px 12px;}
+  .pb-preview-label{font-size:11.5px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px;}
+  .pb-phrase{font-size:13.5px;font-weight:700;color:var(--text-main);line-height:1.55;margin-top:4px;word-break:break-word;}
+  .pb-parts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+  .pb-part{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:750;color:var(--accent);background:var(--accent-soft);border:1px solid var(--border);border-radius:999px;padding:5px 6px 5px 10px;}
+  .pb-part button{border:none;background:var(--surface);color:var(--text-main);width:20px;height:20px;border-radius:50%;cursor:pointer;font:inherit;font-size:12px;line-height:1;padding:0;}
+  .pb-warn{margin-top:9px;font-size:12.5px;font-weight:650;line-height:1.55;color:var(--pastel-yellow-text);background:var(--pastel-yellow);border:1px solid var(--border);border-radius:12px;padding:9px 11px;}
 </style>
 </head>
 <body>
@@ -1528,6 +1549,8 @@ import { uid, escapeHtml, safeMediaUrl, safePreviewUrl, safeFileName, initials,
   inferMediaType, safeCssColor, clampPct } from './js/util.js';
 import { normalizeDecisions, deriveFallbackDecisions, decisionIcon } from './js/decisions.js';
 import { collectChainParts, chainPartsFromUrls, chainPartLabel } from './js/chain.js';
+import { PB_GROUPS, PB_PRESETS, normalizeSelection, selectionParts,
+  buildPhrase, builderMetadata, mergePrompt, builderWarnings } from './js/prompt-builder.js';
 import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   lightQuotaText, lightQuotaCell } from './js/artifacts.js';
 (() => {
@@ -1589,7 +1612,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-kontras1';
+  const APP_VERSION = '2026-12-15-prompt-builder1';
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
   const TOKEN_KEY = 'aplikasi-agent-token';
@@ -3739,6 +3762,12 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     const cont = params.continuation && typeof params.continuation === 'object' ? params.continuation : null;
     if (cont && cont.partIndex) metaParts.push('🔗 Bagian ' + cont.partIndex + (cont.partTotal ? ' dari ' + cont.partTotal : ''));
     if (cont && cont.totalDurationSec) metaParts.push('rangkaian total ' + cont.totalDurationSec + ' detik');
+    const pb = params.prompt_builder && typeof params.prompt_builder === 'object' ? params.prompt_builder : null;
+    if (pb) {
+      const bits = [pb.shot_size && (pb.shot_size + (pb.frame_boundary ? ' · ' + pb.frame_boundary : '')),
+        pb.focal_mm && (pb.focal_mm + 'mm'), pb.light_color, pb.film_stock].filter(Boolean);
+      if (bits.length) metaParts.push('🎛️ ' + bits.join(' · '));
+    }
     if (rawStatus === 'waiting_chain') metaParts.push(
       cont && cont.waitingReason === 'menunggu_frame_terakhir' ? 'menunggu frame terakhir klip sebelumnya'
       : cont && cont.waitingReason === 'kuota_habis' ? 'menunggu kuota perintah besok'
@@ -6039,6 +6068,9 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     let chainTarget = [15, 30, 45, 60].includes(Number(draft.chainTarget)) ? Number(draft.chainTarget) : 30;
     let chainClipDur = [5, 10, 15].includes(Number(draft.chainClipDur)) ? Number(draft.chainClipDur) : 10;
     let chainFromSource = !!(prefill.sourcePost && contMode === 'chain');
+    // Prompt Builder: pilihan chip terpisah dari textarea, frasa digabung
+    // saat kirim (ganti pilihan tidak menduplikasi frasa di prompt).
+    let pbSel = normalizeSelection(prefill.promptBuilder || draft.promptBuilder);
     const prefillSource = prefill.sourcePost || null;
     const refs = { first: [], last: [], board: [] };
     if (prefill.firstFrameUrl && safeMediaUrl(prefill.firstFrameUrl))
@@ -6066,6 +6098,19 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
           <div class="form-group">
             <label class="form-label" for="studio-prompt" id="studio-prompt-label">Prompt</label>
             <textarea class="form-textarea" id="studio-prompt" maxlength="2000" placeholder="Contoh: POV skydiving dari pesawat, kamera GoPro, langit cerah..." required>${escapeHtml(prefill.prompt || draft.prompt || '')}</textarea>
+            <div class="pb-panel" id="studio-pb-panel">
+              <div class="pb-head">
+                <span class="form-label">🎛️ Prompt Builder</span>
+                <button type="button" class="pb-clear" id="studio-pb-clear">Bersihkan</button>
+              </div>
+              <div class="pb-group">
+                <div class="pb-group-label">⚡ Preset sekali klik</div>
+                <div class="pb-chips" id="studio-pb-presets"></div>
+              </div>
+              <div id="studio-pb-groups"></div>
+              <div class="pb-preview" id="studio-pb-preview"></div>
+              <div id="studio-pb-warnings"></div>
+            </div>
           </div>
           <div class="form-group">
             <span class="form-label">Rasio</span>
@@ -6143,11 +6188,60 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
       try {
         localStorage.setItem(STUDIO_DRAFT_KEY, JSON.stringify({
           prompt: promptInput.value, kind, agentId: selectedAgentId, ratio, duration,
-          contMode, chainTarget, chainClipDur,
+          contMode, chainTarget, chainClipDur, promptBuilder: pbSel,
           publish: document.getElementById('studio-publish').checked
         }));
       } catch (e) { /* abaikan */ }
     };
+    function renderPromptBuilder() {
+      const presetWrap = document.getElementById('studio-pb-presets');
+      presetWrap.innerHTML = PB_PRESETS.map(preset => {
+        const active = ['shot', 'focal', 'light', 'stock']
+          .every(k => (pbSel[k] || null) === (preset.sel[k] || null));
+        return `<button type="button" class="pb-chip pb-preset ${active ? 'active' : ''}" data-pb-preset="${preset.id}">${escapeHtml(preset.chip)}</button>`;
+      }).join('');
+      presetWrap.querySelectorAll('[data-pb-preset]').forEach(btn =>
+        btn.addEventListener('click', () => {
+          const preset = PB_PRESETS.find(x => x.id === btn.dataset.pbPreset);
+          if (preset) pbSel = normalizeSelection(preset.sel);
+          renderPromptBuilder(); saveDraft();
+        }));
+      const groupsWrap = document.getElementById('studio-pb-groups');
+      groupsWrap.innerHTML = PB_GROUPS.map(group => `
+        <div class="pb-group">
+          <div class="pb-group-label">${escapeHtml(group.label)}</div>
+          <div class="pb-chips">
+            <button type="button" class="pb-chip ${!pbSel[group.key] ? 'active' : ''}" data-pb-group="${group.key}" data-pb-id="">Bebas<small>tidak pakai</small></button>
+            ${group.options.map(opt => `<button type="button" class="pb-chip ${pbSel[group.key] === opt.id ? 'active' : ''}" data-pb-group="${group.key}" data-pb-id="${opt.id}">${escapeHtml(opt.chip)}<small>${escapeHtml(opt.sub)}</small></button>`).join('')}
+          </div>
+        </div>`).join('');
+      groupsWrap.querySelectorAll('[data-pb-group]').forEach(btn =>
+        btn.addEventListener('click', () => {
+          pbSel = normalizeSelection({ ...pbSel,
+            [btn.dataset.pbGroup]: btn.dataset.pbId || null });
+          renderPromptBuilder(); saveDraft();
+        }));
+      const phrase = buildPhrase(pbSel);
+      const parts = selectionParts(pbSel);
+      document.getElementById('studio-pb-preview').innerHTML = phrase
+        ? `<div class="pb-preview-label">Frasa builder (nempel ke prompt saat kirim)</div>
+           <div class="pb-phrase">${escapeHtml(phrase)}</div>
+           <div class="pb-parts">${parts.map(part =>
+             `<span class="pb-part">${escapeHtml(part.chip)}<button type="button" data-pb-remove="${part.group}" aria-label="Hapus ${escapeHtml(part.chip)}">✕</button></span>`).join('')}</div>`
+        : `<div class="pb-preview-label">Frasa builder</div>
+           <div class="pb-phrase" style="color:var(--text-muted);font-weight:650;">Belum ada pilihan — tap chip di atas atau pakai preset.</div>`;
+      document.querySelectorAll('[data-pb-remove]').forEach(btn =>
+        btn.addEventListener('click', () => {
+          pbSel = normalizeSelection({ ...pbSel, [btn.dataset.pbRemove]: null });
+          renderPromptBuilder(); saveDraft();
+        }));
+      const warnings = builderWarnings(promptInput.value, pbSel);
+      document.getElementById('studio-pb-warnings').innerHTML =
+        warnings.map(w => `<p class="pb-warn">${escapeHtml(w)}</p>`).join('');
+    }
+    document.getElementById('studio-pb-clear').addEventListener('click', () => {
+      pbSel = normalizeSelection(null); renderPromptBuilder(); saveDraft();
+    });
     function renderAgentPicker() {
       document.getElementById('studio-agent-picker').innerHTML = agents.map(a => `
         <button type="button" class="agent-pick ${a.id === selectedAgentId ? 'active' : ''}" data-studio-agent="${escapeHtml(a.id)}">
@@ -6344,9 +6438,9 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     document.getElementById('studio-duration').addEventListener('input', event => {
       duration = Number(event.target.value); renderDuration(); renderCont(); saveDraft();
     });
-    promptInput.addEventListener('input', saveDraft);
+    promptInput.addEventListener('input', () => { saveDraft(); renderPromptBuilder(); });
     document.getElementById('studio-publish').addEventListener('change', saveDraft);
-    renderAgentPicker(); renderKind(); renderDuration(); renderRefs(); renderCont();
+    renderAgentPicker(); renderKind(); renderDuration(); renderRefs(); renderCont(); renderPromptBuilder();
     document.getElementById('studio-form').addEventListener('submit', async event => {
       event.preventDefault();
       const prompt = promptInput.value.trim();
@@ -6361,8 +6455,10 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
       submitBtn.textContent = refTotal() ? 'Mengupload gambar...' : 'Mengirim...';
       errorBox.classList.remove('show');
       try {
-        const params = { prompt, aspect_ratio: ratio,
-          publish_to_feed: document.getElementById('studio-publish').checked };
+        const pbMeta = builderMetadata(pbSel);
+        const params = { prompt: mergePrompt(prompt, pbSel), aspect_ratio: ratio,
+          publish_to_feed: document.getElementById('studio-publish').checked,
+          ...(pbMeta ? { prompt_builder: pbMeta } : {}) };
         if (kind === 'generate_video') params.duration_sec = Math.round(duration);
         const resolveRef = async item => item.remoteUrl || uploadRefImageGlobal(item.file);
         if (kind === 'generate_video' && refs.first.length) params.first_frame_url = await resolveRef(refs.first[0]);
@@ -6418,9 +6514,9 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
             const sceneLines = document.getElementById('studio-chain-scenes').value
               .split('\n').map(x => x.trim()).filter(Boolean);
             const parts = durs.map((d, i) => ({
-              prompt: sceneLines[i]
+              prompt: mergePrompt(sceneLines[i]
                 || (i === 0 ? prompt
-                  : 'Lanjutkan adegan sebelumnya dengan mulus: ' + prompt),
+                  : 'Lanjutkan adegan sebelumnya dengan mulus: ' + prompt), pbSel),
               duration_sec: d
             }));
             const chainParams = {
@@ -6430,7 +6526,8 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
               ...(sourceFrameUrl ? { first_frame_url: sourceFrameUrl } : {}),
               ...(params.character_board_urls
                 ? { character_board_urls: params.character_board_urls } : {}),
-              ...(needSource ? { continuation: sourceCont } : {})
+              ...(needSource ? { continuation: sourceCont } : {}),
+              ...(pbMeta ? { prompt_builder: pbMeta } : {})
             };
             const data = await apiFetch('/api/owner/commands/chain', {
               method: 'POST',
