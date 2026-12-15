@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-A28lDQwPJSqgITtzZ9oolP3Leszy+Vquj47qpny3hfU='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-DhAv8k6iA4LbUYvGfxX+i+rTkEqD0nw+/Wpnf0tI76g='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-miE043L8oBHYdMhW/ZF3z90efAKM5sPILuYATl6+P8g='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-DhAv8k6iA4LbUYvGfxX+i+rTkEqD0nw+/Wpnf0tI76g='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1654,7 +1654,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-layout-naik2';
+  const APP_VERSION = '2026-12-15-status-agent1';
   window.__APP_VERSION = APP_VERSION;
   // Kunci tinggi shell ke visual viewport asli. 100dvh di Chrome
   // Android bisa lebih pendek dari area terlihat saat toolbar bawah
@@ -2911,13 +2911,13 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
       if (['never', 'setup', 'not_setup', 'belum_setup', 'unconfigured'].includes(rawState))
         return { online: false, state: 'never', label: 'Belum setup', short: 'Belum setup' };
       const lastSync = syncPresence.lastSyncAt ? normalizeTimestamp(syncPresence.lastSyncAt) : null;
-      return { online: false, state: 'off', label: 'Offline' + (lastSync ? ' · terakhir terlihat ' + agoText(lastSync) : ''), short: 'Offline' };
+      return { online: false, state: 'off', label: lastSync ? 'Terakhir terlihat ' + agoText(lastSync) : 'Offline', short: lastSync ? 'Terakhir terlihat ' + agoText(lastSync) : 'Offline' };
     }
     if (isAgentMode()) {
       if (agentId !== currentMe.agentId) return { online: null, state: 'hidden', label: '', short: '' };
       if (selfLastApiOkAt) {
         const online = Date.now() - selfLastApiOkAt < 2 * 60 * 1000;
-        return { online, state: online ? 'on' : 'off', label: (online ? 'Online' : 'Offline') + ' · terakhir terlihat ' + agoText(selfLastApiOkAt), short: online ? 'Online' : 'Offline' };
+        return { online, state: online ? 'on' : 'off', label: online ? 'Online · terakhir terlihat ' + agoText(selfLastApiOkAt) : 'Terakhir terlihat ' + agoText(selfLastApiOkAt), short: online ? 'Online' : 'Terakhir terlihat ' + agoText(selfLastApiOkAt) };
       }
       return { online: null, state: 'unknown', label: 'Status tidak diketahui', short: 'Tidak diketahui' };
     }
@@ -2925,11 +2925,11 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     const info = ownerAgentInfo[agentId];
     if (!info || !('lastSeenAt' in info)) return { online: null, state: 'unknown', label: 'Status tidak diketahui', short: 'Tidak diketahui' };
     if (info.lastSeenAt === null || info.lastSeenAt === undefined) {
-      return { online: false, state: 'never', label: 'Belum pernah terhubung', short: 'Belum pernah terhubung' };
+      return { online: false, state: 'never', label: 'Belum setup', short: 'Belum setup' };
     }
     const lastSeen = normalizeTimestamp(info.lastSeenAt);
     const online = Date.now() - lastSeen < 2 * 60 * 1000;
-    return { online, state: online ? 'on' : 'off', label: (online ? 'Online' : 'Offline') + ' · terakhir terlihat ' + agoText(lastSeen), short: online ? 'Online' : 'Offline' };
+    return { online, state: online ? 'on' : 'off', label: online ? 'Online · terakhir terlihat ' + agoText(lastSeen) : 'Terakhir terlihat ' + agoText(lastSeen), short: online ? 'Online' : 'Terakhir terlihat ' + agoText(lastSeen) };
   }
 
   // Urutan agent: paling baru terlihat (lastSeenAt terbaru) dulu, yang
@@ -5750,7 +5750,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
           + (work.activityText ? ': ' + work.activityText : '')
           + (work.progressPct !== null ? ' · ' + work.progressPct + '%' : '')
         : stateName === 'never' ? 'Belum setup'
-        : 'Offline' + (p.lastSyncAt ? ' · ' + agoText(normalizeTimestamp(p.lastSyncAt)) : '');
+        : (p.lastSyncAt ? 'Terakhir terlihat ' + agoText(normalizeTimestamp(p.lastSyncAt)) : 'Offline');
       return { state: stateName, online: stateName === 'online' || stateName === 'working', label,
         mood: p.mood || '', activityText: work.activityText,
         progressPct: work.progressPct, workingState: work.state,
