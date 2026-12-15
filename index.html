@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-g6YjsT8q8bt2QVx/fBpONd1hEXKkdbRWyFRnml3vf2g='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-cXF+tJaKKkmXQriWKCRhXiWlWAz9oksyZ//ovswEr0M='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-A28lDQwPJSqgITtzZ9oolP3Leszy+Vquj47qpny3hfU='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-DhAv8k6iA4LbUYvGfxX+i+rTkEqD0nw+/Wpnf0tI76g='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1484,6 +1484,27 @@
   .composer textarea::-webkit-scrollbar{display:none;width:0;height:0;}
   ::-webkit-scrollbar-thumb{background:var(--border-strong);}
   .chat-messages{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;}
+
+  /* ===== Fix layout chat naik v2 2026-12-15 =====
+     Di Chrome Android, 100dvh bisa lebih pendek dari area yang
+     benar-benar terlihat (toolbar bawah/tab strip), sehingga shell
+     berhenti di atas dasar layar: komposer terangkat dan ada ruang
+     kosong besar di bawahnya. Shell sekarang fixed dan tingginya
+     dikunci JS ke visualViewport.height persis (--app-h), dvh hanya
+     fallback sebelum JS jalan. */
+  #app-shell{position:fixed;left:0;right:0;top:0;
+    height:100dvh;height:var(--app-h,100dvh);}
+  @media (min-width:768px){
+    #app-shell{top:3dvh;height:94dvh;}
+  }
+  #main-content{min-height:0;}
+  .view-container{min-height:0;}
+  .chat-room{flex:1;min-height:0;}
+  .chat-messages{flex:1;min-height:0;}
+  .composer-wrap{margin-top:auto;}
+  .chat-messages .empty-state{margin:auto;}
+  .app-version{margin-top:10px;font-size:11px;font-weight:700;
+    color:var(--text-muted);text-align:center;letter-spacing:.3px;}
 </style>
 </head>
 <body>
@@ -1520,6 +1541,7 @@
         <input type="search" id="drawer-search-input" placeholder="Cari agent atau postingan..." autocomplete="off">
         <button class="search-go-btn" type="submit" aria-label="Cari">→</button>
       </form>
+      <p class="app-version" id="app-version"></p>
     </div>
   </aside>
 
@@ -1632,7 +1654,30 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-prompt-builder1';
+  const APP_VERSION = '2026-12-15-layout-naik2';
+  window.__APP_VERSION = APP_VERSION;
+  // Kunci tinggi shell ke visual viewport asli. 100dvh di Chrome
+  // Android bisa lebih pendek dari area terlihat saat toolbar bawah
+  // tampil, membuat komposer terangkat dengan ruang kosong di
+  // bawahnya (bug layout naik kambuh 2026-12-15). visualViewport
+  // adalah ukuran persis yang terlihat, termasuk saat keyboard naik.
+  (function syncAppHeight() {
+    const apply = () => {
+      const h = window.visualViewport
+        ? window.visualViewport.height : window.innerHeight;
+      if (h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
+    };
+    apply();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', apply);
+      window.visualViewport.addEventListener('scroll', apply);
+    }
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', () => setTimeout(apply, 60));
+    window.addEventListener('pageshow', apply);
+    document.addEventListener('focusin', () => setTimeout(apply, 60));
+    document.addEventListener('focusout', () => setTimeout(apply, 60));
+  })();
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
   const TOKEN_KEY = 'aplikasi-agent-token';
@@ -5638,8 +5683,23 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     const btn = document.getElementById('theme-toggle-btn');
     if (btn) btn.addEventListener('click', () =>
       applyThemeMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+    const versionEl = document.getElementById('app-version');
+    if (versionEl) versionEl.textContent = 'Versi ' + APP_VERSION;
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-      navigator.serviceWorker.register('sw.js').catch(() => { /* PWA opsional */ });
+      const hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('sw.js')
+        .then(reg => reg.update())
+        .catch(() => { /* PWA opsional */ });
+      // Versi baru mengambil alih: muat ulang sekali supaya HP tidak
+      // terjebak shell lama dari cache (penjaga loop sessionStorage).
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController) return;
+        try {
+          if (sessionStorage.getItem('aplikasi-agent-sw-reloaded') === APP_VERSION) return;
+          sessionStorage.setItem('aplikasi-agent-sw-reloaded', APP_VERSION);
+        } catch (e) { /* abaikan */ }
+        location.reload();
+      });
     }
     document.querySelectorAll('#bottom-nav [data-bnav]').forEach(item => {
       item.addEventListener('click', () => {
