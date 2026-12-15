@@ -8,18 +8,20 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
-<!-- CSP ketat: script & style-elemen inline dikunci hash SHA-256 (tanpa
-     unsafe-inline buat script); style-attr tetap unsafe-inline karena
+<!-- CSP ketat: script inline dikunci hash SHA-256 + modul ES same-origin
+     (js/*.js) lewat script-src 'self' (tanpa unsafe-inline buat script);
+     style-attr tetap unsafe-inline karena
      template memakai atribut style= di mana-mana (tidak bisa menjalankan
      script). PENTING: setiap mengubah isi blok script/style inline, hash di
      bawah WAJIB dihitung ulang atau aplikasi tidak jalan. Cara hitung:
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W2j/Ph0+hjwUbZVLdtMjyfCMY61vRujHuGQ5wI+hetU='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-VntVvOYKxr//GLhzUoW6V96xCOtXR6MFEz2Pv1JF9hQ='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HJrSQlf05EIyK+1gHqDUXGf6KWhr1R4yjch+KSgaLQo='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-X4HWDQzDW2i2EAaGR4VZl+27HUBR+55T3zKMyHQyZgM='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1142,6 +1144,89 @@
   .notif-x{flex:none;background:var(--subtle,#F1F2F6);border:none;border-radius:999px;width:32px;height:32px;cursor:pointer;font-size:14px;}
   .notif-hint{font-size:12px;color:var(--text-muted,#8E95A9);margin:0 0 10px;}
 
+  /* ===== Neon langkah 2-5: keputusan, revisi, artefak, chain, telegram ===== */
+  .decision-bar{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:linear-gradient(90deg,#F24F13,#F2921D);color:#fff;border:none;cursor:pointer;
+    padding:11px 16px;font-size:14px;font-weight:850;line-height:1.35;flex-shrink:0;
+    box-shadow:0 4px 14px rgba(242,79,19,.35);z-index:39;}
+  .decision-bar[hidden]{display:none;}
+  .decision-bar:active{filter:brightness(.96);}
+  .decision-bar .decision-count{background:#46334F;color:#F2C230;border-radius:999px;
+    min-width:26px;height:26px;padding:0 8px;display:inline-flex;align-items:center;
+    justify-content:center;font-size:13px;font-weight:900;flex-shrink:0;}
+  .decision-bar .decision-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .decision-bar .decision-go{flex-shrink:0;font-size:12.5px;font-weight:800;opacity:.95;}
+  .decision-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;
+    background:var(--surface);border:1px solid var(--border);border-radius:16px;
+    padding:13px 14px;margin-bottom:9px;color:var(--text-main);cursor:pointer;}
+  .decision-row .d-icon{font-size:20px;flex-shrink:0;}
+  .decision-row .d-title{font-size:14px;font-weight:800;line-height:1.45;}
+  .decision-row .d-sub{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .revision-panel{margin-top:11px;background:var(--subtle);border:1px dashed var(--border-strong);
+    border-radius:14px;padding:11px;}
+  .revision-chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px;}
+  .revision-chip{padding:8px 12px;border-radius:999px;background:var(--surface);
+    border:1.5px solid var(--border-strong);font-size:12.5px;font-weight:800;color:var(--text-main);cursor:pointer;}
+  .revision-chip:active,.revision-chip.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+  .revision-reason{width:100%;min-height:64px;resize:vertical;}
+  .stage-flash{outline:3px solid #F24F13;outline-offset:2px;transition:outline-color .4s;}
+  .artifacts-card{background:linear-gradient(150deg,var(--accent-soft),var(--surface) 75%);
+    border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:16px;}
+  .artifacts-card h4{font-size:15px;margin-bottom:10px;}
+  .artifact-block{margin-bottom:12px;}
+  .artifact-label{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--accent);margin-bottom:5px;}
+  .artifact-text{font-size:13.5px;line-height:1.65;color:var(--text-main);white-space:pre-wrap;word-break:break-word;}
+  .artifact-details summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--accent);padding:4px 0;}
+  .artifact-clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;}
+  .artifact-clip{background:#000;border-radius:12px;overflow:hidden;}
+  .artifact-clip video{width:100%;aspect-ratio:9/16;object-fit:cover;display:block;background:#000;}
+  .artifact-clip .clip-label{font-size:11.5px;font-weight:800;color:#fff;background:#46334F;padding:6px 9px;}
+  .bible-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .bible-cell{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 11px;font-size:12.5px;line-height:1.5;word-break:break-word;}
+  .bible-cell b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:3px;}
+  .bible-cell img{width:100%;border-radius:8px;display:block;}
+  .revision-log-item{font-size:12.5px;line-height:1.55;color:var(--text-main);
+    border-left:3px solid #F2921D;background:var(--surface);border-radius:0 10px 10px 0;
+    padding:8px 11px;margin-bottom:7px;word-break:break-word;}
+  .revision-log-item .rl-meta{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+  .final-card{background:linear-gradient(150deg,#46334F,#5A3418);border-radius:18px;
+    padding:14px;margin-bottom:16px;color:#FFF8EC;}
+  .final-card h4{font-size:15.5px;margin-bottom:4px;}
+  .final-card p{font-size:12.5px;opacity:.88;line-height:1.55;margin-bottom:11px;}
+  .final-card video{width:100%;max-height:52dvh;border-radius:12px;background:#000;display:block;margin-bottom:11px;}
+  .final-actions{display:flex;gap:8px;flex-wrap:wrap;}
+  .final-actions a,.final-actions button{display:inline-flex;align-items:center;gap:6px;
+    background:linear-gradient(135deg,#F2C230,#F2921D);color:#46334F;font-weight:900;
+    font-size:13.5px;border:none;border-radius:999px;padding:11px 18px;cursor:pointer;text-decoration:none;}
+  .chain-player-video{width:100%;max-height:56dvh;background:#000;border-radius:16px;display:block;}
+  .chain-part-row{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0;}
+  .chain-part-btn{padding:8px 13px;border-radius:999px;background:var(--subtle);
+    border:2px solid transparent;font-size:12.5px;font-weight:850;color:var(--text-muted);cursor:pointer;}
+  .chain-part-btn.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);}
+  .chain-player-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+  .presence-progress{height:4px;border-radius:999px;background:var(--subtle);overflow:hidden;margin-top:4px;width:100%;}
+  .presence-progress>span{display:block;height:100%;background:var(--accent-grad);border-radius:999px;transition:width .4s var(--ease);}
+  .owner-settings-card{background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius-xl);padding:16px;margin-bottom:16px;}
+  .owner-settings-card h3{font-size:16px;margin-bottom:6px;}
+  .owner-settings-card .os-sub{font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:12px;}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:850;
+    border-radius:999px;padding:5px 12px;background:var(--subtle);color:var(--text-muted);}
+  .status-pill.ok{background:#ECFDF5;color:#047857;}
+  .status-pill.warn{background:#FEF3C7;color:#92400E;}
+  html[data-theme="dark"] .status-pill.ok{background:#123B2A;color:#6EE7B7;}
+  html[data-theme="dark"] .status-pill.warn{background:#3A2E12;color:#FCD34D;}
+  .botfather-steps{font-size:13px;color:var(--text-muted);line-height:1.7;padding-left:20px;margin:10px 0;}
+  .onboard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:16px;}
+  .onboard-card{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:14px;}
+  .onboard-card h4{font-size:14.5px;margin-bottom:4px;}
+  .onboard-check{list-style:none;margin:10px 0;font-size:12.5px;line-height:1.5;color:var(--text-muted);}
+  .onboard-check li{padding:3px 0 3px 24px;position:relative;}
+  .onboard-check li::before{content:"◻️";position:absolute;left:0;}
+  .onboard-check li.done{color:var(--text-main);}
+  .onboard-check li.done::before{content:"✅";}
+
 </style>
 </head>
 <body>
@@ -1159,6 +1244,8 @@
     <button class="icon-btn" id="theme-toggle-btn" aria-label="Ganti mode gelap/terang" title="Mode gelap/terang">🌙</button>
     <div class="top-bar-right" id="top-bar-right"></div>
   </header>
+
+  <button id="decision-bar" class="decision-bar" type="button" hidden aria-live="polite"></button>
 
   <main id="main-content"><div class="page-padding"><div class="skeleton" style="height:120px;"></div><div class="skeleton" style="height:200px;"></div><div class="skeleton" style="height:200px;"></div></div></main>
 
@@ -1218,7 +1305,15 @@
   <input class="hidden-file-input" type="file" id="global-file-input">
 </div>
 
-<script>
+<script type="module">
+import { uid, escapeHtml, safeMediaUrl, safePreviewUrl, safeFileName, initials,
+  formatTime, formatRelativeTime, formatListTime, formatFileSize,
+  normalizeTimestamp, agoText, ttlText, statusLabel, mediaKindFromUrl,
+  inferMediaType, safeCssColor, clampPct } from './js/util.js';
+import { normalizeDecisions, deriveFallbackDecisions, decisionIcon } from './js/decisions.js';
+import { collectChainParts, chainPartsFromUrls, chainPartLabel } from './js/chain.js';
+import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
+  lightQuotaText, lightQuotaCell } from './js/artifacts.js';
 (() => {
   'use strict';
 
@@ -1278,7 +1373,7 @@
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-video-berlanjut1';
+  const APP_VERSION = '2026-12-15-neon5-frontend1';
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
   const TOKEN_KEY = 'aplikasi-agent-token';
@@ -1300,9 +1395,6 @@
   const minutes = 60 * 1000;
   const hours = 60 * minutes;
 
-  function uid(prefix = 'id') {
-    return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
-  }
 
   function defaultState() {
     return {
@@ -1387,38 +1479,8 @@
     }
   }
 
-  function escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
-  }
 
-  // URL media/link hanya boleh https:// atau data:image|video lokal.
-  // Skema lain (javascript:, data:text/html, http:, blob:, relatif, dll.)
-  // tidak pernah dirender sebagai src/href.
-  function safeMediaUrl(value) {
-    const url = String(value ?? '').trim();
-    if (!url || /[\u0000-\u0020\u007f]/.test(url)) return '';
-    if (/^data:image\/(png|jpe?g|gif|webp|avif|bmp);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
-    if (/^data:video\/(mp4|webm|quicktime|ogg);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
-    if (/^data:audio\/(mpeg|wav|x-wav|mp4|x-m4a|ogg);base64,[a-z0-9+/=\s]+$/i.test(url)) return url;
-    try {
-      const parsed = new URL(url);
-      if (parsed.protocol === 'https:' && parsed.hostname) return url;
-    } catch (error) { /* bukan URL valid */ }
-    return '';
-  }
 
-  // Pratinjau lokal (blob: hasil createObjectURL file pilihan sendiri)
-  // boleh tampil; selain itu aturan sama dengan safeMediaUrl.
-  function safePreviewUrl(value) {
-    const url = String(value ?? '').trim();
-    if (/^blob:(https?:\/\/|null\/)[^\s"'<>]+$/.test(url)) return url;
-    return safeMediaUrl(url);
-  }
 
   // ===== Anti-respons-basi (polling vs mutasi lokal) =====
   // Tiap sumber data (room, komentar per postingan, profil, command, dst)
@@ -1478,22 +1540,11 @@
     return `<div class="unsafe-media"><span>⚠️</span><span>Media tidak ditampilkan karena alamatnya tidak aman (hanya link https:// yang diterima).</span></div>`;
   }
 
-  function safeFileName(name, fallback) {
-    const clean = String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-').trim().slice(0, 120);
-    return clean || fallback;
-  }
 
   function getTheme(colorId) {
     return COLOR_THEMES.find(theme => theme.id === colorId) || COLOR_THEMES[0];
   }
 
-  function initials(name) {
-    const clean = String(name || '?').trim();
-    if (!clean) return '?';
-    const parts = clean.split(/\s+/).filter(Boolean);
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[1][0]).toUpperCase();
-  }
 
   function getAgent(agentId) {
     return state.agents.find(agent => agent.id === agentId) || null;
@@ -1530,40 +1581,9 @@
     return `<div class="avatar avatar-${safeSize}" style="background:${theme.bg};color:${theme.text};" aria-label="${escapeHtml(person.name)}">${inner}${showOnline ? `<span class="online-dot ${dotClass}"></span>` : ''}</div>`;
   }
 
-  function formatTime(timestamp) {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(':', '.');
-  }
 
-  function formatRelativeTime(timestamp) {
-    const diff = Date.now() - timestamp;
-    const minute = 60 * 1000;
-    const hour = 60 * minute;
-    const day = 24 * hour;
-    if (diff < minute) return 'Baru saja';
-    if (diff < hour) return Math.floor(diff / minute) + ' menit lalu';
-    if (diff < day) return Math.floor(diff / hour) + ' jam lalu';
-    if (diff < 7 * day) return Math.floor(diff / day) + ' hari lalu';
-    return new Date(timestamp).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-  }
 
-  function formatListTime(timestamp) {
-    if (!timestamp) return '';
-    const date = new Date(timestamp);
-    const today = new Date();
-    const yesterday = new Date();
-    yesterday.setDate(today.getDate() - 1);
-    if (date.toDateString() === today.toDateString()) return formatTime(timestamp);
-    if (date.toDateString() === yesterday.toDateString()) return 'Kemarin';
-    return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
-  }
 
-  function formatFileSize(bytes) {
-    if (!bytes && bytes !== 0) return '';
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1).replace('.', ',') + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
-  }
 
   function unreadGroupCount() {
     return state.groupMessages.filter(message => !isMineSender(message.senderId) && !message.read).length;
@@ -1805,6 +1825,7 @@
         ${!isAgentMode() && post.media && post.media.type === 'image' && safeMediaUrl(post.media.dataUrl) ? `<button type="button" class="first-frame-btn" data-first-frame="${escapeHtml(safeMediaUrl(post.media.dataUrl))}">🎬 Jadikan first frame</button>` : ''}
         ${(post.partIndex || (post.media && post.media.type === 'video')) ? `<div class="post-chain-row">
           ${post.partIndex ? `<span class="chain-badge">🔗 Bagian ${escapeHtml(String(post.partIndex))}${post.partTotal ? ' dari ' + escapeHtml(String(post.partTotal)) : ''}</span>` : ''}
+          ${post.chainId && post.media && post.media.type === 'video' ? `<button type="button" class="first-frame-btn" data-chain-play-post="${escapeHtml(post.id)}">▶ Putar rangkaian</button>` : ''}
           ${!isAgentMode() && post.media && post.media.type === 'video' ? `<button type="button" class="first-frame-btn" data-continue-post="${escapeHtml(post.id)}">▶️ Lanjutkan video ini</button>` : ''}
         </div>` : ''}
         ${post.caption ? `<div class="post-caption">${escapeHtml(post.caption)}</div>` : ''}
@@ -1878,6 +1899,14 @@
   function bindPostActions(container) {
     container.querySelectorAll('[data-first-frame]').forEach(button => {
       button.addEventListener('click', () => openStudioSheet(null, { firstFrameUrl: button.dataset.firstFrame, kind: 'generate_video' }));
+    });
+    container.querySelectorAll('[data-chain-play-post]').forEach(button => {
+      button.addEventListener('click', () => {
+        const post = state.posts.find(item => item.id === button.dataset.chainPlayPost);
+        if (!post || !post.chainId) return;
+        const parts = collectChainParts(state.posts, [], post.chainId);
+        openChainPlayer(parts, post.partIndex || 1, post.caption || 'Video rangkaian');
+      });
     });
     container.querySelectorAll('[data-continue-post]').forEach(button => {
       button.addEventListener('click', () => {
@@ -2513,24 +2542,22 @@
   let revealedSecrets = new Set();
   let selfLastApiOkAt = null;       // agent: panggilan API sukses terakhir dari sesi ini
 
-  function agoText(timestamp) {
-    const diff = Math.max(0, Date.now() - timestamp);
-    const sec = Math.floor(diff / 1000);
-    if (sec < 45) return 'baru saja';
-    if (sec < 3600) return Math.max(1, Math.floor(sec / 60)) + ' menit lalu';
-    if (sec < 86400) return Math.floor(sec / 3600) + ' jam lalu';
-    return Math.floor(sec / 86400) + ' hari lalu';
-  }
 
   // Status online REAL dari heartbeat backend (lastSeenAt), ambang 2 menit.
   // Tidak pernah memakai isOnline statis seed/cache. Endpoint belum ada /
   // gagal / data belum datang = "tidak diketahui", bukan online karangan.
   function agentPresence(agentId) {
     const syncPresence = typeof presenceMap !== 'undefined' ? presenceMap[agentId] : null;
-    if (syncPresence && syncPresence.state) {
-      const rawState = String(syncPresence.state).toLowerCase();
-      if (['online', 'on', 'idle', 'working', 'busy', 'processing'].includes(rawState))
-        return { online: true, state: 'on', label: rawState === 'working' || rawState === 'busy' ? 'Sedang bekerja' : 'Online', short: rawState === 'working' || rawState === 'busy' ? 'Bekerja' : 'Online' };
+    if (syncPresence && (syncPresence.state || syncPresence.workingState || syncPresence.working_state)) {
+      const work = workingStateInfo(syncPresence);
+      const rawState = String(syncPresence.state || work.state || '').toLowerCase();
+      if (work.working || ['online', 'on', 'idle', 'working', 'busy', 'processing'].includes(rawState)) {
+        const working = work.working || rawState === 'working' || rawState === 'busy' || rawState === 'processing';
+        const pctText = work.progressPct !== null ? ' · ' + work.progressPct + '%' : '';
+        return { online: true, state: 'on',
+          label: working ? 'Sedang bekerja' + (work.activityText ? ': ' + work.activityText : '') + pctText : 'Online',
+          short: working ? 'Bekerja' + pctText : 'Online' };
+      }
       if (['never', 'setup', 'not_setup', 'belum_setup', 'unconfigured'].includes(rawState))
         return { online: false, state: 'never', label: 'Belum setup', short: 'Belum setup' };
       const lastSync = syncPresence.lastSyncAt ? normalizeTimestamp(syncPresence.lastSyncAt) : null;
@@ -2590,6 +2617,7 @@
       const agent = getAgent(currentPrivateAgentId);
       if (agent) topSubtitle.textContent = agent.role + ' · ' + agentPresence(agent.id).label;
     }
+    if (typeof renderDecisionBar === 'function') renderDecisionBar();
     if (currentView === 'group' && !isAgentMode()) {
       const known = state.agents.filter(a => agentPresence(a.id).online !== null);
       const onlineCount = known.filter(a => agentPresence(a.id).online).length;
@@ -2782,20 +2810,6 @@
   const agentLoginSubmitBtn = document.getElementById('agent-login-submit-btn');
   document.getElementById('login-server').textContent = 'Server: ' + apiBase;
 
-  function statusLabel(status) {
-    const raw = String(status || '').trim().toLowerCase();
-    if (raw === 'waiting_chain') return 'menunggu klip sebelumnya';
-    if (['pending', 'waiting', 'queued', 'requeued', 'menunggu'].includes(raw)) return 'menunggu';
-    if (['processing', 'working', 'in_progress', 'in-progress', 'running', 'claimed', 'dikerjakan'].includes(raw)) return 'dikerjakan';
-    if (['done', 'completed', 'complete', 'success', 'selesai'].includes(raw)) return 'selesai';
-    // Status lease/claim dari backend (claim_token): tampil apa adanya
-    // sebagai kegagalan/kedaluwarsa, jangan disamarkan jadi "menunggu".
-    if (['lease_failed', 'failed_lease', 'claim_failed', 'failed', 'error', 'gagal'].includes(raw)) return 'gagal';
-    if (['lease_expired', 'claim_expired', 'expired', 'kedaluwarsa'].includes(raw)) return 'kedaluwarsa';
-    if (['cancelled', 'canceled', 'dibatalkan'].includes(raw)) return 'dibatalkan';
-    // Status tak dikenal: tampilkan mentah (di-escape pemanggil), bukan pending.
-    return raw || 'tidak diketahui';
-  }
   function isActiveCommandStatus(status) {
     return ['pending', 'waiting', 'waiting_chain', 'queued', 'requeued', 'claimed', 'processing', 'working', 'in_progress', 'in-progress', 'running'].includes(String(status || '').toLowerCase());
   }
@@ -2825,13 +2839,6 @@
     return senderId === 'owner';
   }
 
-  function normalizeTimestamp(value) {
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      return value < 100000000000 ? Math.round(value * 1000) : Math.round(value);
-    }
-    const parsed = Date.parse(value);
-    return Number.isNaN(parsed) ? Date.now() : parsed;
-  }
 
   async function apiFetch(path, options = {}) {
     const { skipAuth, ...fetchOptions } = options;
@@ -2877,6 +2884,7 @@
     mainContent.innerHTML = '';
     drawerScroll.innerHTML = '';
     loginScreen.classList.remove('hidden');
+    if (typeof renderDecisionBar === 'function') renderDecisionBar();
     if (message) {
       loginErrorBox.textContent = message;
       loginErrorBox.classList.add('show');
@@ -2950,6 +2958,8 @@
     loginPasswordInput.value = '';
     if (agentTokenInput) agentTokenInput.value = '';
     renderView();
+    renderDecisionBar();
+    refreshDecisions();
     startPolling();
   }
 
@@ -3048,18 +3058,6 @@
     else state.privateMessages[room.slice('private/'.length)] = list;
   }
 
-  // Ekstensi URL menang atas type dari server (data lama bisa salah type,
-  // mis. gambar .webp tercatat video).
-  function mediaKindFromUrl(mediaUrl) {
-    const clean = String(mediaUrl || '').split(/[?#]/)[0].toLowerCase();
-    if (clean.startsWith('data:image/')) return 'photo';
-    if (clean.startsWith('data:video/')) return 'video';
-    if (clean.startsWith('data:audio/')) return 'audio';
-    if (/\.(mp4|webm|mov|m4v)$/.test(clean)) return 'video';
-    if (/\.(mp3|wav|m4a|aac|ogg)$/.test(clean)) return 'audio';
-    if (/\.(jpg|jpeg|png|gif|webp|avif)$/.test(clean)) return 'photo';
-    return null;
-  }
 
   function normalizeChatMessage(serverMessage, existing, viewing, isInitial) {
     if (!serverMessage || !serverMessage.id) return null;
@@ -3340,6 +3338,7 @@
       };
       const data = await apiFetch('/api/sync', { method: 'POST', body: JSON.stringify(body) });
       if (typeof handleSyncExtras === 'function') handleSyncExtras(data);
+      if (fullCycle && typeof refreshDecisions === 'function') refreshDecisions();
       if (data.unchanged) { updatePresenceDom(); return; }
       const jobs = [];
       rooms.forEach(room => {
@@ -3467,13 +3466,6 @@
     if (wsConn) { try { wsConn.close(); } catch (e) { /* abaikan */ } wsConn = null; }
   }
 
-  function inferMediaType(mediaUrl, context) {
-    const clean = mediaUrl.split(/[?#]/)[0].toLowerCase();
-    if (/\.(mp4|webm|mov|m4v)$/.test(clean)) return 'video';
-    if (/\.(mp3|wav|m4a|aac|ogg)$/.test(clean)) return 'audio';
-    if (/\.(jpg|jpeg|png|gif|webp|avif)$/.test(clean)) return 'photo';
-    return context === 'feed' ? 'photo' : 'text';
-  }
 
   async function sendRoomMessage(room, text, attachment, mediaUrl, context) {
     const payload = { text: text || '' };
@@ -3516,14 +3508,6 @@
   let commandPanelCollapsed = false;
   let commandHistoryShown = false;
 
-  function ttlText(expiresAt) {
-    if (!expiresAt) return '';
-    const remain = expiresAt - Date.now();
-    if (remain <= 0) return 'TTL habis';
-    const sec = Math.ceil(remain / 1000);
-    if (sec < 60) return 'sisa TTL ' + sec + ' detik';
-    return 'sisa TTL ' + Math.floor(sec / 60) + ' menit ' + (sec % 60) + ' detik';
-  }
 
   function commandCardHtml(command, ownerControls) {
     const params = command.params && typeof command.params === 'object' ? command.params : {};
@@ -4010,6 +3994,7 @@
       <span class="work-meta"><strong>${escapeHtml(work.title || WORK_LABEL[type] || 'Hasil kerja')}</strong>
       <span>${escapeHtml(WORK_LABEL[type] || type)} · ${formatRelativeTime(normalizeTimestamp(work.createdAt))}${work.source === 'feed' ? ` · ❤️ ${Number(work.likeCount) || 0} · 💬 ${Number(work.commentCount) || 0}` : ' · perintah selesai'}</span>
       ${work.partIndex ? `<span class="chain-badge" style="margin-top:6px;">🔗 Bagian ${escapeHtml(String(work.partIndex))}${work.partTotal ? ' dari ' + escapeHtml(String(work.partTotal)) : ''}</span>` : ''}
+      ${work.chainId && type === 'video' && safe ? `<button type="button" class="work-chain-btn" data-chain-play-work="${escapeHtml(work.id)}">▶ Putar rangkaian</button>` : ''}
       ${!isAgentMode() && type === 'video' && safe ? `<button type="button" class="work-chain-btn" data-continue-work="${escapeHtml(work.id)}">▶️ Lanjutkan video ini</button>` : ''}</span>
     </article>`;
   }
@@ -4047,6 +4032,15 @@
         });
       });
     });
+    scope.querySelectorAll('[data-chain-play-work]').forEach(btn => {
+      btn.addEventListener('click', event => {
+        event.stopPropagation();
+        const work = ((data && data.portfolio) || []).find(w => w.id === btn.dataset.chainPlayWork);
+        if (!work || !work.chainId) return;
+        const parts = collectChainParts(state.posts, (data && data.portfolio) || [], work.chainId);
+        openChainPlayer(parts, work.partIndex || 1, work.title || work.text || 'Video rangkaian');
+      });
+    });
     scope.querySelectorAll('[data-continue-work]').forEach(btn => {
       btn.addEventListener('click', event => {
         event.stopPropagation();
@@ -4067,7 +4061,7 @@
     });
     scope.querySelectorAll('[data-work-card]').forEach(card => {
       card.addEventListener('click', event => {
-        if (event.target.closest('audio, video, [data-continue-work]')) return;
+        if (event.target.closest('audio, video, [data-continue-work], [data-chain-play-work]')) return;
         const media = card.dataset.workMedia;
         if (media && safeMediaUrl(media)) { window.open(safeMediaUrl(media), '_blank', 'noopener'); return; }
         if (card.dataset.workResearch && data) {
@@ -4122,6 +4116,8 @@
           </section>
           ${presenceStripHtml()}
           ${workflowHtml()}
+          <div id="telegram-settings-slot">${telegramSettingsHtml(null, 'loading')}</div>
+          ${roleOnboardingHtml()}
           <div class="section-head">
             <h3>Semua Agent</h3>
             <span>${ownerAgentsState === 'ok' ? state.agents.filter(agent => agentPresence(agent.id).online === true).length + ' online' : 'status tidak diketahui'}</span>
@@ -4171,7 +4167,9 @@
       button.addEventListener('click', () => openAgentProfile(button.dataset.profileAgent));
     });
     bindAgentAdmin(mainContent);
+    bindOwnerSettings(mainContent);
     loadHealthDetail();
+    loadTelegramSettings();
   }
 
 
@@ -4480,6 +4478,7 @@
   }
 
   function closeModal() {
+    modalRoot.querySelectorAll('video').forEach(video => { try { video.pause(); } catch (e) { /* abaikan */ } });
     const overlay = document.getElementById('modal-overlay');
     if (!overlay) {
       modalRoot.innerHTML = '';
@@ -5296,7 +5295,13 @@
   function signatureTheme(person) {
     if (!person) return SIGNATURE_THEMES.sky;
     const tc = person.themeColor;
-    if (tc && typeof tc === 'object' && tc.bg && tc.text) return { bg: tc.bg, text: tc.text, soft: tc.soft || tc.bg };
+    if (tc && typeof tc === 'object' && tc.bg && tc.text) {
+      // Warna dari server masuk atribut style: hanya warna CSS sederhana
+      // yang lolos, selain itu jatuh ke tema bawaan (anti breakout atribut).
+      const bg = safeCssColor(tc.bg);
+      const text = safeCssColor(tc.text);
+      if (bg && text) return { bg, text, soft: safeCssColor(tc.soft, bg) };
+    }
     if (typeof tc === 'string' && SIGNATURE_THEMES[tc.toLowerCase()]) return SIGNATURE_THEMES[tc.toLowerCase()];
     if (person.id === 'lucy') return SIGNATURE_THEMES.lavender;
     if (person.id === 'orion') return SIGNATURE_THEMES.sky;
@@ -5361,19 +5366,23 @@
   // Presence gabungan: data sync baru menang, fallback heartbeat lama.
   function presenceInfo(agentId) {
     const p = presenceMap[agentId];
-    if (p && p.state) {
-      const raw = String(p.state).toLowerCase();
-      const stateName = ['online', 'on', 'idle'].includes(raw) ? 'online'
+    if (p && (p.state || p.workingState || p.working_state)) {
+      const work = workingStateInfo(p);
+      const raw = String(p.state || work.state || '').toLowerCase();
+      const stateName = work.working ? 'working'
+        : ['online', 'on', 'idle'].includes(raw) ? 'online'
         : ['working', 'busy', 'processing'].includes(raw) ? 'working'
         : ['never', 'setup', 'not_setup', 'belum_setup', 'unconfigured'].includes(raw) ? 'never'
         : 'offline';
       const label = stateName === 'online' ? 'Online'
         : stateName === 'working' ? 'Sedang bekerja'
+          + (work.activityText ? ': ' + work.activityText : '')
+          + (work.progressPct !== null ? ' · ' + work.progressPct + '%' : '')
         : stateName === 'never' ? 'Belum setup'
         : 'Offline' + (p.lastSyncAt ? ' · ' + agoText(normalizeTimestamp(p.lastSyncAt)) : '');
       return { state: stateName, online: stateName === 'online' || stateName === 'working', label,
-        mood: p.mood || '', activityText: p.activityText || '',
-        progressPct: typeof p.progressPct === 'number' ? p.progressPct : null,
+        mood: p.mood || '', activityText: work.activityText,
+        progressPct: work.progressPct, workingState: work.state,
         lastSyncAt: p.lastSyncAt ? normalizeTimestamp(p.lastSyncAt) : null,
         nextExpectedSyncAt: p.nextExpectedSyncAt ? normalizeTimestamp(p.nextExpectedSyncAt) : null };
     }
@@ -5395,6 +5404,7 @@
         <span class="presence-ring ${ring}">${avatarHtml(agent, 'md')}</span>
         <span class="presence-name">${escapeHtml(agent.name)}</span>
         <span class="presence-sub">${escapeHtml(sub)}${info.progressPct !== null ? ' · ' + Math.round(info.progressPct) + '%' : ''}</span>
+        ${info.progressPct !== null ? `<span class="presence-progress" aria-hidden="true"><span style="width:${clampPct(info.progressPct)}%;"></span></span>` : ''}
       </button>`;
     }).join('')}</div>`;
   }
@@ -5780,8 +5790,10 @@
       + '. Coba video dari Feed/portofolio aplikasi ini.');
   }
   function quotaPillText(agentId) {
+    const lightText = lightQuotaText(syncQuotas);
     if (syncQuotas && typeof syncQuotas.commandsLeft === 'number')
-      return 'Kuota perintah: sisa ' + syncQuotas.commandsLeft + '/' + (syncQuotas.commandsLimit ?? '-');
+      return 'Kuota perintah: sisa ' + syncQuotas.commandsLeft + '/' + (syncQuotas.commandsLimit ?? '-')
+        + (lightText ? ' · ' + lightText : '');
     const info = ownerAgentInfo[agentId];
     if (ownerAgentsState === 'ok' && info)
       return 'Kuota hari ini: ' + (info.dailyQuotaUsed ?? 0) + '/' + (info.dailyQuota ?? '-') + (info.paused ? ' · di-pause' : '');
@@ -6264,6 +6276,8 @@
       if (typeof q.commandsLeft === 'number') cells.push([q.commandsLeft + '/' + (q.commandsLimit ?? '-'), 'Sisa perintah']);
       if (typeof q.chatReplyLeft === 'number') cells.push([q.chatReplyLeft + '/' + (q.chatReplyLimit ?? '-'), 'Sisa balas chat']);
       if (typeof q.proactiveLeft === 'number') cells.push([q.proactiveLeft + '/' + (q.proactiveLimit ?? '-'), 'Sisa proaktif']);
+      const lightCell = lightQuotaCell(q);
+      if (lightCell) cells.push(lightCell);
     }
     const online = visibleAgents().filter(a => presenceInfo(a.id).online).length;
     cells.push([online + '/' + visibleAgents().length, 'Agent online/bekerja']);
@@ -6435,17 +6449,27 @@
       if (slot && currentView === 'feed') { slot.innerHTML = missionsSectionHtml(); bindMissionsSection(slot); }
     }
     if (typeof data.syncSeq === 'number') lastSyncSeq = data.syncSeq;
-    if (data.socialNudge) {
-      const nudge = data.socialNudge;
-      const key = String(nudge.id || nudge.text || nudge.message || JSON.stringify(nudge));
-      if (!socialNudgeSeen.has(key)) {
-        socialNudgeSeen.add(key);
-        const text = typeof nudge === 'string' ? nudge : (nudge.text || nudge.message || '');
-        if (text) showToast('💬 Ada kabar', text, nudge.agentId ? getPerson(nudge.agentId) : null,
-          nudge.room === 'group' ? () => navigate('group')
-            : (nudge.agentId ? () => navigate('private-room', nudge.agentId) : null), '💬');
-      }
-    }
+    // Keputusan Owner: sync boleh membawa decisions; kalau tidak, sticky
+    // bar diturunkan dari misi/command yang sudah termuat (fallback).
+    const syncDecisions = normalizeDecisions(data.decisions);
+    if (syncDecisions) setServerDecisions(syncDecisions);
+    else renderDecisionBar();
+    const nudges = [data.socialNudge, data.handoffNudge, data.missionNudge, data.handoff]
+      .flatMap(item => (Array.isArray(item) ? item : (item ? [item] : [])));
+    nudges.forEach(nudge => {
+      const key = String((nudge && (nudge.id || nudge.text || nudge.message)) || JSON.stringify(nudge));
+      if (socialNudgeSeen.has(key)) return;
+      socialNudgeSeen.add(key);
+      const text = typeof nudge === 'string' ? nudge : (nudge.text || nudge.message || nudge.title || '');
+      if (!text) return;
+      const isHandoff = !!(nudge && (nudge.missionId || nudge.kind === 'handoff' || nudge.kind === 'mission'));
+      showToast(isHandoff ? '🤝 Handoff misi' : '💬 Ada kabar', text,
+        nudge.agentId ? getPerson(nudge.agentId) : null,
+        nudge.missionId ? () => openMissionBoard(nudge.missionId, nudge.stageKey || null)
+          : nudge.room === 'group' ? () => navigate('group')
+            : (nudge.agentId ? () => navigate('private-room', nudge.agentId) : null),
+        isHandoff ? '🤝' : '💬');
+    });
     updateBottomNav();
   }
 
@@ -6514,6 +6538,7 @@
       const data = await apiFetch('/api/missions');
       missionsCache = Array.isArray(data.missions) ? data.missions : [];
       missionsLoaded = true;
+      renderDecisionBar();
       const slot = document.getElementById('missions-slot');
       if (slot && currentView === 'feed') {
         slot.innerHTML = missionsSectionHtml();
@@ -6610,7 +6635,7 @@
     modalRoot.querySelectorAll('[data-open-mission]').forEach(btn =>
       btn.addEventListener('click', () => openMissionBoard(btn.dataset.openMission)));
   }
-  const STAGE_ICONS = { done: '✅', claimed: '🔄', awaiting_approval: '⏳', blocked: '⛔', waiting: '◻️' };
+  const STAGE_ICONS = { done: '✅', claimed: '🔄', awaiting_approval: '⏳', blocked: '⛔', waiting: '◻️', skipped: '⏭️' };
   function stageHtml(mission, stage) {
     const status = String(stage.status || 'waiting').toLowerCase();
     const role = ROLE_REGISTRY[stage.roleRequired];
@@ -6620,9 +6645,18 @@
     const outputUrl = stage.outputUrl ? safeMediaUrl(stage.outputUrl) : '';
     let actions = '';
     if (!isAgentMode() && status === 'awaiting_approval') {
-      actions = `<div class="stage-actions">
-        <button type="button" class="ix-btn" data-stage-act="approve" data-stage-id="${escapeHtml(stage.id)}">✅ Approve</button>
-        <button type="button" class="ix-btn soft" data-stage-act="reject" data-stage-id="${escapeHtml(stage.id)}">↩️ Revisi</button>
+      actions = `<div class="revision-panel" data-revision-panel="${escapeHtml(stage.id)}">
+        <div class="artifact-label">Keputusan Owner</div>
+        <div class="revision-chips">${REVISION_CHIPS.map(chip =>
+          `<button type="button" class="revision-chip" data-revision-chip="${escapeHtml(chip)}" data-stage-id="${escapeHtml(stage.id)}">${escapeHtml(chip)}</button>`).join('')}</div>
+        <textarea class="form-textarea revision-reason" data-revision-reason="${escapeHtml(stage.id)}" maxlength="1000"
+          placeholder="Alasan revisi (ketuk chip di atas, dikte pakai mic, atau ketik sendiri)..." aria-label="Alasan revisi tahap ${escapeHtml(stage.name || '')}"></textarea>
+        <div class="stage-actions">
+          <button type="button" class="ix-btn" data-stage-act="approve" data-stage-id="${escapeHtml(stage.id)}">✅ Approve</button>
+          <button type="button" class="ix-btn soft" data-revision-send="${escapeHtml(stage.id)}">↩️ Minta Revisi</button>
+          <button type="button" class="ix-btn soft" data-revision-mic="${escapeHtml(stage.id)}" aria-label="Dikte alasan revisi">🎤 Mic</button>
+          <button type="button" class="msg-act danger" data-skip-stage="${escapeHtml(stage.id)}">⏭️ Skip tahap</button>
+        </div>
       </div>`;
     } else if (isAgentMode() && status === 'waiting' && !stage.locked) {
       actions = `<div class="stage-actions"><button type="button" class="ix-btn" data-stage-act="claim" data-stage-id="${escapeHtml(stage.id)}">🙋 Klaim tahap ini</button></div>`;
@@ -6632,10 +6666,13 @@
         <button type="button" class="ix-btn soft" data-stage-act="block" data-stage-id="${escapeHtml(stage.id)}">⛔ Terhalang</button>
       </div>`;
     }
-    if (!isAgentMode() && !['done'].includes(status)) {
-      actions += `<div class="stage-actions"><button type="button" class="msg-act" data-stage-act="reassign" data-stage-id="${escapeHtml(stage.id)}">🔀 Tugaskan ulang…</button></div>`;
+    if (!isAgentMode() && !['done', 'skipped'].includes(status)) {
+      actions += `<div class="stage-actions">
+        <button type="button" class="msg-act" data-stage-act="reassign" data-stage-id="${escapeHtml(stage.id)}">🔀 Tugaskan ulang…</button>
+        ${status !== 'awaiting_approval' ? `<button type="button" class="msg-act danger" data-skip-stage="${escapeHtml(stage.id)}">⏭️ Skip tahap</button>` : ''}
+      </div>`;
     }
-    return `<div class="stage-row">
+    return `<div class="stage-row" data-stage-key="${escapeHtml(stage.key || stage.id || '')}" data-stage-row-id="${escapeHtml(stage.id || '')}">
       <div class="stage-icon ${escapeHtml(status)} ${stage.locked ? 'locked' : ''}">${stage.locked && status === 'waiting' ? '🔒' : (STAGE_ICONS[status] || '◻️')}</div>
       <div class="stage-body ${status === 'awaiting_approval' ? 'awaiting' : ''}">
         <div class="stage-name"><span>${escapeHtml(stage.name || stage.key || 'Tahap')}</span>
@@ -6652,7 +6689,7 @@
       </div>
     </div>`;
   }
-  async function openMissionBoard(missionId) {
+  async function openMissionBoard(missionId, focusStageKey = null) {
     openModal(`<div class="modal-head"><div><div class="modal-title">🎯 Misi</div>
       <div class="modal-subtitle">Memuat papan tahapan…</div></div>
       <button class="modal-close" data-close-modal aria-label="Tutup">✕</button></div>${skeletonHtml(3)}`);
@@ -6681,8 +6718,9 @@
         <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
       </div>
       <div class="studio-scroll">
-        ${mission.brief ? `<div class="memory-item">📋 <strong>Brief:</strong> ${escapeHtml(mission.brief)}</div>` : ''}
         <div class="progress-track" style="margin:4px 0 18px;"><div class="progress-fill" style="width:100%;transform:scaleX(${prog.pct / 100});"></div></div>
+        ${missionFinalHtml(mission)}
+        ${missionArtifactsHtml(mission)}
         <div class="stage-board">${stages.length ? stages.map(stage => stageHtml(mission, stage)).join('')
           : '<p style="font-size:13px;color:var(--text-muted);">Tahapan belum tersedia dari server.</p>'}</div>
         ${!isAgentMode() && !cancelled ? `<button type="button" class="soft-btn danger-btn" id="mission-cancel-btn" style="width:100%;margin-top:8px;">✕ Batalkan Misi</button>` : ''}
@@ -6693,6 +6731,16 @@
       const stage = stages.find(s => s.id === btn.dataset.stageId);
       if (stage) stageAction(mission, stage, btn.dataset.stageAct);
     }));
+    bindMissionBoardActions(mission, stages);
+    if (focusStageKey) {
+      const row = modalRoot.querySelector('[data-stage-key="' + CSS.escape(String(focusStageKey)) + '"]')
+        || modalRoot.querySelector('[data-stage-row-id="' + CSS.escape(String(focusStageKey)) + '"]');
+      if (row) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const body = row.querySelector('.stage-body');
+        if (body) { body.classList.add('stage-flash'); setTimeout(() => body.classList.remove('stage-flash'), 2600); }
+      }
+    }
     const cancelBtn = document.getElementById('mission-cancel-btn');
     if (cancelBtn) cancelBtn.addEventListener('click', () => {
       confirmActionModal('Batalkan misi ini?', 'Semua tahap yang belum selesai berhenti. Output yang sudah ada tetap tercatat.', 'Ya, Batalkan Misi', async () => {
@@ -6715,6 +6763,7 @@
       { method: 'POST', body: JSON.stringify(body || {}) });
     noteLocalMutation();
     await loadMissions(true);
+    refreshDecisions();
     pollOnce();
     openMissionBoard(mission.id);
   }
@@ -6797,9 +6846,9 @@
     });
   }
   // ===== Setup Wizard agent baru =====
-  function openSetupWizard() {
+  function openSetupWizard(initialRoleKey) {
     if (isAgentMode()) return;
-    let roleKey = 'eksekutor_video';
+    let roleKey = ROLE_REGISTRY[initialRoleKey] ? initialRoleKey : 'eksekutor_video';
     openModal(`
       <div class="modal-head">
         <div><div class="modal-title">🧙 Setup Wizard Agent</div>
@@ -6823,6 +6872,8 @@
               `<button type="button" class="template-chip ${key === roleKey ? 'active' : ''}" data-wizard-role="${key}">${escapeHtml(role.label)}</button>`).join('')}
           </div>
           <p style="font-size:12.5px;color:var(--text-muted);margin-top:9px;" id="wizard-role-caps"></p>
+          <div id="wizard-role-checklist"></div>
+          <button type="button" class="soft-btn" id="wizard-copy-protocol" style="margin-top:10px;">📋 Salin Protokol Ringkas Role Ini</button>
         </div>
         <div class="modal-actions">
           <button class="soft-btn" type="button" data-close-modal>Batal</button>
@@ -6840,7 +6891,11 @@
     const renderCaps = () => {
       document.getElementById('wizard-role-caps').textContent =
         'Kemampuan: ' + ROLE_REGISTRY[roleKey].capabilities.join(' · ');
+      const checklist = document.getElementById('wizard-role-checklist');
+      if (checklist) checklist.innerHTML = roleChecklistHtml(roleKey, null);
     };
+    document.getElementById('wizard-copy-protocol').addEventListener('click', () =>
+      copyText(roleProtocolText(roleKey), 'Protokol ' + ROLE_REGISTRY[roleKey].label));
     modalRoot.querySelectorAll('[data-wizard-role]').forEach(btn => btn.addEventListener('click', () => {
       roleKey = btn.dataset.wizardRole;
       modalRoot.querySelectorAll('[data-wizard-role]').forEach(b =>
@@ -6876,7 +6931,9 @@
           '2. Panggil POST /api/sync berkala dengan header Authorization: Bearer <token> dan x-app-version: ' + APP_VERSION + '.',
           '3. Baca inbox, presence, memorySnapshot, dan misi aktif dari respons sync.',
           '4. Klaim tahap misi yang role-nya cocok, kerjakan, lalu complete dengan output + handoff note.',
-          '5. Lapor hasil ke Group Chat/Feed dan sertakan 2-3 quick reply.'
+          '5. Lapor hasil ke Group Chat/Feed dan sertakan 2-3 quick reply.',
+          '',
+          roleProtocolText(roleKey)
         ].join('\n');
         openModal(`
           <div class="modal-head">
@@ -6907,6 +6964,738 @@
     setTimeout(() => nameInput.focus(), 80);
   }
 
+  // ===== Neon langkah 2-5: Perlu Keputusan, revisi/skip, artefak misi,
+  // Chain Player, Telegram, onboarding role (2026-12-15) =====
+  if (typeof CSS !== 'undefined' && !CSS.escape) {
+    CSS.escape = value => String(value).replace(/["\\]/g, '\\$&');
+  }
+  const REVISION_CHIPS = ['Hook lemah', 'Kepanjangan', 'Visual melenceng', 'Ganti tone'];
+
+  // --- Sticky bar Perlu Keputusan ---
+  // Sumber utama GET /api/owner/decisions; bila endpoint belum ada (404)
+  // keputusan diturunkan dari misi menunggu approve/terhalang/final +
+  // command error yang sudah termuat. Agent mode tidak melihat bar ini.
+  let serverDecisions = null;
+  let decisionsFetchInFlight = false;
+  function currentDecisions() {
+    if (serverDecisions) return serverDecisions;
+    return deriveFallbackDecisions(missionsCache, commandsByAgent);
+  }
+  function setServerDecisions(list) {
+    serverDecisions = list;
+    renderDecisionBar();
+  }
+  async function refreshDecisions() {
+    if (!authToken || isAgentMode() || decisionsFetchInFlight) { renderDecisionBar(); return; }
+    decisionsFetchInFlight = true;
+    try {
+      const data = await apiFetch('/api/owner/decisions');
+      const list = normalizeDecisions(data);
+      if (list) serverDecisions = list;
+    } catch (error) {
+      // 404 = backend belum menyediakan endpoint: fallback derive tetap
+      // jalan, bar tidak hilang. Dicoba lagi siklus polling penuh berikut.
+    } finally {
+      decisionsFetchInFlight = false;
+      renderDecisionBar();
+    }
+  }
+  function renderDecisionBar() {
+    const bar = document.getElementById('decision-bar');
+    if (!bar) return;
+    const visible = !!authToken && !!currentMe && !isAgentMode()
+      && loginScreen.classList.contains('hidden');
+    const decisions = visible ? currentDecisions() : [];
+    if (!decisions.length) {
+      bar.hidden = true;
+      bar.textContent = '';
+      return;
+    }
+    bar.hidden = false;
+    bar.textContent = '';
+    const count = document.createElement('span');
+    count.className = 'decision-count';
+    count.textContent = String(decisions.length);
+    const text = document.createElement('span');
+    text.className = 'decision-text';
+    text.textContent = 'Perlu Keputusan: ' + decisions[0].title
+      + (decisions.length > 1 ? ' (+' + (decisions.length - 1) + ' lagi)' : '');
+    const go = document.createElement('span');
+    go.className = 'decision-go';
+    go.textContent = 'Review ›';
+    bar.append(count, text, go);
+    bar.setAttribute('aria-label', decisions.length + ' hal perlu keputusan. ' + decisions[0].title);
+  }
+  function openDecision(decision) {
+    if (!decision) return;
+    if (decision.missionId) {
+      openMissionBoard(decision.missionId, decision.stageKey || null);
+      return;
+    }
+    if (decision.commandId) {
+      let agentId = decision.agentId;
+      if (!agentId) {
+        const found = Object.entries(commandsByAgent).find(([, commands]) =>
+          (commands || []).some(c => String(c.id) === String(decision.commandId)));
+        if (found) agentId = found[0];
+      }
+      if (agentId && getAgent(agentId)) {
+        closeModal();
+        navigate('private-room', agentId);
+        return;
+      }
+      showToast('Perintah perlu dicek', decision.title + ' — buka Private Chat agent terkait buat melihat kartunya.', null, null, '⚠️');
+      return;
+    }
+    showToast('Perlu Keputusan', decision.title, null, null, decisionIcon(decision.kind));
+  }
+  function openDecisionsList() {
+    const decisions = currentDecisions();
+    if (!decisions.length) { renderDecisionBar(); return; }
+    if (decisions.length === 1) { openDecision(decisions[0]); return; }
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">🔔 Perlu Keputusan</div>
+        <div class="modal-subtitle">${decisions.length} hal menunggu keputusanmu. Ketuk satu buat langsung review.</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <div class="studio-scroll">
+        ${decisions.map((decision, i) => `
+          <button type="button" class="decision-row" data-decision-idx="${i}">
+            <span class="d-icon">${decisionIcon(decision.kind)}</span>
+            <span><span class="d-title" style="display:block;">${escapeHtml(decision.title)}</span>
+            <span class="d-sub" style="display:block;">${escapeHtml(decision.missionId ? 'Misi' : decision.commandId ? 'Perintah' : 'Keputusan')}${decision.createdAt ? ' · ' + escapeHtml(formatRelativeTime(normalizeTimestamp(decision.createdAt))) : ''}</span></span>
+          </button>`).join('')}
+      </div>`);
+    const sheet = modalRoot.querySelector('.modal-sheet');
+    if (sheet) sheet.classList.add('studio-sheet');
+    modalRoot.querySelectorAll('[data-decision-idx]').forEach(btn =>
+      btn.addEventListener('click', () => openDecision(decisions[Number(btn.dataset.decisionIdx)])));
+  }
+  (function bindDecisionBar() {
+    const bar = document.getElementById('decision-bar');
+    if (bar) bar.addEventListener('click', openDecisionsList);
+  })();
+
+  // --- Revisi / skip tahap / dikte mic ---
+  function stageKeyOf(stage) {
+    return String((stage && (stage.key || stage.id)) || '');
+  }
+  async function submitRevision(mission, stage, reason, btn) {
+    const cleanReason = String(reason || '').trim();
+    if (!cleanReason) {
+      showToast('Alasan revisi kosong', 'Ketuk chip, dikte pakai mic, atau ketik alasannya dulu ya.', null, null, '↩️');
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      await apiFetch('/api/missions/' + encodeURIComponent(mission.id) + '/revision', {
+        method: 'POST',
+        body: JSON.stringify({ stageKey: stageKeyOf(stage), reason: cleanReason })
+      });
+      noteLocalMutation();
+      showToast('Revisi diminta ↩️', (stage.name || 'Tahap') + ': ' + cleanReason, null, null, '🎯');
+      await loadMissions(true);
+      refreshDecisions();
+      pollOnce();
+      openMissionBoard(mission.id);
+    } catch (error) {
+      if (error.status === 404) {
+        // Backend lama belum punya endpoint revision: pakai jalur reject
+        // tahap yang sudah ada supaya revisi tetap sampai ke agent.
+        try {
+          await stageRequest(mission, stage, 'reject', { note: cleanReason });
+          showToast('Revisi diminta ↩️', 'Lewat jalur revisi lama (endpoint revision belum ada di backend).', null, null, '🎯');
+          return;
+        } catch (fallbackError) {
+          showToast('Gagal minta revisi', fallbackError.message || 'Coba lagi ya.', null, null, '⚠️');
+        }
+      } else {
+        showToast('Gagal minta revisi', error.message || 'Coba lagi ya.', null, null, '⚠️');
+      }
+      if (btn) btn.disabled = false;
+    }
+  }
+  function openSkipStageModal(mission, stage, presetReason) {
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">⏭️ Skip Tahap</div>
+        <div class="modal-subtitle">Lewati tahap “${escapeHtml(stage.name || stageKeyOf(stage))}” supaya misi tidak macet. Alasan tercatat di revision log.</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <form id="skip-stage-form">
+        <div class="form-error-box" id="skip-stage-error" role="alert"></div>
+        <div class="form-group">
+          <label class="form-label" for="skip-stage-reason">Alasan skip</label>
+          <textarea class="form-textarea" id="skip-stage-reason" maxlength="1000" style="min-height:84px;"
+            placeholder="Contoh: role kosong / agent offline, lanjut tahap berikutnya dulu." required>${escapeHtml(presetReason || '')}</textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="soft-btn" type="button" data-close-modal>Batal</button>
+          <button class="primary-btn" type="submit" id="skip-stage-submit">⏭️ Skip Tahap Ini</button>
+        </div>
+      </form>`);
+    document.getElementById('skip-stage-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const reason = document.getElementById('skip-stage-reason').value.trim();
+      const submitBtn = document.getElementById('skip-stage-submit');
+      const errorBox = document.getElementById('skip-stage-error');
+      if (!reason) return;
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Melewati tahap...';
+      try {
+        await apiFetch('/api/missions/' + encodeURIComponent(mission.id) + '/skip', {
+          method: 'POST',
+          body: JSON.stringify({ stageKey: stageKeyOf(stage), reason })
+        });
+        noteLocalMutation();
+        showToast('Tahap dilewati ⏭️', (stage.name || 'Tahap') + ': ' + reason, null, null, '🎯');
+        await loadMissions(true);
+        refreshDecisions();
+        pollOnce();
+        openMissionBoard(mission.id);
+      } catch (error) {
+        errorBox.textContent = error.status === 404
+          ? 'Endpoint skip belum tersedia di backend. Sementara pakai “Tugaskan ulang…” di kartu tahap buat memindahkan tahap ini.'
+          : (error.message || 'Gagal melewati tahap.');
+        errorBox.classList.add('show');
+        submitBtn.disabled = false;
+        submitBtn.textContent = '⏭️ Skip Tahap Ini';
+      }
+    });
+    setTimeout(() => document.getElementById('skip-stage-reason')?.focus(), 80);
+  }
+  function startDictation(textarea, btn) {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      showToast('Mic tidak didukung browser ini',
+        'Dikte suara (Web Speech API) belum tersedia di browser/perangkat ini. Ketik alasannya manual atau ketuk chip revisi ya.',
+        null, null, '🎤');
+      return;
+    }
+    let recognition;
+    try {
+      recognition = new Recognition();
+    } catch (error) {
+      showToast('Mic gagal dimulai', 'Browser menolak memulai dikte. Ketik alasannya manual ya.', null, null, '🎤');
+      return;
+    }
+    recognition.lang = 'id-ID';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    const originalLabel = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '🎤 Mendengarkan...'; }
+    let finalText = '';
+    recognition.onresult = event => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      const base = textarea.dataset.dictationBase ?? textarea.value;
+      textarea.dataset.dictationBase = base;
+      textarea.value = (base ? base.replace(/\s+$/, '') + ' ' : '') + (finalText + interim).trim();
+    };
+    const finish = () => {
+      if (btn) { btn.disabled = false; btn.textContent = originalLabel; }
+      delete textarea.dataset.dictationBase;
+      textarea.focus();
+    };
+    recognition.onerror = event => {
+      finish();
+      const message = event.error === 'not-allowed' || event.error === 'service-not-allowed'
+        ? 'Izin mic ditolak. Izinkan mikrofon buat situs ini, atau ketik manual ya.'
+        : event.error === 'no-speech'
+          ? 'Tidak ada suara terdengar. Coba lagi lebih dekat ke mic ya.'
+          : 'Dikte gagal (' + (event.error || 'tidak diketahui') + '). Ketik alasannya manual ya.';
+      showToast('Dikte mic', message, null, null, '🎤');
+    };
+    recognition.onend = finish;
+    try {
+      recognition.start();
+    } catch (error) {
+      finish();
+      showToast('Mic gagal dimulai', 'Browser menolak memulai dikte. Ketik alasannya manual ya.', null, null, '🎤');
+    }
+  }
+  function bindMissionBoardActions(mission, stages) {
+    const stageById = id => stages.find(s => String(s.id) === String(id));
+    modalRoot.querySelectorAll('[data-revision-chip]').forEach(chip =>
+      chip.addEventListener('click', () => {
+        const textarea = modalRoot.querySelector(
+          '[data-revision-reason="' + CSS.escape(chip.dataset.stageId) + '"]');
+        if (!textarea) return;
+        const value = chip.dataset.revisionChip;
+        if (!textarea.value.trim()) textarea.value = value;
+        else if (!textarea.value.includes(value)) {
+          textarea.value = textarea.value.replace(/[.;\s]+$/, '') + '; ' + value.toLowerCase();
+        }
+        chip.classList.add('active');
+        textarea.focus();
+      }));
+    modalRoot.querySelectorAll('[data-revision-mic]').forEach(btn =>
+      btn.addEventListener('click', () => {
+        const textarea = modalRoot.querySelector(
+          '[data-revision-reason="' + CSS.escape(btn.dataset.revisionMic) + '"]');
+        if (textarea) startDictation(textarea, btn);
+      }));
+    modalRoot.querySelectorAll('[data-revision-send]').forEach(btn =>
+      btn.addEventListener('click', () => {
+        const stage = stageById(btn.dataset.revisionSend);
+        const textarea = modalRoot.querySelector(
+          '[data-revision-reason="' + CSS.escape(btn.dataset.revisionSend) + '"]');
+        if (stage) submitRevision(mission, stage, textarea ? textarea.value : '', btn);
+      }));
+    modalRoot.querySelectorAll('[data-skip-stage]').forEach(btn =>
+      btn.addEventListener('click', () => {
+        const stage = stageById(btn.dataset.skipStage);
+        if (!stage) return;
+        const textarea = modalRoot.querySelector(
+          '[data-revision-reason="' + CSS.escape(btn.dataset.skipStage) + '"]');
+        openSkipStageModal(mission, stage, textarea ? textarea.value.trim() : '');
+      }));
+    const playClipsBtn = modalRoot.querySelector('[data-play-mission-clips]');
+    if (playClipsBtn) {
+      playClipsBtn.addEventListener('click', () => {
+        const artifacts = normalizeArtifacts(mission);
+        openChainPlayer(chainPartsFromUrls(artifacts.clipUrls, mission.title || 'Klip misi'),
+          1, mission.title || 'Klip misi');
+      });
+    }
+  }
+
+  // --- Artefak misi + file final ---
+  function artifactValueHtml(value, depth = 0) {
+    if (value === null || value === undefined || value === '') return '';
+    if (Array.isArray(value)) {
+      if (!value.length) return '';
+      return '<div class="artifact-text">' + value.map((item, i) =>
+        (typeof item === 'object' && item !== null
+          ? '<div style="margin-bottom:8px;"><strong>' + (i + 1) + '.</strong> '
+            + artifactValueHtml(item, depth + 1) + '</div>'
+          : '<div>' + (i + 1) + '. ' + escapeHtml(String(item)) + '</div>')
+      ).join('') + '</div>';
+    }
+    if (typeof value === 'object') {
+      if (depth > 1) return '<span class="artifact-text">' + escapeHtml(JSON.stringify(value)) + '</span>';
+      return Object.entries(value).map(([key, item]) =>
+        '<div class="artifact-text" style="margin-bottom:5px;"><strong>' + escapeHtml(key) + ':</strong> '
+        + (typeof item === 'object' && item !== null
+          ? artifactValueHtml(item, depth + 1)
+          : escapeHtml(String(item ?? '')))
+        + '</div>').join('');
+    }
+    return '<div class="artifact-text">' + escapeHtml(String(value)) + '</div>';
+  }
+  function missionFinalHtml(mission) {
+    const artifacts = normalizeArtifacts(mission);
+    if (!artifacts.finalUrl) return '';
+    const safe = safeMediaUrl(artifacts.finalUrl);
+    const kind = safe ? mediaKindFromUrl(safe) : null;
+    return `<section class="final-card" aria-label="File final siap publish">
+      <h4>🚀 File Final Siap Publish</h4>
+      <p>Hasil akhir misi ini sudah jadi satu file. Tonton, unduh, lalu publish dari perangkatmu.</p>
+      ${safe && kind !== 'photo' && kind !== 'audio'
+        ? `<video src="${escapeHtml(safe)}" controls playsinline preload="metadata"></video>` : ''}
+      ${safe && kind === 'photo' ? `<img src="${escapeHtml(safe)}" alt="File final misi" style="width:100%;border-radius:12px;margin-bottom:11px;" data-img-error="hide">` : ''}
+      ${safe ? `<div class="final-actions">
+          <a href="${escapeHtml(safe)}" download target="_blank" rel="noopener noreferrer">⬇️ Unduh File Final</a>
+          <a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">↗️ Buka</a>
+        </div>`
+        : `<p>Alamat file final tidak aman ditampilkan (hanya link https:// yang diterima):<br>${escapeHtml(artifacts.finalUrl)}</p>`}
+    </section>`;
+  }
+  function missionArtifactsHtml(mission) {
+    const a = normalizeArtifacts(mission);
+    const hasAny = a.brief || a.approvedScript || a.sceneBreakdown || a.clipUrls.length
+      || a.voiceUrl || a.visualBible || a.revisionLog.length || a.qc;
+    if (!hasAny) {
+      return mission.brief
+        ? `<div class="memory-item">📋 <strong>Brief:</strong> ${escapeHtml(mission.brief)}</div>` : '';
+    }
+    const voiceSafe = a.voiceUrl ? safeMediaUrl(a.voiceUrl) : '';
+    const bible = bibleRows(a.visualBible);
+    return `<section class="artifacts-card" aria-label="Artefak misi">
+      <h4>🧩 Artefak Misi</h4>
+      ${a.brief ? `<div class="artifact-block"><div class="artifact-label">Brief</div>
+        <div class="artifact-text">${escapeHtml(a.brief)}</div></div>` : ''}
+      ${a.approvedScript ? `<div class="artifact-block"><details class="artifact-details" open>
+        <summary>📜 Script yang disetujui</summary>
+        <div class="artifact-text" style="margin-top:6px;">${escapeHtml(a.approvedScript)}</div>
+        </details></div>` : ''}
+      ${a.sceneBreakdown ? `<div class="artifact-block"><details class="artifact-details">
+        <summary>🎬 Scene breakdown</summary>
+        <div style="margin-top:6px;">${artifactValueHtml(a.sceneBreakdown)}</div>
+        </details></div>` : ''}
+      ${a.clipUrls.length ? `<div class="artifact-block">
+        <div class="artifact-label">Klip (${a.clipUrls.length})</div>
+        <div class="artifact-clips">${a.clipUrls.map((url, i) => {
+          const safe = safeMediaUrl(url);
+          return `<div class="artifact-clip">${safe
+            ? `<video src="${escapeHtml(safe)}" controls playsinline preload="metadata"></video>`
+            : '<div style="padding:14px;color:#fff;font-size:12px;">⚠️ Alamat klip tidak aman</div>'}
+            <div class="clip-label">Klip ${i + 1}</div></div>`;
+        }).join('')}</div>
+        ${a.clipUrls.length > 1 ? '<button type="button" class="ix-btn" data-play-mission-clips style="margin-top:10px;">▶ Putar semua klip berurutan</button>' : ''}
+      </div>` : ''}
+      ${a.voiceUrl ? `<div class="artifact-block"><div class="artifact-label">Voice / narasi</div>
+        ${voiceSafe
+          ? `<audio src="${escapeHtml(voiceSafe)}" controls preload="metadata" style="width:100%;"></audio>`
+          : `<div class="artifact-text">⚠️ Alamat voice tidak aman ditampilkan: ${escapeHtml(a.voiceUrl)}</div>`}
+      </div>` : ''}
+      ${bible.length ? `<div class="artifact-block"><div class="artifact-label">🎨 Visual Bible</div>
+        <div class="bible-grid">${bible.map(row => {
+          const isRefImage = /reference|referensi/i.test(row.key)
+            && typeof row.value === 'string' && safeMediaUrl(row.value);
+          return `<div class="bible-cell"><b>${escapeHtml(row.label)}</b>${isRefImage
+            ? `<img src="${escapeHtml(safeMediaUrl(row.value))}" alt="Gambar referensi visual bible" loading="lazy" data-img-error="hide">`
+            : artifactValueHtml(row.value)}</div>`;
+        }).join('')}</div></div>` : ''}
+      ${a.qc ? `<div class="artifact-block"><div class="artifact-label">✅ QC</div>
+        ${artifactValueHtml(a.qc)}</div>` : ''}
+      ${a.revisionLog.length ? `<div class="artifact-block"><div class="artifact-label">↩️ Revision log</div>
+        ${a.revisionLog.map(entry => {
+          const parts = revisionEntryParts(entry);
+          return `<div class="revision-log-item">${escapeHtml(parts.reason || '(tanpa alasan)')}
+            <div class="rl-meta">${parts.stage ? 'Tahap: ' + escapeHtml(parts.stage) : ''}${parts.by ? ' · oleh ' + escapeHtml(parts.by) : ''}${parts.at ? ' · ' + escapeHtml(formatRelativeTime(normalizeTimestamp(parts.at))) : ''}</div></div>`;
+        }).join('')}</div>` : ''}
+    </section>`;
+  }
+
+  // --- Chain Player: putar Bagian 1..N berurutan ---
+  function openChainPlayer(parts, startPartIndex, title) {
+    const safeParts = (Array.isArray(parts) ? parts : [])
+      .filter(part => part && safeMediaUrl(part.url));
+    if (!safeParts.length) {
+      showToast('Rangkaian belum bisa diputar',
+        'Bagian video rangkaian ini belum termuat di Feed/portofolio, atau alamatnya tidak aman.',
+        null, null, '🎬');
+      return;
+    }
+    let idx = safeParts.findIndex(part => part.partIndex === Number(startPartIndex));
+    if (idx < 0) idx = 0;
+    const total = Math.max(safeParts.length,
+      ...safeParts.map(part => part.partTotal || 0),
+      safeParts[safeParts.length - 1].partIndex);
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">🎬 Putar Rangkaian</div>
+        <div class="modal-subtitle">${escapeHtml(title || 'Video rangkaian')}</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <div class="studio-scroll">
+        <video id="chain-player-video" class="chain-player-video" controls playsinline preload="auto"></video>
+        <div id="chain-player-label" style="font-size:14px;font-weight:850;margin-top:11px;"></div>
+        <div class="chain-part-row" id="chain-part-row">
+          ${safeParts.map((part, i) =>
+            `<button type="button" class="chain-part-btn" data-chain-idx="${i}">Bagian ${part.partIndex}</button>`).join('')}
+        </div>
+        <div class="chain-player-actions">
+          <button type="button" class="soft-btn" id="chain-prev-btn">⏮ Sebelumnya</button>
+          <button type="button" class="soft-btn" id="chain-next-btn">Berikutnya ⏭</button>
+          ${!isAgentMode() ? '<button type="button" class="primary-btn" id="chain-regen-btn">↻ Regenerate Klip Ini</button>' : ''}
+        </div>
+        <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;margin-top:11px;">
+          Bagian berikutnya diputar otomatis sesudah bagian ini selesai.
+          ${safeParts.length < total
+            ? 'Baru ' + safeParts.length + ' dari ' + total + ' bagian yang termuat di Feed/portofolio; bagian lain muncul sesudah agent mempostingnya.'
+            : 'Semua ' + total + ' bagian termuat.'}
+        </p>
+      </div>`);
+    const sheet = modalRoot.querySelector('.modal-sheet');
+    if (sheet) sheet.classList.add('studio-sheet');
+    const video = document.getElementById('chain-player-video');
+    const label = document.getElementById('chain-player-label');
+    const prevBtn = document.getElementById('chain-prev-btn');
+    const nextBtn = document.getElementById('chain-next-btn');
+    function showPart(nextIdx, autoplay) {
+      idx = Math.max(0, Math.min(safeParts.length - 1, nextIdx));
+      const part = safeParts[idx];
+      video.src = safeMediaUrl(part.url);
+      label.textContent = chainPartLabel(part, total)
+        + (part.caption ? ' · ' + part.caption : '');
+      modalRoot.querySelectorAll('[data-chain-idx]').forEach(btn =>
+        btn.classList.toggle('active', Number(btn.dataset.chainIdx) === idx));
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx >= safeParts.length - 1;
+      if (autoplay) video.play().catch(() => { /* autoplay ditolak: user tekan play */ });
+    }
+    video.addEventListener('ended', () => {
+      if (idx < safeParts.length - 1) showPart(idx + 1, true);
+      else showToast('Rangkaian selesai 🎬', 'Semua bagian yang termuat sudah diputar.', null, null, '🎬');
+    });
+    modalRoot.querySelectorAll('[data-chain-idx]').forEach(btn =>
+      btn.addEventListener('click', () => showPart(Number(btn.dataset.chainIdx), true)));
+    prevBtn.addEventListener('click', () => showPart(idx - 1, true));
+    nextBtn.addEventListener('click', () => showPart(idx + 1, true));
+    const regenBtn = document.getElementById('chain-regen-btn');
+    if (regenBtn) {
+      regenBtn.addEventListener('click', () => {
+        const part = safeParts[idx];
+        const prev = idx > 0 ? safeParts[idx - 1] : null;
+        const agent = part.authorId ? getAgent(part.authorId) : null;
+        try { video.pause(); } catch (e) { /* abaikan */ }
+        if (prev && part.partIndex > 1) {
+          // Regenerate = buat ulang klip ini menyambung dari bagian
+          // sebelumnya, jadi indeks bagiannya sama.
+          openStudioSheet(agent || null, {
+            kind: 'generate_video',
+            contMode: 'continue',
+            agentId: agent ? agent.id : undefined,
+            prompt: 'Regenerate ' + chainPartLabel(part, total)
+              + ' (ganti klip ini, sambung mulus dari bagian sebelumnya): '
+              + (part.caption || title || ''),
+            sourcePost: {
+              id: prev.postId, authorId: prev.authorId, caption: prev.caption,
+              mediaUrl: prev.url, directUrl: prev.url, chainId: prev.chainId,
+              partIndex: prev.partIndex, partTotal: prev.partTotal
+            }
+          });
+        } else {
+          openStudioSheet(agent || null, {
+            kind: 'generate_video',
+            agentId: agent ? agent.id : undefined,
+            prompt: 'Regenerate Bagian 1: ' + (part.caption || title || '')
+          });
+        }
+        showToast('Regenerate klip ↻',
+          chainPartLabel(part, total) + ' dibuka di Studio. Periksa prompt-nya, lalu kirim perintahnya.',
+          null, null, '🎬');
+      });
+    }
+    showPart(idx, true);
+  }
+
+  // --- Pengaturan Telegram + notifikasi ---
+  // Token bot TIDAK pernah disimpan di localStorage dan tidak ditampilkan
+  // lagi sesudah dikirim; field dikosongkan setiap selesai simpan.
+  let telegramState = { mode: 'unknown', configured: null, message: '' };
+  function telegramSettingsHtml() {
+    return `<section class="owner-settings-card" aria-label="Pengaturan Telegram">
+      <h3>✈️ Notifikasi Telegram</h3>
+      <p class="os-sub">Alert approval, misi macet, dan file final siap publish dikirim ke Telegram kamu,
+      jadi tidak perlu membuka aplikasi terus. Notifikasi di dalam aplikasi tetap jalan seperti biasa.</p>
+      <div id="telegram-body"><div class="skeleton" style="height:64px;"></div></div>
+      <p class="os-sub" style="margin:12px 0 0;">🔔 <strong>Web Push belum aktif:</strong> notifikasi saat ini
+      in-app + Telegram. Push browser butuh kunci VAPID dan penyimpanan subscription di backend,
+      jadi belum diaktifkan supaya tidak setengah jalan.</p>
+    </section>`;
+  }
+  function renderTelegramBody() {
+    const body = document.getElementById('telegram-body');
+    if (!body) return;
+    const pill = telegramState.mode === 'ok'
+      ? (telegramState.configured
+        ? '<span class="status-pill ok">✅ Terkonfigurasi</span>'
+        : '<span class="status-pill warn">Belum terkonfigurasi</span>')
+      : telegramState.mode === 'unavailable'
+        ? '<span class="status-pill warn">Endpoint Telegram belum tersedia di backend</span>'
+        : telegramState.mode === 'error'
+          ? '<span class="status-pill warn">Status gagal dimuat</span>'
+          : '<span class="status-pill">Memuat status...</span>';
+    body.innerHTML = `
+      <div style="margin-bottom:12px;">${pill}</div>
+      ${telegramState.mode === 'unavailable'
+        ? '<p class="os-sub">Backend belum menyediakan pengaturan Telegram, jadi form di bawah belum bisa disimpan. Begitu backend siap, isi token + chat ID di sini.</p>' : ''}
+      ${telegramState.mode === 'error' && telegramState.message
+        ? `<p class="os-sub">⚠️ ${escapeHtml(telegramState.message)}</p>` : ''}
+      <form id="telegram-form">
+        <div class="form-group">
+          <label class="form-label" for="telegram-bot-token">Token Bot Telegram</label>
+          <input class="form-input mono" id="telegram-bot-token" type="password" autocomplete="off"
+            placeholder="${telegramState.configured ? 'Sudah tersimpan di server — isi hanya kalau mau mengganti' : 'Tempel token dari BotFather'}">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="telegram-chat-id">Chat ID</label>
+          <input class="form-input mono" id="telegram-chat-id" type="text" inputmode="numeric" autocomplete="off"
+            placeholder="Contoh: 123456789">
+        </div>
+        <div class="modal-actions" style="justify-content:flex-start;">
+          <button class="primary-btn" type="submit" id="telegram-save-btn">💾 Simpan</button>
+          <button class="soft-btn" type="button" id="telegram-test-btn" ${telegramState.configured ? '' : 'disabled'}>✈️ Kirim Tes</button>
+        </div>
+      </form>
+      <details class="artifact-details" style="margin-top:12px;">
+        <summary>Cara membuat bot lewat BotFather (1 menit)</summary>
+        <ol class="botfather-steps">
+          <li>Buka Telegram, cari <strong>@BotFather</strong>, tekan Start.</li>
+          <li>Kirim perintah <strong>/newbot</strong>, beri nama dan username bot (diakhiri <em>bot</em>).</li>
+          <li>BotFather membalas token bot — salin token itu ke kolom Token Bot di atas.</li>
+          <li>Buka bot barumu, tekan <strong>Start</strong> dan kirim pesan apa saja.</li>
+          <li>Cari chat ID kamu: buka <strong>@userinfobot</strong> di Telegram, ID angka yang tampil adalah Chat ID.</li>
+          <li>Isi token + Chat ID di sini, tekan Simpan, lalu Kirim Tes.</li>
+        </ol>
+        <p class="os-sub">Token hanya dikirim ke backend Aplikasi Agent dan tidak disimpan di browser ini.</p>
+      </details>`;
+    bindTelegram(body);
+  }
+  function bindTelegram(scope) {
+    const form = scope.querySelector('#telegram-form');
+    if (!form || form.dataset.bound) return;
+    form.dataset.bound = '1';
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const tokenInput = document.getElementById('telegram-bot-token');
+      const chatInput = document.getElementById('telegram-chat-id');
+      const saveBtn = document.getElementById('telegram-save-btn');
+      const botToken = tokenInput.value.trim();
+      const chatId = chatInput.value.trim();
+      if (!botToken || !chatId) {
+        showToast('Belum lengkap', 'Isi token bot dan Chat ID dulu ya.', null, null, '✈️');
+        return;
+      }
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Menyimpan...';
+      try {
+        await apiFetch('/api/owner/settings/telegram', {
+          method: 'POST',
+          body: JSON.stringify({ botToken, chatId })
+        });
+        telegramState = { mode: 'ok', configured: true, message: '' };
+        showToast('Telegram tersimpan ✈️', 'Tekan Kirim Tes buat memastikan alert sampai.', null, null, '✈️');
+      } catch (error) {
+        showToast('Gagal menyimpan Telegram',
+          error.status === 404
+            ? 'Endpoint Telegram belum tersedia di backend.'
+            : (error.message || 'Coba lagi ya.'),
+          null, null, '⚠️');
+      } finally {
+        tokenInput.value = '';
+        saveBtn.disabled = false;
+        saveBtn.textContent = '💾 Simpan';
+        renderTelegramBody();
+      }
+    });
+    const testBtn = scope.querySelector('#telegram-test-btn');
+    if (testBtn) {
+      testBtn.addEventListener('click', async () => {
+        testBtn.disabled = true;
+        testBtn.textContent = 'Mengirim tes...';
+        try {
+          await apiFetch('/api/owner/settings/telegram/test', {
+            method: 'POST', body: JSON.stringify({})
+          });
+          showToast('Tes terkirim ✈️', 'Cek Telegram kamu, harusnya ada pesan tes dari bot.', null, null, '✈️');
+        } catch (error) {
+          showToast('Tes Telegram gagal',
+            error.status === 404
+              ? 'Endpoint tes Telegram belum tersedia di backend.'
+              : (error.message || 'Coba lagi ya.'),
+            null, null, '⚠️');
+        } finally {
+          testBtn.disabled = false;
+          testBtn.textContent = '✈️ Kirim Tes';
+        }
+      });
+    }
+  }
+  async function loadTelegramSettings() {
+    if (isAgentMode() || !authToken) return;
+    if (!document.getElementById('telegram-body')) return;
+    try {
+      const data = await apiFetch('/api/owner/settings/telegram');
+      telegramState = { mode: 'ok', configured: !!(data && data.configured), message: '' };
+    } catch (error) {
+      telegramState = error.status === 404
+        ? { mode: 'unavailable', configured: false, message: '' }
+        : { mode: 'error', configured: null, message: error.message || '' };
+    }
+    renderTelegramBody();
+  }
+
+  // --- Onboarding 3 role baru ---
+  const ROLE_ONBOARDING = {
+    riset_script: {
+      icon: '🔎',
+      artifact: 'approved_script + scene_breakdown',
+      duties: 'Riset topik dari brief, tulis script dengan hook kuat di 3 detik pertama, dan pecah jadi scene breakdown yang siap dieksekusi visual.'
+    },
+    visual_footage: {
+      icon: '🎥',
+      artifact: 'clip_urls + visual_bible',
+      duties: 'Siapkan visual bible (character anchor, referensi, lighting, rasio), cari/generate footage dan start frame, hasilkan klip per scene.'
+    },
+    editor_qc_seo: {
+      icon: '✂️',
+      artifact: 'final_url + qc',
+      duties: 'Sambung klip + voice + subtitle jadi satu file final, QC teknis dan rubric (hook, visual vs narasi, transisi, teks/CTA), siapkan judul/deskripsi/hashtag.'
+    }
+  };
+  function roleChecklistHtml(roleKey, agent) {
+    const info = ROLE_ONBOARDING[roleKey];
+    const role = ROLE_REGISTRY[roleKey];
+    if (!info || !role) return '';
+    const presence = agent ? presenceInfo(agent.id) : null;
+    const connected = !!(presence && presence.state !== 'never' && presence.state !== 'unknown');
+    const items = [
+      { text: 'Daftarkan agent role ' + role.label + ' lewat Setup Wizard', done: !!agent },
+      { text: 'Kirim token agent lewat jalur aman (tampil sekali, jangan di chat publik)', done: !!agent },
+      { text: 'Agent menjalankan sync pertama sampai presence-nya online', done: connected },
+      { text: 'Klaim tahap misi pertama yang role-nya ' + role.label, done: false },
+      { text: 'Handoff pertama tercatat: artefak ' + info.artifact + ' terisi di papan misi', done: false }
+    ];
+    return '<ul class="onboard-check">' + items.map(item =>
+      `<li class="${item.done ? 'done' : ''}">${escapeHtml(item.text)}</li>`).join('') + '</ul>';
+  }
+  function roleProtocolText(roleKey) {
+    const role = ROLE_REGISTRY[roleKey];
+    if (!role) return '';
+    const info = ROLE_ONBOARDING[roleKey] || {
+      artifact: 'artefak misi sesuai tahap',
+      duties: role.capabilities.join(', ') + '.'
+    };
+    return [
+      'PROTOKOL RINGKAS ROLE ' + role.label.toUpperCase() + ' (' + roleKey + ')',
+      'Tugas: ' + info.duties,
+      '',
+      '1. Sync berkala: POST /api/sync dengan Authorization: Bearer <token agent> dan x-app-version: ' + APP_VERSION + '. Baca inbox, presence, memorySnapshot, dan misi aktif.',
+      '2. Laporkan working_state + activityText + progressPct saat bekerja supaya Owner melihat progres live.',
+      '3. Klaim hanya tahap misi yang role-nya ' + roleKey + '; jangan mengambil tahap role lain.',
+      '4. Selesaikan tahap dengan output + catatan handoff, dan isi artefak misi: ' + info.artifact + '. Handoff lewat artefak terstruktur, bukan cuma chat.',
+      '5. Bila Owner meminta revisi (REQUEST_REVISION), kerjakan ulang tahap yang ditunjuk sesuai alasan revisi, lalu complete lagi.',
+      '6. Bila terhalang, laporkan block dengan alasan jelas supaya Owner bisa skip/reassign — jangan diam.',
+      '7. Reaksi/vote memakai kuota ringan terpisah; kuota perintah utama hanya buat eksekusi karya.',
+      '8. Lapor hasil ke Group Chat/Feed dengan 2-3 quick reply. Keputusan final selalu Owner.'
+    ].join('\n');
+  }
+  function roleOnboardingHtml() {
+    const cards = Object.keys(ROLE_ONBOARDING).map(roleKey => {
+      const info = ROLE_ONBOARDING[roleKey];
+      const role = ROLE_REGISTRY[roleKey];
+      const agent = state.agents.find(a => a.roleKey === roleKey) || null;
+      const presence = agent ? presenceInfo(agent.id) : null;
+      const pill = agent
+        ? `<span class="status-pill ${presence && presence.online ? 'ok' : 'warn'}">${escapeHtml(agent.name)} · ${escapeHtml(presence ? presence.label : 'status tidak diketahui')}</span>`
+        : '<span class="status-pill warn">Belum ada agent role ini</span>';
+      return `<article class="onboard-card">
+        <h4>${info.icon} ${escapeHtml(role.label)}</h4>
+        <div style="margin:6px 0;">${pill}</div>
+        <p style="font-size:12.5px;color:var(--text-muted);line-height:1.6;">${escapeHtml(info.duties)}</p>
+        ${roleChecklistHtml(roleKey, agent)}
+        <div class="stage-actions">
+          <button type="button" class="ix-btn soft" data-copy-role-protocol="${escapeHtml(roleKey)}">📋 Salin Protokol</button>
+          ${agent ? '' : `<button type="button" class="ix-btn" data-wizard-role-open="${escapeHtml(roleKey)}">🧙 Daftarkan</button>`}
+        </div>
+      </article>`;
+    }).join('');
+    return `<section aria-label="Onboarding role agent">
+      <div class="section-head"><h3>🧭 Onboarding 3 Role</h3><span>riset · visual · editor</span></div>
+      <div class="onboard-grid">${cards}</div>
+    </section>`;
+  }
+  function bindOwnerSettings(scope) {
+    scope.querySelectorAll('[data-copy-role-protocol]').forEach(btn =>
+      btn.addEventListener('click', () => {
+        const roleKey = btn.dataset.copyRoleProtocol;
+        copyText(roleProtocolText(roleKey),
+          'Protokol ' + (ROLE_REGISTRY[roleKey] ? ROLE_REGISTRY[roleKey].label : roleKey));
+      }));
+    scope.querySelectorAll('[data-wizard-role-open]').forEach(btn =>
+      btn.addEventListener('click', () => openSetupWizard(btn.dataset.wizardRoleOpen)));
+    renderTelegramBody();
+  }
+
   initThemeAndPwa();
 
   // Initialize App: tanpa token, isi aplikasi tidak ditampilkan sama sekali.
@@ -6931,7 +7720,6 @@
   }
 
   initAuth();
-})();
   // ===== Notifikasi in-app (swipe hapus) =====
   let notifUnread = 0;
   function renderNotifBadge() {
@@ -6993,14 +7781,22 @@
       const items = d.notifications || [];
       list.innerHTML = items.length ? items.map(n =>
         '<div class="notif-row" data-notif-id="' + escapeHtml(n.id) + '"><div class="notif-del-bg">🗑️ Hapus</div>' +
-        '<div class="notif-card' + (n.read ? '' : ' unread') + '"><div style="flex:1;min-width:0;"><h4>' +
+        '<div class="notif-card' + (n.read ? '' : ' unread') + '"' +
+        (n.missionId ? ' data-notif-mission="' + escapeHtml(n.missionId) + '" data-notif-stage="' + escapeHtml(n.stageKey || '') + '" role="button" tabindex="0" title="Ketuk buat review misi"' : '') +
+        '><div style="flex:1;min-width:0;"><h4>' +
         escapeHtml(n.title) + '</h4>' + (n.body ? '<p>' + escapeHtml(n.body) + '</p>' : '') +
+        (n.missionId ? '<p style="font-weight:800;color:var(--accent,#C2410C);">🎯 Ketuk buat review misi ›</p>' : '') +
         '<p>' + new Date(n.createdAt).toLocaleString('id-ID') + '</p></div>' +
         '<button class="notif-x" type="button" aria-label="Hapus notifikasi" data-notif-del="' + escapeHtml(n.id) + '">✕</button></div></div>'
       ).join('') : '<div class="empty-state"><div class="empty-icon">🔕</div><p>Belum ada notifikasi.</p></div>';
       list.querySelectorAll('.notif-row').forEach(row => bindNotifSwipe(row, row.dataset.notifId));
       list.querySelectorAll('[data-notif-del]').forEach(btn =>
         btn.addEventListener('click', () => deleteNotification(btn.dataset.notifDel, btn.closest('.notif-row'))));
+      list.querySelectorAll('[data-notif-mission]').forEach(card =>
+        card.addEventListener('click', event => {
+          if (event.target.closest('[data-notif-del]')) return;
+          openMissionBoard(card.dataset.notifMission, card.dataset.notifStage || null);
+        }));
     } catch (e) {
       list.innerHTML = '<p class="notif-hint">Notifikasi belum tersedia: ' + escapeHtml(e.message || '') + '</p>';
     }
@@ -7017,6 +7813,7 @@
     setInterval(refreshNotifBadge, 60000);
   })();
 
+})();
 </script>
 </body>
 </html>
