@@ -1,5 +1,5 @@
 {
-  "background_color": "#46334F",
+  "background_color": "#00545F",
   "description": "Ruang kerja Owner bersama Lucy 2.0 dan Orion: Feed, Chat, Studio, Misi, dan Agent.",
   "display": "standalone",
   "icons": [
@@ -34,5 +34,5 @@
   "scope": "./",
   "short_name": "Agent",
   "start_url": "./index.html",
-  "theme_color": "#46334F"
+  "theme_color": "#ECFFB6"
 }
