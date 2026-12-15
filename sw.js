@@ -1,6 +1,6 @@
 // Service worker Aplikasi Agent: cache app shell saja.
 // API (workers.dev / /api/) TIDAK PERNAH di-cache.
-const CACHE_NAME = 'aplikasi-agent-shell-2026-12-15-layout-naik2';
+const CACHE_NAME = 'aplikasi-agent-shell-2026-12-15-status-agent1';
 const APP_SHELL = [
   './',
   './index.html',
