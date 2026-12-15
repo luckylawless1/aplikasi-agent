@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-6/TqBw+BGlZEjA0KXmvgO+qbmBFXuqlLHs9/Hu1SRXU='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-DhAv8k6iA4LbUYvGfxX+i+rTkEqD0nw+/Wpnf0tI76g='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Lxt0AknN/EmYyfx4/ka3x7lh8RnG1LNzXRTYMHcb3SY='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-ePtMdD1V5LdENCxEP8l18TQenkEXYxMmToE4R/IKIZ8='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1485,7 +1485,7 @@
   ::-webkit-scrollbar-thumb{background:var(--border-strong);}
   .chat-messages{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;}
 
-  /* ===== Fix layout chat naik v2 2026-12-15 =====
+  /* ===== Fix layout chat naik v3 2026-12-15 =====
      Di Chrome Android, 100dvh bisa lebih pendek dari area yang
      benar-benar terlihat (toolbar bawah/tab strip), sehingga shell
      berhenti di atas dasar layar: komposer terangkat dan ada ruang
@@ -1493,9 +1493,10 @@
      dikunci JS ke visualViewport.height persis (--app-h), dvh hanya
      fallback sebelum JS jalan. */
   #app-shell{position:fixed;left:0;right:0;top:0;
-    height:100dvh;height:var(--app-h,100dvh);}
+    height:100dvh;height:var(--app-h,100dvh);
+    transform:translateY(var(--app-top,0px));}
   @media (min-width:768px){
-    #app-shell{top:3dvh;height:94dvh;}
+    #app-shell{top:3dvh;height:94dvh;transform:none;}
   }
   #main-content{min-height:0;}
   .view-container{min-height:0;}
@@ -1654,7 +1655,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-input-nempel1';
+  const APP_VERSION = '2026-12-15-layout-naik3';
   window.__APP_VERSION = APP_VERSION;
   // Kunci tinggi shell ke visual viewport asli. 100dvh di Chrome
   // Android bisa lebih pendek dari area terlihat saat toolbar bawah
@@ -1663,9 +1664,21 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // adalah ukuran persis yang terlihat, termasuk saat keyboard naik.
   (function syncAppHeight() {
     const apply = () => {
-      const h = window.visualViewport
-        ? window.visualViewport.height : window.innerHeight;
-      if (h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
+      const vv = window.visualViewport;
+      const h = vv ? vv.height : window.innerHeight;
+      // v3: saat keyboard naik lalu turun, Chrome Android bisa
+      // meninggalkan visual viewport ter-pan (offsetTop > 0) walau
+      // keyboard sudah tertutup dan input masih fokus. Shell fixed
+      // menempel ke layout viewport, jadi tanpa koreksi ini header
+      // terpotong di atas dan muncul ruang kosong di bawah komposer
+      // sebesar offsetTop (kambuh 2026-12-15 19:29, screenshot Orion:
+      // top-bar hilang + gap bawah). Geser shell sebesar offsetTop
+      // supaya selalu persis menutupi area yang terlihat.
+      const top = vv ? vv.offsetTop : 0;
+      if (h > 0) {
+        document.documentElement.style.setProperty('--app-h', h + 'px');
+        document.documentElement.style.setProperty('--app-top', top + 'px');
+      }
     };
     apply();
     if (window.visualViewport) {
@@ -1675,8 +1688,15 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     window.addEventListener('resize', apply);
     window.addEventListener('orientationchange', () => setTimeout(apply, 60));
     window.addEventListener('pageshow', apply);
-    document.addEventListener('focusin', () => setTimeout(apply, 60));
-    document.addEventListener('focusout', () => setTimeout(apply, 60));
+    document.addEventListener('focusin', () => {
+      setTimeout(apply, 60); setTimeout(apply, 350);
+    });
+    document.addEventListener('focusout', () => {
+      // Keyboard turun: coba kembalikan pan ke 0, lalu sync ulang
+      // beberapa kali selama animasi keyboard berjalan.
+      window.scrollTo(0, 0);
+      apply(); setTimeout(apply, 60); setTimeout(apply, 350);
+    });
   })();
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
