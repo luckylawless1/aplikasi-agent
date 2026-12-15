@@ -19,7 +19,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-elvwMLcHl896OeiEVgs4AEaIemEhDjL2mKm3pH5JVqw='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-hK+XprlX0eewAB0CO7DeBKOR+xuoisNxRgTsXpi4TYQ='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W2j/Ph0+hjwUbZVLdtMjyfCMY61vRujHuGQ5wI+hetU='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-VntVvOYKxr//GLhzUoW6V96xCOtXR6MFEz2Pv1JF9hQ='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1077,6 +1077,17 @@
   .post-media video{object-fit:contain;background:#0f172a;}
   .first-frame-btn{font-size:11.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);
     border-radius:999px;padding:6px 11px;margin:8px 14px 12px;}
+  .chain-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:850;
+    color:#9A3F06;background:#FFF0DF;border:1px solid #F5C99B;border-radius:999px;padding:4px 10px;}
+  html[data-theme="dark"] .chain-badge{color:#FFD9AE;background:rgba(242,146,29,.16);border-color:rgba(242,146,29,.4);}
+  .post-chain-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 14px 2px;}
+  .post-chain-row .first-frame-btn{margin:0;}
+  .cont-panel{background:var(--subtle);border:1px solid var(--border);border-radius:16px;padding:13px;margin-top:10px;}
+  .cont-summary{font-size:13px;font-weight:750;line-height:1.6;color:var(--text-main);}
+  .cont-summary small{display:block;font-weight:600;color:var(--text-muted);}
+  .chain-scenes{min-height:96px;}
+  .work-chain-btn{display:inline-block;margin-top:7px;font-size:11px;font-weight:850;color:var(--accent);
+    background:var(--accent-soft);border-radius:999px;padding:5px 10px;}
   @media (prefers-reduced-motion:reduce){
     .message-wrap,.reaction-pill,.skeleton::after,.presence-ring.working{animation:none;}
   }
@@ -1267,7 +1278,7 @@
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-allin1';
+  const APP_VERSION = '2026-12-15-video-berlanjut1';
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
   const TOKEN_KEY = 'aplikasi-agent-token';
@@ -1792,6 +1803,10 @@
         </div>
         <div class="post-media-wrap">${postMediaHtml(post)}</div>
         ${!isAgentMode() && post.media && post.media.type === 'image' && safeMediaUrl(post.media.dataUrl) ? `<button type="button" class="first-frame-btn" data-first-frame="${escapeHtml(safeMediaUrl(post.media.dataUrl))}">🎬 Jadikan first frame</button>` : ''}
+        ${(post.partIndex || (post.media && post.media.type === 'video')) ? `<div class="post-chain-row">
+          ${post.partIndex ? `<span class="chain-badge">🔗 Bagian ${escapeHtml(String(post.partIndex))}${post.partTotal ? ' dari ' + escapeHtml(String(post.partTotal)) : ''}</span>` : ''}
+          ${!isAgentMode() && post.media && post.media.type === 'video' ? `<button type="button" class="first-frame-btn" data-continue-post="${escapeHtml(post.id)}">▶️ Lanjutkan video ini</button>` : ''}
+        </div>` : ''}
         ${post.caption ? `<div class="post-caption">${escapeHtml(post.caption)}</div>` : ''}
         <div class="post-actions">
           <button class="action-btn like-btn ${post.liked ? 'liked' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
@@ -1863,6 +1878,24 @@
   function bindPostActions(container) {
     container.querySelectorAll('[data-first-frame]').forEach(button => {
       button.addEventListener('click', () => openStudioSheet(null, { firstFrameUrl: button.dataset.firstFrame, kind: 'generate_video' }));
+    });
+    container.querySelectorAll('[data-continue-post]').forEach(button => {
+      button.addEventListener('click', () => {
+        const post = state.posts.find(item => item.id === button.dataset.continuePost);
+        if (!post || !post.media) return;
+        const target = getAgent(post.authorId);
+        openStudioSheet(target || null, {
+          kind: 'generate_video', contMode: 'continue',
+          agentId: target ? target.id : undefined,
+          sourcePost: {
+            id: post.id, authorId: post.authorId, caption: post.caption || '',
+            mediaUrl: post.mediaUrl || post.media.dataUrl,
+            directUrl: post.media.dataUrl,
+            chainId: post.chainId || null,
+            partIndex: post.partIndex ?? null, partTotal: post.partTotal ?? null
+          }
+        });
+      });
     });
     container.querySelectorAll('.like-btn').forEach(button => {
       button.addEventListener('click', async () => {
@@ -2751,6 +2784,7 @@
 
   function statusLabel(status) {
     const raw = String(status || '').trim().toLowerCase();
+    if (raw === 'waiting_chain') return 'menunggu klip sebelumnya';
     if (['pending', 'waiting', 'queued', 'requeued', 'menunggu'].includes(raw)) return 'menunggu';
     if (['processing', 'working', 'in_progress', 'in-progress', 'running', 'claimed', 'dikerjakan'].includes(raw)) return 'dikerjakan';
     if (['done', 'completed', 'complete', 'success', 'selesai'].includes(raw)) return 'selesai';
@@ -2763,13 +2797,13 @@
     return raw || 'tidak diketahui';
   }
   function isActiveCommandStatus(status) {
-    return ['pending', 'waiting', 'queued', 'requeued', 'claimed', 'processing', 'working', 'in_progress', 'in-progress', 'running'].includes(String(status || '').toLowerCase());
+    return ['pending', 'waiting', 'waiting_chain', 'queued', 'requeued', 'claimed', 'processing', 'working', 'in_progress', 'in-progress', 'running'].includes(String(status || '').toLowerCase());
   }
   function isRetryableCommandStatus(status) {
     return ['failed', 'error', 'expired', 'cancelled', 'canceled', 'lease_failed', 'failed_lease', 'claim_failed', 'lease_expired', 'claim_expired'].includes(String(status || '').toLowerCase());
   }
   function isCancellableCommandStatus(status) {
-    return ['pending', 'waiting', 'queued', 'requeued'].includes(String(status || '').toLowerCase());
+    return ['pending', 'waiting', 'waiting_chain', 'queued', 'requeued'].includes(String(status || '').toLowerCase());
   }
 
   function isAgentMode() {
@@ -3084,6 +3118,10 @@
       liked: !!serverMessage.likedByMe,
       likeCount: Number(serverMessage.likeCount) || 0,
       commentCount: Number(serverMessage.commentCount) || 0,
+      mediaUrl: mediaUrl,
+      chainId: serverMessage.chainId || null,
+      partIndex: serverMessage.partIndex ?? null,
+      partTotal: serverMessage.partTotal ?? null,
       saved: existing ? !!existing.saved : false,
       comments: existing && Array.isArray(existing.comments) ? existing.comments : [],
       commentsLoaded: existing ? !!existing.commentsLoaded : false
@@ -3490,7 +3528,7 @@
   function commandCardHtml(command, ownerControls) {
     const params = command.params && typeof command.params === 'object' ? command.params : {};
     const rawStatus = String(command.status || '').trim().toLowerCase();
-    const status = ['pending', 'claimed', 'completed', 'failed', 'expired', 'cancelled', 'queued', 'requeued', 'lease_failed', 'failed_lease', 'lease_expired', 'claim_expired'].includes(rawStatus) ? rawStatus : 'unknown';
+    const status = ['pending', 'waiting_chain', 'claimed', 'completed', 'failed', 'expired', 'cancelled', 'queued', 'requeued', 'lease_failed', 'failed_lease', 'lease_expired', 'claim_expired'].includes(rawStatus) ? rawStatus : 'unknown';
     const createdAt = command.createdAt ? normalizeTimestamp(command.createdAt) : null;
     const expiresAt = command.expiresAt ? normalizeTimestamp(command.expiresAt) : null;
     const resultUrl = command.resultMediaUrl ? safeMediaUrl(command.resultMediaUrl) : '';
@@ -3498,6 +3536,14 @@
     if (params.aspect_ratio) metaParts.push('rasio ' + params.aspect_ratio);
     if (params.duration_sec) metaParts.push(params.duration_sec + ' detik');
     if (params.publish_to_feed) metaParts.push('posting ke Feed');
+    const cont = params.continuation && typeof params.continuation === 'object' ? params.continuation : null;
+    if (cont && cont.partIndex) metaParts.push('🔗 Bagian ' + cont.partIndex + (cont.partTotal ? ' dari ' + cont.partTotal : ''));
+    if (cont && cont.totalDurationSec) metaParts.push('rangkaian total ' + cont.totalDurationSec + ' detik');
+    if (rawStatus === 'waiting_chain') metaParts.push(
+      cont && cont.waitingReason === 'menunggu_frame_terakhir' ? 'menunggu frame terakhir klip sebelumnya'
+      : cont && cont.waitingReason === 'kuota_habis' ? 'menunggu kuota perintah besok'
+      : cont && cont.waitingReason === 'agent_pause' ? 'agent di-pause'
+      : 'aktif sesudah klip sebelumnya selesai · belum makan kuota');
     const refItems = [];
     if (params.first_frame_url) refItems.push(['First Frame', params.first_frame_url]);
     if (params.last_frame_url) refItems.push(['Last Frame', params.last_frame_url]);
@@ -3529,7 +3575,8 @@
         ${status === 'completed' && command.resultMediaUrl && !resultUrl ? `<div style="margin-top:10px;">${unsafeMediaHtml()}</div>` : ''}
         ${isRetryableCommandStatus(rawStatus) && rawStatus !== 'cancelled' && rawStatus !== 'canceled' ? `<div class="command-error">Gagal${command.errorCode ? ' (' + escapeHtml(command.errorCode) + ')' : ''}: ${escapeHtml(command.errorMessage || 'Agent melaporkan kegagalan tanpa rincian.')}</div>` : ''}
         ${ownerControls && isCancellableCommandStatus(rawStatus) ? `<div class="command-actions"><button class="danger" data-command-cancel="${escapeHtml(command.id)}">✕ Batalkan</button></div>` : ''}
-        ${ownerControls && isRetryableCommandStatus(rawStatus) ? `<div class="command-actions"><button class="dark" data-command-retry="${escapeHtml(command.id)}">↻ Coba Lagi</button></div>` : ''}
+        ${ownerControls && rawStatus === 'waiting_chain' && cont && cont.sourceMediaUrl ? `<div class="command-actions"><button class="dark" data-command-chain-frame="${escapeHtml(command.id)}" data-chain-source="${escapeHtml(safeMediaUrl(cont.sourceMediaUrl) || '')}">▶️ Aktifkan dari frame terakhir</button></div>` : ''}
+        ${ownerControls && isRetryableCommandStatus(rawStatus) ? `<div class="command-actions"><button class="dark" data-command-retry="${escapeHtml(command.id)}">${cont && cont.chainId ? '↻ Lanjutkan dari klip ini' : '↻ Coba Lagi'}</button></div>` : ''}
       </article>
     `;
   }
@@ -3692,6 +3739,32 @@
             if (error.status !== 401) showToast('Gagal membatalkan', error.message || 'Coba lagi ya.', null, null, '⚠️');
           }
         });
+      });
+    });
+    mainContent.querySelectorAll('[data-command-chain-frame]').forEach(button => {
+      button.addEventListener('click', async () => {
+        if (button.disabled) return;
+        button.disabled = true;
+        button.textContent = 'Mengambil frame terakhir...';
+        try {
+          const file = await extractLastFrameFile([button.dataset.chainSource]);
+          const frameUrl = await uploadRefImageGlobal(file);
+          const data = await apiFetch(
+            '/api/owner/commands/' + encodeURIComponent(button.dataset.commandChainFrame) + '/chain-frame',
+            { method: 'POST', body: JSON.stringify({ first_frame_url: frameUrl }) });
+          noteLocalMutation();
+          showToast(data.activated && data.activated.status === 'pending'
+            ? 'Klip lanjutan aktif' : 'Frame tersimpan',
+            data.activated && data.activated.status === 'pending'
+              ? 'Klip berikutnya masuk antrean agent.'
+              : 'Frame terakhir tersimpan, klip aktif begitu kuota/agent siap.',
+            null, null, '🔗');
+          await fetchCommands();
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = '▶️ Aktifkan dari frame terakhir';
+          showToast('Gagal mengaktifkan klip', error.message || 'Coba lagi ya.', null, null, '⚠️');
+        }
       });
     });
     mainContent.querySelectorAll('[data-command-retry]').forEach(button => {
@@ -3935,7 +4008,9 @@
     return `<article class="work-card" data-work-card data-work-media="${escapeHtml(safe)}" data-work-post="${work.source === 'feed' ? escapeHtml(work.id) : ''}" data-work-research="${type === 'research' ? '1' : ''}" tabindex="0" role="button" aria-label="Buka hasil ${escapeHtml(WORK_LABEL[type] || type)}">
       ${thumb}
       <span class="work-meta"><strong>${escapeHtml(work.title || WORK_LABEL[type] || 'Hasil kerja')}</strong>
-      <span>${escapeHtml(WORK_LABEL[type] || type)} · ${formatRelativeTime(normalizeTimestamp(work.createdAt))}${work.source === 'feed' ? ` · ❤️ ${Number(work.likeCount) || 0} · 💬 ${Number(work.commentCount) || 0}` : ' · perintah selesai'}</span></span>
+      <span>${escapeHtml(WORK_LABEL[type] || type)} · ${formatRelativeTime(normalizeTimestamp(work.createdAt))}${work.source === 'feed' ? ` · ❤️ ${Number(work.likeCount) || 0} · 💬 ${Number(work.commentCount) || 0}` : ' · perintah selesai'}</span>
+      ${work.partIndex ? `<span class="chain-badge" style="margin-top:6px;">🔗 Bagian ${escapeHtml(String(work.partIndex))}${work.partTotal ? ' dari ' + escapeHtml(String(work.partTotal)) : ''}</span>` : ''}
+      ${!isAgentMode() && type === 'video' && safe ? `<button type="button" class="work-chain-btn" data-continue-work="${escapeHtml(work.id)}">▶️ Lanjutkan video ini</button>` : ''}</span>
     </article>`;
   }
   function taskRowHtml(task) {
@@ -3972,9 +4047,27 @@
         });
       });
     });
+    scope.querySelectorAll('[data-continue-work]').forEach(btn => {
+      btn.addEventListener('click', event => {
+        event.stopPropagation();
+        const work = ((data && data.portfolio) || []).find(w => w.id === btn.dataset.continueWork);
+        if (!work) return;
+        openStudioSheet(null, {
+          kind: 'generate_video', contMode: 'continue',
+          sourcePost: {
+            id: work.source === 'feed' ? work.id : null,
+            caption: work.title || work.text || '',
+            mediaUrl: work.mediaUrl || work.directUrl,
+            directUrl: work.directUrl || work.mediaUrl,
+            chainId: work.chainId || null,
+            partIndex: work.partIndex ?? null, partTotal: work.partTotal ?? null
+          }
+        });
+      });
+    });
     scope.querySelectorAll('[data-work-card]').forEach(card => {
       card.addEventListener('click', event => {
-        if (event.target.closest('audio, video')) return;
+        if (event.target.closest('audio, video, [data-continue-work]')) return;
         const media = card.dataset.workMedia;
         if (media && safeMediaUrl(media)) { window.open(safeMediaUrl(media), '_blank', 'noopener'); return; }
         if (card.dataset.workResearch && data) {
@@ -5641,6 +5734,51 @@
       throw new Error(data.error || ('Upload gambar referensi gagal (' + response.status + ').'));
     return data.mediaUrl;
   }
+  // Ekstrak frame terakhir video di browser (canvas) buat first frame
+  // klip berlanjut. Butuh media yang boleh dibaca canvas (CORS); media
+  // gudang kita dan server sendiri mengizinkan. Gagal = pesan jelas.
+  async function extractLastFrameFile(urls) {
+    const candidates = [...new Set((urls || []).filter(u => u && safeMediaUrl(u)))];
+    if (!candidates.length) throw new Error('Video sumber tidak punya alamat media yang aman.');
+    let lastError = null;
+    for (const url of candidates) {
+      try {
+        const file = await new Promise((resolve, reject) => {
+          const video = document.createElement('video');
+          video.crossOrigin = 'anonymous';
+          video.muted = true;
+          video.playsInline = true;
+          video.preload = 'auto';
+          const timer = setTimeout(() => reject(new Error('timeout memuat video sumber')), 20000);
+          const fail = err => { clearTimeout(timer); reject(err); };
+          video.addEventListener('error', () => fail(new Error('video sumber gagal dimuat')), { once: true });
+          video.addEventListener('loadedmetadata', () => {
+            const t = Math.max(0, (video.duration || 0) - 0.12);
+            if (!Number.isFinite(t) || t <= 0) { fail(new Error('durasi video sumber tidak terbaca')); return; }
+            video.currentTime = t;
+          }, { once: true });
+          video.addEventListener('seeked', () => {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = video.videoWidth || 720;
+              canvas.height = video.videoHeight || 1280;
+              canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+              canvas.toBlob(blob => {
+                clearTimeout(timer);
+                if (!blob) { reject(new Error('frame terakhir gagal diambil (media mungkin diblokir CORS)')); return; }
+                resolve(new File([blob], 'frame-terakhir.jpg', { type: 'image/jpeg' }));
+              }, 'image/jpeg', 0.92);
+            } catch (err) { fail(err); }
+          }, { once: true });
+          video.src = url;
+        });
+        return file;
+      } catch (err) { lastError = err; }
+    }
+    throw new Error('Frame terakhir video sumber gagal diambil: '
+      + (lastError ? lastError.message : 'tidak diketahui')
+      + '. Coba video dari Feed/portofolio aplikasi ini.');
+  }
   function quotaPillText(agentId) {
     if (syncQuotas && typeof syncQuotas.commandsLeft === 'number')
       return 'Kuota perintah: sisa ' + syncQuotas.commandsLeft + '/' + (syncQuotas.commandsLimit ?? '-');
@@ -5666,6 +5804,14 @@
     if (!['generate_video', 'generate_photo'].includes(kind)) kind = 'generate_video';
     let ratio = draft.ratio || '9:16';
     let duration = Number(prefill.duration || draft.duration || 10) || 10;
+    // Video Berlanjut: none | continue (1 klip menyambung) | chain
+    // (rangkaian klip menyambung sampai total maks 60 detik).
+    let contMode = ['continue', 'chain'].includes(prefill.contMode) ? prefill.contMode
+      : (['continue', 'chain'].includes(draft.contMode) ? draft.contMode : 'none');
+    let chainTarget = [15, 30, 45, 60].includes(Number(draft.chainTarget)) ? Number(draft.chainTarget) : 30;
+    let chainClipDur = [5, 10, 15].includes(Number(draft.chainClipDur)) ? Number(draft.chainClipDur) : 10;
+    let chainFromSource = !!(prefill.sourcePost && contMode === 'chain');
+    const prefillSource = prefill.sourcePost || null;
     const refs = { first: [], last: [], board: [] };
     if (prefill.firstFrameUrl && safeMediaUrl(prefill.firstFrameUrl))
       refs.first.push({ remoteUrl: prefill.firstFrameUrl, previewUrl: prefill.firstFrameUrl });
@@ -5713,6 +5859,38 @@
               <button type="button" class="frame-slot" data-frame-slot="last"><span style="font-size:22px;">🖼️</span><span class="frame-label">Last frame</span><small>ketuk buat pilih</small></button>
             </div>
           </div>
+          <div class="form-group" data-studio-video-only>
+            <span class="form-label">🔗 Video Berlanjut</span>
+            <div class="segmented" role="tablist" aria-label="Mode video berlanjut" style="margin-bottom:0;">
+              <button type="button" data-cont-mode="none">Biasa</button>
+              <button type="button" data-cont-mode="continue">Berlanjut</button>
+              <button type="button" data-cont-mode="chain">Rangkaian ≤1 mnt</button>
+            </div>
+            <div class="cont-panel" id="studio-cont-panel" style="display:none;">
+              <div id="studio-cont-source-wrap">
+                <label class="form-label" for="studio-cont-source">Sambung dari video</label>
+                <select class="form-select" id="studio-cont-source"></select>
+                <p style="font-size:12.5px;color:var(--text-muted);line-height:1.55;margin-top:7px;">Frame terakhir video itu otomatis jadi first frame klip baru, jadi adegannya menyambung mulus.</p>
+              </div>
+              <div id="studio-chain-wrap" style="display:none;">
+                <label class="check-row" style="margin-bottom:11px;">
+                  <input type="checkbox" id="studio-chain-from-source">
+                  <span>Mulai berlanjut dari video di atas<small>Klip pertama menyambung video pilihan, klip berikutnya menyambung klip sebelumnya.</small></span>
+                </label>
+                <span class="form-label">Target total rangkaian</span>
+                <div class="duration-presets" id="studio-chain-targets">
+                  ${[15, 30, 45, 60].map(d => `<button type="button" data-chain-target="${d}">${d} dtk</button>`).join('')}
+                </div>
+                <span class="form-label">Durasi per klip</span>
+                <div class="duration-presets" id="studio-chain-clipdurs">
+                  ${[5, 10, 15].map(d => `<button type="button" data-chain-clipdur="${d}">${d} dtk/klip</button>`).join('')}
+                </div>
+                <label class="form-label" for="studio-chain-scenes">Adegan per klip (opsional, 1 baris = 1 klip)</label>
+                <textarea class="form-textarea chain-scenes" id="studio-chain-scenes" maxlength="3000" placeholder="Kosongkan kalau mau otomatis dari prompt utama. Contoh:&#10;Terjun keluar pesawat&#10;Parasut terbuka&#10;Mendarat di lapangan"></textarea>
+              </div>
+              <p class="cont-summary" id="studio-cont-summary" style="margin-top:11px;"></p>
+            </div>
+          </div>
           <div class="form-group">
             <span class="form-label">Character board (maks 5)</span>
             <div class="board-row" id="studio-board-row"></div>
@@ -5737,6 +5915,7 @@
       try {
         localStorage.setItem(STUDIO_DRAFT_KEY, JSON.stringify({
           prompt: promptInput.value, kind, agentId: selectedAgentId, ratio, duration,
+          contMode, chainTarget, chainClipDur,
           publish: document.getElementById('studio-publish').checked
         }));
       } catch (e) { /* abaikan */ }
@@ -5748,7 +5927,7 @@
           <small style="font-weight:600;color:var(--text-light);">${escapeHtml(a.role || 'Agent')}</small>
         </button>`).join('');
       modalRoot.querySelectorAll('[data-studio-agent]').forEach(btn => btn.addEventListener('click', () => {
-        selectedAgentId = btn.dataset.studioAgent; renderAgentPicker(); saveDraft();
+        selectedAgentId = btn.dataset.studioAgent; renderAgentPicker(); renderCont(); saveDraft();
       }));
       document.getElementById('studio-quota-pill').textContent = quotaPillText(selectedAgentId);
     }
@@ -5771,6 +5950,89 @@
       document.getElementById('studio-duration-value').textContent = duration;
       modalRoot.querySelectorAll('[data-duration]').forEach(btn =>
         btn.classList.toggle('active', Number(btn.dataset.duration) === duration));
+    }
+    function chainDurations() {
+      const out = [];
+      let left = chainTarget;
+      while (left > 0) { const d = Math.min(chainClipDur, left); out.push(d); left -= d; }
+      return out;
+    }
+    function sourceOptions() {
+      const videos = [...state.posts]
+        .filter(post => post.media && post.media.type === 'video')
+        .sort((a, b) => {
+          const aMine = a.authorId === selectedAgentId ? 0 : 1;
+          const bMine = b.authorId === selectedAgentId ? 0 : 1;
+          return aMine - bMine || b.createdAt - a.createdAt;
+        }).slice(0, 30);
+      return videos;
+    }
+    function selectedSource() {
+      const sel = document.getElementById('studio-cont-source');
+      const val = sel ? sel.value : '';
+      if (val === '__prefill' && prefillSource) return prefillSource;
+      const post = state.posts.find(item => item.id === val);
+      if (!post || !post.media) return prefillSource;
+      return {
+        id: post.id, authorId: post.authorId, caption: post.caption || '',
+        mediaUrl: post.mediaUrl || post.media.dataUrl,
+        directUrl: post.media.dataUrl,
+        chainId: post.chainId || null,
+        partIndex: post.partIndex ?? null, partTotal: post.partTotal ?? null
+      };
+    }
+    function renderCont() {
+      modalRoot.querySelectorAll('[data-cont-mode]').forEach(btn =>
+        btn.classList.toggle('active', btn.dataset.contMode === contMode));
+      const panel = document.getElementById('studio-cont-panel');
+      panel.style.display = contMode === 'none' ? 'none' : '';
+      document.getElementById('studio-chain-wrap').style.display =
+        contMode === 'chain' ? '' : 'none';
+      document.getElementById('studio-cont-source-wrap').style.display =
+        (contMode === 'continue' || chainFromSource) ? '' : 'none';
+      const fromSource = document.getElementById('studio-chain-from-source');
+      fromSource.checked = chainFromSource;
+      // Pilihan video sumber: video agent tujuan paling atas (terbaru dulu).
+      const sel = document.getElementById('studio-cont-source');
+      const prevVal = sel.value;
+      const opts = sourceOptions().map(post => {
+        const author = getPerson(post.authorId);
+        const label = (post.authorId === selectedAgentId ? '⭐ ' : '')
+          + author.name + ' · ' + String(post.caption || 'Video').slice(0, 42)
+          + (post.partIndex ? ' · Bagian ' + post.partIndex : '')
+          + ' · ' + formatRelativeTime(post.createdAt);
+        return `<option value="${escapeHtml(post.id)}">${escapeHtml(label)}</option>`;
+      });
+      if (prefillSource && !state.posts.some(post => post.id === prefillSource.id))
+        opts.unshift(`<option value="__prefill">⭐ ${escapeHtml(String(prefillSource.caption || 'Video pilihan').slice(0, 60))}${prefillSource.partIndex ? ' · Bagian ' + prefillSource.partIndex : ''}</option>`);
+      sel.innerHTML = opts.length ? opts.join('')
+        : '<option value="">Belum ada video di Feed</option>';
+      if (prefillSource && prefillSource.id
+          && [...sel.options].some(o => o.value === prefillSource.id))
+        sel.value = prefillSource.id;
+      else if (prevVal && [...sel.options].some(o => o.value === prevVal))
+        sel.value = prevVal;
+      modalRoot.querySelectorAll('[data-chain-target]').forEach(btn =>
+        btn.classList.toggle('active', Number(btn.dataset.chainTarget) === chainTarget));
+      modalRoot.querySelectorAll('[data-chain-clipdur]').forEach(btn =>
+        btn.classList.toggle('active', Number(btn.dataset.chainClipdur) === chainClipDur));
+      const summary = document.getElementById('studio-cont-summary');
+      const quotaLeft = syncQuotas && typeof syncQuotas.commandsLeft === 'number'
+        ? syncQuotas.commandsLeft : null;
+      if (contMode === 'continue') {
+        const src = selectedSource();
+        summary.innerHTML = src
+          ? `Klip baru <strong>Bagian ${(src.partIndex || 1) + 1}</strong> menyambung video pilihan · durasi ${duration} detik · kuota terpakai 1 perintah${quotaLeft !== null ? ' (sisa ' + quotaLeft + ')' : ''}.`
+          : 'Pilih video sumber dulu ya. Belum ada video di Feed buat disambung.';
+      } else if (contMode === 'chain') {
+        const durs = chainDurations();
+        summary.innerHTML = `Rangkaian <strong>${chainTarget} detik</strong> = <strong>${durs.length} klip</strong> (${durs.join(' + ')} detik), menyambung frame-ke-frame, total tidak melebihi 60 detik.`
+          + `<small>Kuota terpakai ${durs.length} perintah, tapi bertahap: 1 klip = 1 command, klip berikutnya baru aktif (dan baru makan kuota) sesudah klip sebelumnya selesai${quotaLeft !== null ? '. Sisa kuota sekarang ' + quotaLeft + (quotaLeft < durs.length ? ' — klip sisanya menunggu kuota berikutnya' : '') : ''}. Kalau satu klip gagal, rantai berhenti di situ dan bisa dilanjutkan dari klip terakhir yang berhasil.</small>`;
+      } else summary.textContent = '';
+      const submitBtn = document.getElementById('studio-submit');
+      submitBtn.textContent = contMode === 'chain'
+        ? 'Kirim Rangkaian ' + chainTarget + ' Detik'
+        : contMode === 'continue' ? 'Kirim Video Berlanjut' : 'Kirim Perintah';
     }
     function renderRefs() {
       for (const slot of ['first', 'last']) {
@@ -5829,19 +6091,34 @@
       renderRefs();
     });
     modalRoot.querySelectorAll('[data-studio-kind]').forEach(btn => btn.addEventListener('click', () => {
-      kind = btn.dataset.studioKind; renderKind(); saveDraft();
+      kind = btn.dataset.studioKind;
+      if (kind === 'generate_photo') contMode = 'none';
+      renderKind(); renderCont(); saveDraft();
     }));
+    modalRoot.querySelectorAll('[data-cont-mode]').forEach(btn => btn.addEventListener('click', () => {
+      contMode = btn.dataset.contMode; renderCont(); saveDraft();
+    }));
+    modalRoot.querySelectorAll('[data-chain-target]').forEach(btn => btn.addEventListener('click', () => {
+      chainTarget = Number(btn.dataset.chainTarget); renderCont(); saveDraft();
+    }));
+    modalRoot.querySelectorAll('[data-chain-clipdur]').forEach(btn => btn.addEventListener('click', () => {
+      chainClipDur = Number(btn.dataset.chainClipdur); renderCont(); saveDraft();
+    }));
+    document.getElementById('studio-chain-from-source').addEventListener('change', event => {
+      chainFromSource = event.target.checked; renderCont();
+    });
+    document.getElementById('studio-cont-source').addEventListener('change', renderCont);
     modalRoot.querySelectorAll('input[name="studio-ratio"]').forEach(radio =>
       radio.addEventListener('change', () => { ratio = radio.value; saveDraft(); }));
     modalRoot.querySelectorAll('[data-duration]').forEach(btn => btn.addEventListener('click', () => {
-      duration = Number(btn.dataset.duration); renderDuration(); saveDraft();
+      duration = Number(btn.dataset.duration); renderDuration(); renderCont(); saveDraft();
     }));
     document.getElementById('studio-duration').addEventListener('input', event => {
-      duration = Number(event.target.value); renderDuration(); saveDraft();
+      duration = Number(event.target.value); renderDuration(); renderCont(); saveDraft();
     });
     promptInput.addEventListener('input', saveDraft);
     document.getElementById('studio-publish').addEventListener('change', saveDraft);
-    renderAgentPicker(); renderKind(); renderDuration(); renderRefs();
+    renderAgentPicker(); renderKind(); renderDuration(); renderRefs(); renderCont();
     document.getElementById('studio-form').addEventListener('submit', async event => {
       event.preventDefault();
       const prompt = promptInput.value.trim();
@@ -5866,6 +6143,84 @@
           params.character_board_urls = [];
           for (const item of refs.board) params.character_board_urls.push(await resolveRef(item));
         }
+        // --- Video Berlanjut / Rangkaian ---
+        if (kind === 'generate_video' && contMode !== 'none') {
+          const needSource = contMode === 'continue' || chainFromSource;
+          const src = needSource ? selectedSource() : null;
+          if (needSource && !src)
+            throw new Error('Pilih video sumber yang mau disambung dulu ya.');
+          let sourceFrameUrl = params.first_frame_url || null;
+          if (needSource && !sourceFrameUrl) {
+            submitBtn.textContent = 'Mengambil frame terakhir...';
+            const frameFile = await extractLastFrameFile([src.directUrl, src.mediaUrl]);
+            submitBtn.textContent = 'Mengupload frame...';
+            sourceFrameUrl = await uploadRefImageGlobal(frameFile);
+          }
+          const sourceCont = src ? {
+            chainId: src.chainId || undefined,
+            partIndex: src.partIndex || 1,
+            sourceMessageId: src.id || undefined,
+            sourceMediaUrl: /^https:\/\//i.test(src.mediaUrl || '') ? src.mediaUrl : undefined,
+            sourceCaption: String(src.caption || '').slice(0, 500) || undefined
+          } : {};
+          submitBtn.textContent = 'Mengirim...';
+          if (contMode === 'continue') {
+            params.first_frame_url = sourceFrameUrl;
+            params.continuation = {
+              chainId: src.chainId || ('chain_' + Date.now().toString(36)),
+              partIndex: (src.partIndex || 1) + 1,
+              clipIndex: 0, clipCount: 1,
+              totalDurationSec: Math.min(60, Math.round(duration)),
+              sourceMessageId: sourceCont.sourceMessageId,
+              sourceMediaUrl: sourceCont.sourceMediaUrl,
+              sourceCaption: sourceCont.sourceCaption
+            };
+            await apiFetch('/api/owner/commands', {
+              method: 'POST',
+              body: JSON.stringify({ agentId: target.id, action: kind, params, ttlMinutes: 60 })
+            });
+            noteLocalMutation();
+            try { localStorage.removeItem(STUDIO_DRAFT_KEY); } catch (e) { /* abaikan */ }
+            closeModal();
+            showToast('Video berlanjut terkirim',
+              'Bagian ' + params.continuation.partIndex + ' buat ' + target.name
+              + ' masuk antrean, menyambung dari frame terakhir video pilihan.', target, null, '🔗');
+          } else {
+            const durs = chainDurations();
+            const sceneLines = document.getElementById('studio-chain-scenes').value
+              .split('\n').map(x => x.trim()).filter(Boolean);
+            const parts = durs.map((d, i) => ({
+              prompt: sceneLines[i]
+                || (i === 0 ? prompt
+                  : 'Lanjutkan adegan sebelumnya dengan mulus: ' + prompt),
+              duration_sec: d
+            }));
+            const chainParams = {
+              aspect_ratio: ratio,
+              publish_to_feed: params.publish_to_feed,
+              target_duration_sec: chainTarget,
+              ...(sourceFrameUrl ? { first_frame_url: sourceFrameUrl } : {}),
+              ...(params.character_board_urls
+                ? { character_board_urls: params.character_board_urls } : {}),
+              ...(needSource ? { continuation: sourceCont } : {})
+            };
+            const data = await apiFetch('/api/owner/commands/chain', {
+              method: 'POST',
+              body: JSON.stringify({ agentId: target.id, parts, params: chainParams })
+            });
+            noteLocalMutation();
+            try { localStorage.removeItem(STUDIO_DRAFT_KEY); } catch (e) { /* abaikan */ }
+            closeModal();
+            showToast('Rangkaian terkirim',
+              chainTarget + ' detik = ' + (data.clipCount || parts.length) + ' klip buat '
+              + target.name + '. Klip pertama jalan sekarang, berikutnya aktif '
+              + 'satu per satu sesudah klip sebelumnya selesai.', target, null, '🔗');
+          }
+          if (currentView === 'private-room' && currentPrivateAgentId === target.id) await fetchCommands();
+          else navigate('private-room', target.id);
+          fetchOwnerAgents();
+          return;
+        }
         submitBtn.textContent = 'Mengirim...';
         await apiFetch('/api/owner/commands', {
           method: 'POST',
@@ -5881,7 +6236,7 @@
       } catch (error) {
         errorBox.textContent = error.message || 'Perintah gagal dikirim. Coba lagi ya.';
         errorBox.classList.add('show');
-        submitBtn.disabled = false; submitBtn.textContent = 'Kirim Perintah';
+        submitBtn.disabled = false; renderCont();
       }
     });
     setTimeout(() => promptInput.focus(), 80);
