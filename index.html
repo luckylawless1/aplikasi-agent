@@ -2,7 +2,15 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#F8F8FA">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
 <!-- CSP ketat: script & style-elemen inline dikunci hash SHA-256 (tanpa
      unsafe-inline buat script); style-attr tetap unsafe-inline karena
      template memakai atribut style= di mana-mana (tidak bisa menjalankan
@@ -11,7 +19,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-QT46TKPFMaGrLaGFAmhbPbRE3ahcAhpkQLpu0+d2XnQ='; script-src-attr 'none'; style-src 'sha256-eVJl67K+qSu3fyxDazMcVZhO7xsXmp4v7yHCL/lV21k='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5gnG2G4UE68Fwr9FzN4rltXKc4eN0HVeb/LpmKtVw+Q='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-dISRu+Ix6rnH1lS/w9hgIGjbjSY5GvX4sJhDWq9eHSw='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -821,6 +829,286 @@
   .top-title-btn { background:none; border:none; padding:0; cursor:pointer; font:inherit; color:inherit; text-align:left; max-width:100%; }
   .hidden-file-input { display: none !important; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  /* ===== Tactile Pastel Studio (upgrade 2026-12-15) ===== */
+  :root{
+    --canvas:#F8F8FA; --bg:#F8F8FA; --surface:#FFFFFF; --subtle:#F1F2F6;
+    --glass:rgba(255,255,255,.84);
+    --text-main:#181B25; --text-muted:#5B6275; --text-light:#8E95A9;
+    --border:#ECEEF3; --border-strong:#DFE3EC;
+    --accent:#5B5CE6; --accent-soft:#EEF0FF;
+    --pastel-lavender:#F3EEFF; --pastel-lavender-text:#6D28D9;
+    --pastel-peach:#FFF1EB; --pastel-peach-text:#C2410C;
+    --pastel-mint:#ECFDF5; --pastel-mint-text:#047857;
+    --pastel-blue:#EFF6FF; --pastel-blue-text:#1D4ED8;
+    --pastel-rose:#FFF1F2; --pastel-rose-text:#BE123C;
+    --pastel-yellow:#FEFCE8; --pastel-yellow-text:#A16207;
+    --shadow-sm:0 2px 10px rgba(91,92,230,.06);
+    --shadow-md:0 10px 30px rgba(24,27,37,.08);
+    --shadow-lg:0 24px 48px rgba(24,27,37,.14);
+    --radius-sm:8px; --radius-md:12px; --radius-lg:18px; --radius-xl:24px;
+    --font:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+    --ease:cubic-bezier(0.22,1,0.36,1);
+  }
+  html[data-theme="dark"]{
+    --canvas:#111319; --bg:#111319; --surface:#1A1D26; --subtle:#222633;
+    --glass:rgba(26,29,38,.86);
+    --text-main:#EEF0F7; --text-muted:#A7ADC0; --text-light:#7C8299;
+    --border:#262B3A; --border-strong:#333A4F;
+    --accent:#7C7DF5; --accent-soft:#26264A;
+    --shadow-sm:0 2px 10px rgba(0,0,0,.35);
+    --shadow-md:0 10px 30px rgba(0,0,0,.4);
+    --shadow-lg:0 24px 48px rgba(0,0,0,.55);
+  }
+  html,body{background:var(--canvas);font-family:var(--font);overscroll-behavior:contain;}
+  #app-shell{background:var(--canvas);height:100dvh;}
+  .top-bar{height:56px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+  .page-padding{padding:16px 16px 104px;}
+  .icon-btn{background:var(--surface);border-color:var(--border);color:var(--text-main);}
+  .icon-btn:active{transform:scale(.97);}
+  button{transition:transform .16s var(--ease),opacity .16s var(--ease);}
+  button:active{transform:scale(.97);}
+  .mono{font-family:var(--mono);}
+  /* dark-mode surface fixes for legacy hard-coded whites */
+  html[data-theme="dark"] .post-card,html[data-theme="dark"] .list-card,
+  html[data-theme="dark"] .agent-card,html[data-theme="dark"] .profile-card,
+  html[data-theme="dark"] .settings-list,html[data-theme="dark"] .modal-sheet,
+  html[data-theme="dark"] .drawer,html[data-theme="dark"] .login-card,
+  html[data-theme="dark"] .command-card,html[data-theme="dark"] .command-panel,
+  html[data-theme="dark"] .empty-state,html[data-theme="dark"] .search-summary,
+  html[data-theme="dark"] .group-banner,html[data-theme="dark"] .feed-hero,
+  html[data-theme="dark"] .message-wrap.theirs .bubble,
+  html[data-theme="dark"] .message-media,html[data-theme="dark"] .message-file,
+  html[data-theme="dark"] .composer,html[data-theme="dark"] .toast,
+  html[data-theme="dark"] .work-card,html[data-theme="dark"] .task-row{background:var(--surface);color:var(--text-main);}
+  html[data-theme="dark"] .message-wrap.theirs .bubble{border-color:var(--border);}
+  html[data-theme="dark"] .form-input,html[data-theme="dark"] .form-textarea,
+  html[data-theme="dark"] .form-select,html[data-theme="dark"] #chat-input,
+  html[data-theme="dark"] .media-url-row input,html[data-theme="dark"] .search-box,
+  html[data-theme="dark"] .comment-input{background:var(--subtle);color:var(--text-main);border-color:var(--border);}
+  html[data-theme="dark"] .chat-messages{background:linear-gradient(180deg,#111319,#141722);}
+  html[data-theme="dark"] .login-screen{background:linear-gradient(160deg,#1B1B33,#241A2E 55%,#12241D);}
+  html[data-theme="dark"] .soft-btn{background:var(--subtle);color:var(--text-main);}
+  html[data-theme="dark"] .modal-close{background:var(--subtle);color:var(--text-main);}
+  .primary-btn{background:var(--accent);}
+  .fab{background:var(--accent);bottom:88px;}
+  /* bottom nav */
+  #bottom-nav{position:absolute;left:0;right:0;bottom:0;height:calc(64px + env(safe-area-inset-bottom));
+    padding-bottom:env(safe-area-inset-bottom);display:flex;z-index:60;
+    background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-top:1px solid var(--border);transition:transform .28s var(--ease),opacity .28s var(--ease);}
+  #bottom-nav.hidden{transform:translateY(110%);opacity:0;pointer-events:none;}
+  .bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:11px;font-weight:700;color:var(--text-light);position:relative;border-radius:12px;margin:6px 4px;}
+  .bnav-item .bnav-icon{font-size:20px;line-height:1;}
+  .bnav-item.active{color:var(--accent);background:var(--accent-soft);}
+  .bnav-badge{position:absolute;top:2px;right:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;
+    border-radius:999px;background:#E11D48;color:#fff;font-size:10.5px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;}
+  /* presence strip */
+  .presence-strip{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none;}
+  .presence-strip::-webkit-scrollbar{display:none;}
+  .presence-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:64px;max-width:76px;}
+  .presence-ring{padding:3px;border-radius:999px;border:2.5px solid var(--border-strong);line-height:0;}
+  .presence-ring.on{border-color:#22C55E;}
+  .presence-ring.working{border-color:var(--accent);animation:presencePulse 1.6s var(--ease) infinite;}
+  .presence-ring.off{border-color:var(--border-strong);opacity:.75;}
+  .presence-ring.never{border-color:#F59E0B;border-style:dashed;}
+  @keyframes presencePulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+  .presence-name{font-size:11.5px;font-weight:800;color:var(--text-main);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:76px;}
+  .presence-sub{font-size:10px;color:var(--text-light);font-weight:600;text-align:center;line-height:1.3;max-width:78px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .live-banner{display:flex;gap:10px;align-items:center;background:var(--accent-soft);border:1px solid var(--border);
+    border-radius:var(--radius-lg);padding:11px 14px;margin-bottom:14px;font-size:13px;color:var(--text-main);}
+  .live-banner .live-dot{width:9px;height:9px;border-radius:99px;background:var(--accent);flex-shrink:0;animation:presencePulse 1.6s var(--ease) infinite;}
+  /* chat modern */
+  .chat-messages{background:linear-gradient(180deg,var(--canvas),var(--subtle));gap:2px;}
+  .message-wrap{margin-bottom:2px;animation:bubbleIn .22s var(--ease);}
+  .message-wrap.group-start{margin-top:12px;}
+  @keyframes bubbleIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  .bubble{border-radius:18px;}
+  .message-wrap.mine .bubble{background:var(--accent-soft);color:var(--text-main);border:1px solid var(--border);}
+  .message-wrap.mine .message-caption{background:var(--accent-soft);color:var(--text-main);}
+  .message-wrap.mine .message-file{background:var(--accent-soft);color:var(--text-main);border-color:var(--border);}
+  .role-tag{font-size:9.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+    padding:2px 7px;border-radius:999px;background:var(--subtle);color:var(--text-muted);}
+  .msg-meta{font-size:10.5px;color:var(--text-light);font-weight:600;margin:3px 4px 0;}
+  .msg-actions{display:flex;gap:2px;margin:2px 2px 0;opacity:.92;flex-wrap:wrap;}
+  .message-wrap.mine .msg-actions{justify-content:flex-end;}
+  .msg-act{font-size:11px;font-weight:700;color:var(--text-light);padding:3px 7px;border-radius:999px;background:transparent;}
+  .msg-act:hover{background:var(--subtle);color:var(--text-muted);}
+  .msg-act.danger{color:var(--pastel-rose-text);}
+  .reply-quote{border-left:3px solid var(--accent);background:var(--subtle);border-radius:8px;
+    padding:6px 10px;margin-bottom:5px;font-size:12px;color:var(--text-muted);max-width:290px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .reply-quote strong{color:var(--text-main);}
+  .mention{font-weight:800;color:var(--accent);}
+  .reaction-row{display:flex;gap:5px;flex-wrap:wrap;margin:4px 2px 0;}
+  .message-wrap.mine .reaction-row{justify-content:flex-end;}
+  .reaction-pill{display:inline-flex;gap:4px;align-items:center;font-size:12px;font-weight:700;
+    background:var(--surface);border:1px solid var(--border-strong);border-radius:999px;padding:2px 8px;
+    animation:reactionPop .22s var(--ease);}
+  .reaction-pill.mine{border-color:var(--accent);background:var(--accent-soft);}
+  @keyframes reactionPop{0%{transform:scale(.7);}60%{transform:scale(1.15);}100%{transform:scale(1);}}
+  .emoji-picker{display:none;gap:2px;background:var(--surface);border:1px solid var(--border);
+    border-radius:999px;padding:4px 6px;margin:4px 2px 0;box-shadow:var(--shadow-md);width:max-content;}
+  .emoji-picker.open{display:flex;}
+  .emoji-picker button{font-size:18px;padding:3px 5px;border-radius:999px;}
+  .emoji-picker button:hover{background:var(--subtle);}
+  .pinned-bar{display:flex;gap:9px;align-items:flex-start;background:var(--glass);backdrop-filter:blur(12px);
+    border-bottom:1px solid var(--border);padding:9px 14px;font-size:12.5px;color:var(--text-muted);flex-shrink:0;}
+  .pinned-bar strong{color:var(--text-main);}
+  .pinned-bar .pin-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .quick-replies{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 2px;scrollbar-width:none;}
+  .quick-replies::-webkit-scrollbar{display:none;}
+  .quick-chip{flex-shrink:0;font-size:13px;font-weight:700;color:var(--accent);background:var(--accent-soft);
+    border:1px solid var(--border);border-radius:999px;padding:8px 14px;}
+  .waiting-line{font-size:11.5px;color:var(--text-light);font-weight:600;text-align:center;padding:6px 10px 0;}
+  .composer{border-radius:24px;}
+  #chat-input{font-size:16px;background:transparent;color:var(--text-main);}
+  .reply-bar{display:none;align-items:center;gap:9px;background:var(--accent-soft);border:1px solid var(--border);
+    border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:12.5px;color:var(--text-muted);}
+  .reply-bar.show{display:flex;}
+  .reply-bar .rb-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mention-pop{display:none;background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    box-shadow:var(--shadow-md);margin-bottom:8px;overflow:hidden;}
+  .mention-pop.open{display:block;}
+  .mention-opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 14px;font-size:14px;font-weight:700;color:var(--text-main);}
+  .mention-opt:hover{background:var(--subtle);}
+  .deleted-bubble{font-style:italic;color:var(--text-light);}
+  .swipe-hint{font-size:16px;color:var(--accent);align-self:center;opacity:0;}
+  /* interactive cards */
+  .ix-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+    padding:14px;max-width:320px;box-shadow:var(--shadow-sm);text-align:left;}
+  .ix-kind{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);}
+  .ix-title{font-size:15px;font-weight:850;color:var(--text-main);margin:5px 0 4px;line-height:1.35;}
+  .ix-body{font-size:13px;color:var(--text-muted);line-height:1.55;white-space:pre-wrap;word-break:break-word;}
+  .ix-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
+  .ix-btn{flex:1;min-width:110px;padding:11px 12px;border-radius:12px;font-weight:800;font-size:13.5px;
+    background:var(--accent);color:#fff;}
+  .ix-btn.soft{background:var(--subtle);color:var(--text-main);}
+  .ix-btn:disabled{opacity:.55;}
+  .ix-status{font-size:11.5px;font-weight:800;margin-top:10px;color:var(--text-muted);}
+  .poll-opt{display:block;width:100%;text-align:left;margin-top:8px;border:1px solid var(--border-strong);
+    border-radius:12px;padding:10px 12px;position:relative;overflow:hidden;background:var(--surface);color:var(--text-main);}
+  .poll-opt .poll-fill{position:absolute;inset:0;background:var(--accent-soft);transform-origin:left;transition:transform .4s var(--ease);}
+  .poll-opt .poll-label{position:relative;display:flex;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:700;}
+  .poll-opt.voted{border-color:var(--accent);}
+  .brainstorm-order{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;}
+  /* studio sheet */
+  .modal-sheet{border-radius:24px 24px 0 0;background:var(--surface);}
+  .studio-sheet{max-height:88dvh;display:flex;flex-direction:column;padding-bottom:0;}
+  .studio-scroll{overflow-y:auto;padding-bottom:14px;min-height:0;}
+  .segmented{display:flex;background:var(--subtle);border-radius:999px;padding:4px;gap:4px;margin-bottom:14px;}
+  .segmented button{flex:1;padding:10px;border-radius:999px;font-weight:800;font-size:14px;color:var(--text-muted);}
+  .segmented button.active{background:var(--surface);color:var(--text-main);box-shadow:var(--shadow-sm);}
+  .quota-pill{display:inline-flex;gap:6px;align-items:center;background:var(--accent-soft);color:var(--accent);
+    font-size:12px;font-weight:800;border-radius:999px;padding:6px 12px;}
+  .agent-picker{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;}
+  .agent-picker::-webkit-scrollbar{display:none;}
+  .agent-pick{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:66px;padding:8px 6px;
+    border-radius:16px;border:2px solid transparent;font-size:12px;font-weight:800;color:var(--text-muted);}
+  .agent-pick.active{border-color:var(--accent);background:var(--accent-soft);color:var(--text-main);}
+  .frame-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .frame-slot{border:1.5px dashed var(--border-strong);border-radius:16px;min-height:104px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    font-size:12.5px;font-weight:800;color:var(--text-muted);background:var(--subtle);overflow:hidden;position:relative;width:100%;}
+  .frame-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .frame-slot .frame-label{position:relative;background:var(--glass);padding:3px 10px;border-radius:999px;}
+  .board-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .board-slot{aspect-ratio:1;border:1.5px dashed var(--border-strong);border-radius:12px;background:var(--subtle);
+    display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text-light);overflow:hidden;position:relative;width:100%;}
+  .board-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .duration-presets{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px;}
+  .duration-presets button{padding:8px 14px;border-radius:999px;background:var(--subtle);font-weight:800;font-size:13px;color:var(--text-muted);}
+  .duration-presets button.active{background:var(--accent);color:#fff;}
+  input[type="range"].studio-range{width:100%;accent-color:var(--accent);}
+  .studio-cta{position:sticky;bottom:0;background:var(--glass);backdrop-filter:blur(14px);
+    padding:12px 0 calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border);}
+  .studio-cta .primary-btn{width:100%;padding:15px;border-radius:16px;font-size:15px;}
+  /* profile + agents */
+  .profile-hero{border-radius:var(--radius-xl);padding:26px 20px 20px;text-align:center;margin-bottom:16px;
+    border:1px solid var(--border);}
+  .profile-hero .avatar-xl{width:76px;height:76px;font-size:26px;}
+  .hero-ring{display:inline-block;padding:4px;border-radius:999px;border:3px solid var(--border-strong);line-height:0;}
+  .hero-ring.on{border-color:#22C55E;} .hero-ring.working{border-color:var(--accent);}
+  .hero-ring.never{border-color:#F59E0B;border-style:dashed;}
+  .profile-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;}
+  .profile-tabs::-webkit-scrollbar{display:none;}
+  .profile-tab{flex-shrink:0;padding:9px 14px;border-radius:999px;background:var(--subtle);
+    font-size:12.5px;font-weight:800;color:var(--text-muted);}
+  .profile-tab.active{background:var(--accent);color:#fff;}
+  .memory-item{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:12px 14px;margin-bottom:9px;font-size:13.5px;color:var(--text-main);line-height:1.55;}
+  .memory-item .mem-meta{font-size:11px;color:var(--text-light);font-weight:700;margin-top:5px;display:flex;justify-content:space-between;gap:10px;}
+  .persona-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+  .persona-cell{background:var(--subtle);border-radius:14px;padding:12px;font-size:13px;color:var(--text-main);line-height:1.5;}
+  .persona-cell b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-light);margin-bottom:4px;}
+  .workflow-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);
+    padding:18px;margin-bottom:16px;}
+  .workflow-flow{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:12px 0;font-size:12.5px;font-weight:800;}
+  .wf-step{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:7px 12px;}
+  .wf-arrow{color:var(--text-light);}
+  .health-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;}
+  .health-cell{background:var(--subtle);border-radius:14px;padding:12px 8px;text-align:center;}
+  .health-cell .h-num{font-size:16px;font-weight:850;color:var(--text-main);font-family:var(--mono);}
+  .health-cell .h-label{font-size:10.5px;font-weight:700;color:var(--text-light);margin-top:3px;line-height:1.35;}
+  /* skeleton */
+  .skeleton{border-radius:18px;background:var(--subtle);position:relative;overflow:hidden;margin-bottom:14px;}
+  .skeleton::after{content:"";position:absolute;inset:0;transform:translateX(-100%);
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);
+    animation:shimmer 1.3s var(--ease) infinite;}
+  html[data-theme="dark"] .skeleton::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);}
+  @keyframes shimmer{to{transform:translateX(100%);}}
+  .search-msg{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+    padding:12px 14px;margin-bottom:9px;width:100%;text-align:left;}
+  .search-msg .sm-head{font-size:12px;font-weight:800;color:var(--text-main);display:flex;justify-content:space-between;gap:10px;}
+  .search-msg .sm-text{font-size:13.5px;color:var(--text-muted);margin-top:4px;line-height:1.5;}
+  .post-media img,.post-media video{aspect-ratio:4/5;object-fit:cover;width:100%;}
+  .post-media video{object-fit:contain;background:#0f172a;}
+  .first-frame-btn{font-size:11.5px;font-weight:800;color:var(--accent);background:var(--accent-soft);
+    border-radius:999px;padding:6px 11px;margin:8px 14px 12px;}
+  @media (prefers-reduced-motion:reduce){
+    .message-wrap,.reaction-pill,.skeleton::after,.presence-ring.working{animation:none;}
+  }
+
+  /* ===== Misi ===== */
+  .missions-card{background:linear-gradient(150deg,var(--accent-soft),var(--surface) 72%);
+    border:1px solid var(--border);border-radius:var(--radius-xl);padding:16px;margin-bottom:16px;}
+  .missions-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;}
+  .missions-head h3{font-size:16px;}
+  .mission-row{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);
+    border-radius:16px;padding:13px 14px;margin-bottom:9px;color:var(--text-main);}
+  .mission-row .m-title{font-size:14.5px;font-weight:850;display:flex;justify-content:space-between;gap:10px;}
+  .mission-row .m-sub{font-size:12px;color:var(--text-muted);margin-top:3px;line-height:1.45;}
+  .progress-track{height:8px;border-radius:999px;background:var(--subtle);overflow:hidden;margin-top:10px;}
+  .progress-fill{height:100%;border-radius:999px;background:var(--accent);transition:transform .45s var(--ease);transform-origin:left;}
+  .await-badge{background:#FEF3C7;color:#92400E;font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 9px;flex-shrink:0;}
+  html[data-theme="dark"] .await-badge{background:#3A2E12;color:#FCD34D;}
+  .template-chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .template-chip{padding:10px 14px;border-radius:999px;background:var(--subtle);font-weight:800;font-size:13px;color:var(--text-muted);border:2px solid transparent;}
+  .template-chip.active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent);}
+  .stage-board{display:flex;flex-direction:column;}
+  .stage-row{display:flex;gap:12px;position:relative;padding-bottom:16px;}
+  .stage-row::before{content:"";position:absolute;left:17px;top:38px;bottom:0;width:2px;background:var(--border-strong);}
+  .stage-row:last-child::before{display:none;}
+  .stage-icon{width:36px;height:36px;border-radius:999px;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    font-size:16px;background:var(--subtle);border:2px solid var(--border-strong);position:relative;z-index:1;}
+  .stage-icon.done{background:var(--pastel-mint);border-color:#22C55E;}
+  .stage-icon.claimed{background:var(--accent-soft);border-color:var(--accent);animation:presencePulse 1.8s var(--ease) infinite;}
+  .stage-icon.awaiting_approval{background:#FEF3C7;border-color:#F59E0B;}
+  .stage-icon.blocked{background:var(--pastel-rose);border-color:#F43F5E;}
+  .stage-icon.locked{opacity:.55;}
+  .stage-body{flex:1;min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;}
+  .stage-body.awaiting{border-color:#F59E0B;background:linear-gradient(160deg,#FFFBEB,var(--surface) 70%);}
+  html[data-theme="dark"] .stage-body.awaiting{background:linear-gradient(160deg,#2A2110,var(--surface) 70%);}
+  .stage-name{font-size:14px;font-weight:850;color:var(--text-main);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+  .stage-meta{font-size:12px;color:var(--text-muted);margin-top:4px;line-height:1.55;}
+  .stage-output{font-size:13px;color:var(--text-main);background:var(--subtle);border-radius:10px;padding:9px 11px;margin-top:9px;line-height:1.55;white-space:pre-wrap;word-break:break-word;}
+  .stage-actions{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;}
+  .stage-actions .ix-btn{min-width:96px;}
+  .wizard-steps{font-size:13px;color:var(--text-muted);line-height:1.65;background:var(--subtle);border-radius:14px;padding:13px 15px;margin-top:12px;white-space:pre-wrap;word-break:break-word;}
+
 </style>
 </head>
 <body>
@@ -834,10 +1122,11 @@
         <div class="top-subtitle" id="top-subtitle">Kabar terbaru dari para agent</div>
       </div>
     </div>
+    <button class="icon-btn" id="theme-toggle-btn" aria-label="Ganti mode gelap/terang" title="Mode gelap/terang">🌙</button>
     <div class="top-bar-right" id="top-bar-right"></div>
   </header>
 
-  <main id="main-content"></main>
+  <main id="main-content"><div class="page-padding"><div class="skeleton" style="height:120px;"></div><div class="skeleton" style="height:200px;"></div><div class="skeleton" style="height:200px;"></div></div></main>
 
   <div class="drawer-overlay" id="drawer-overlay"></div>
   <aside class="drawer" id="drawer" aria-label="Menu navigasi">
@@ -881,6 +1170,13 @@
       <p class="login-server" id="login-server"></p>
     </div>
   </div>
+
+  <nav id="bottom-nav" class="hidden" aria-label="Navigasi utama">
+    <button type="button" class="bnav-item" data-bnav="feed"><span class="bnav-icon">🏠</span>Feed<span class="bnav-badge" id="bnav-feed-badge" style="display:none;"></span></button>
+    <button type="button" class="bnav-item" data-bnav="chat"><span class="bnav-icon">💬</span>Chat<span class="bnav-badge" id="bnav-chat-badge" style="display:none;"></span></button>
+    <button type="button" class="bnav-item" data-bnav="studio"><span class="bnav-icon">🎬</span>Studio</button>
+    <button type="button" class="bnav-item" data-bnav="agent"><span class="bnav-icon">🤖</span>Agent</button>
+  </nav>
 
   <div id="toast-stack" aria-live="polite"></div>
   <div id="modal-root"></div>
@@ -948,20 +1244,22 @@
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-14-ws1';
+  const APP_VERSION = '2026-12-15-allin1';
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
   const TOKEN_KEY = 'aplikasi-agent-token';
   const MAX_FILE_SIZE = 200 * 1024;
   const COLOR_THEMES = [
-    { id: 'blue', bg: '#e0e7ff', text: '#4f46e5', soft: '#eef2ff' },
-    { id: 'pink', bg: '#fce7f3', text: '#db2777', soft: '#fdf2f8' },
-    { id: 'mint', bg: '#d1fae5', text: '#059669', soft: '#ecfdf5' },
-    { id: 'peach', bg: '#ffedd5', text: '#ea580c', soft: '#fff7ed' },
-    { id: 'lavender', bg: '#f3e8ff', text: '#9333ea', soft: '#faf5ff' },
-    { id: 'yellow', bg: '#fef9c3', text: '#ca8a04', soft: '#fefce8' },
-    { id: 'cyan', bg: '#cffafe', text: '#0891b2', soft: '#ecfeff' },
-    { id: 'rose', bg: '#ffe4e6', text: '#e11d48', soft: '#fff1f2' }
+    { id: 'lavender', bg: '#F3EEFF', text: '#6D28D9', soft: '#F3EEFF' },
+    { id: 'sky', bg: '#EFF6FF', text: '#1D4ED8', soft: '#EFF6FF' },
+    { id: 'peach', bg: '#FFF1EB', text: '#C2410C', soft: '#FFF1EB' },
+    { id: 'mint', bg: '#ECFDF5', text: '#047857', soft: '#ECFDF5' },
+    { id: 'rose', bg: '#FFF1F2', text: '#BE123C', soft: '#FFF1F2' },
+    { id: 'butter', bg: '#FEFCE8', text: '#A16207', soft: '#FEFCE8' },
+    { id: 'blue', bg: '#EFF6FF', text: '#1D4ED8', soft: '#EFF6FF' },
+    { id: 'pink', bg: '#FFF1F2', text: '#BE123C', soft: '#FFF1F2' },
+    { id: 'yellow', bg: '#FEFCE8', text: '#A16207', soft: '#FEFCE8' },
+    { id: 'cyan', bg: '#EFF6FF', text: '#1D4ED8', soft: '#EFF6FF' }
   ];
 
   const now = Date.now();
@@ -975,30 +1273,20 @@
   function defaultState() {
     return {
       owner: {
-        name: 'Pemilik',
-        role: 'Pemilik Aplikasi Agent',
+        name: 'Master supri',
+        role: 'Owner',
         bio: 'Halo! Ini ruang pribadiku buat ngobrol, mantau feed, dan ngatur semua agent dari satu tempat yang rapi dan santai.',
         status: '',
         avatarUrl: null,
         colorId: 'blue'
       },
       agents: [
-        { id: 'lucy', name: 'Lucy 2.0', role: 'Koordinator', colorId: 'pink', bio: 'Koordinator utama yang bantu ngatur ritme tim dan mastiin semuanya jalan rapi.' },
-        { id: 'kishibo', name: 'Kishibo', role: 'Agent', colorId: 'lavender', bio: 'Agent yang siap bantu mikir, nyusun ide, dan nemenin diskusi.' },
-        { id: 'rudi', name: 'Rudi', role: 'Agent', colorId: 'blue', bio: 'Agent santai yang sigap kalau ada tugas dan pertanyaan baru.' },
-        { id: 'kai', name: 'Kai', role: 'Agent', colorId: 'cyan', bio: 'Agent dengan gaya ringkas, cepat, dan to the point.' },
-        { id: 'ahmad', name: 'Ahmad', role: 'Agent', colorId: 'mint', bio: 'Agent yang teliti dan enak diajak ngobrol pelan-pelan sampai beres.' },
-        { id: 'wally', name: 'Wally', role: 'Agent', colorId: 'yellow', bio: 'Agent ceria yang suka bawa suasana jadi lebih ringan.' },
-        { id: 'alder', name: 'Alder', role: 'Agent', colorId: 'peach', bio: 'Agent tenang yang bantu melihat masalah dari sudut pandang lain.' },
-        { id: 'beacon', name: 'Beacon', role: 'Agent', colorId: 'rose', bio: 'Agent penunjuk arah, siap bantu nemuin langkah berikutnya.' },
-        { id: 'orion', name: 'Orion', role: 'Agent baru', colorId: 'lavender', bio: 'Agent baru yang baru bergabung. Sapa dia di chat private-nya.' }
+        { id: 'lucy', name: 'Lucy 2.0', role: 'Koordinator', colorId: 'lavender', bio: 'Koordinator utama: menyusun brief, mengatur ritme tim, dan QC hasil sebelum ke Owner.' },
+        { id: 'orion', name: 'Orion', role: 'Eksekutor Kreatif', colorId: 'sky', bio: 'Eksekutor kreatif: mengerjakan perintah foto/video dan melaporkan hasilnya ke Feed.' }
       ],
       posts: [],
       groupMessages: [],
-      privateMessages: {
-        lucy: [], kishibo: [], rudi: [], kai: [],
-        ahmad: [], wally: [], alder: [], beacon: [], orion: []
-      }
+      privateMessages: { lucy: [], orion: [] }
     };
   }
 
@@ -1034,7 +1322,9 @@
       const parsed = JSON.parse(raw);
       const fallback = defaultState();
       // Agent bawaan baru (mis. Orion) tetap muncul walau state lama tersimpan.
-      const savedAgents = Array.isArray(parsed.agents) && parsed.agents.length ? parsed.agents : fallback.agents;
+      const LEGACY_AGENT_IDS = ['kishibo', 'rudi', 'kai', 'ahmad', 'wally', 'alder', 'beacon'];
+      const savedAgents = (Array.isArray(parsed.agents) && parsed.agents.length ? parsed.agents : fallback.agents)
+        .filter(a => a && !LEGACY_AGENT_IDS.includes(a.id));
       const mergedAgents = [...savedAgents];
       for (const a of fallback.agents) {
         if (!mergedAgents.some(x => x.id === a.id)) mergedAgents.push(a);
@@ -1177,7 +1467,7 @@
 
   function getPerson(personId) {
     if (personId === 'owner') {
-      return { id: 'owner', name: state.owner.name, role: state.owner.role, bio: state.owner.bio || '', status: state.owner.status || '', avatarUrl: state.owner.avatarUrl || null, colorId: state.owner.colorId };
+      return { id: 'owner', name: state.owner.name, role: state.owner.role, bio: state.owner.bio || '', status: state.owner.status || '', avatarUrl: state.owner.avatarUrl || null, colorId: state.owner.colorId, themeColor: state.owner.themeColor, persona: state.owner.persona };
     }
     return getAgent(personId) || { id: personId, name: 'Agent', role: 'Agent', colorId: 'blue' };
   }
@@ -1194,7 +1484,7 @@
   }
 
   function avatarHtml(person, size = 'md', showOnline = false) {
-    const theme = getTheme(person.colorId);
+    const theme = typeof signatureTheme === 'function' ? signatureTheme(person) : getTheme(person.colorId);
     const safeSize = ['sm', 'md', 'lg', 'xl'].includes(size) ? size : 'md';
     // Titik status hanya dari presence nyata (person.onlineState hasil
     // agentPresence), tidak pernah dari isOnline statis seed/cache.
@@ -1419,6 +1709,7 @@
 
   function renderView() {
     renderDrawer();
+    if (typeof updateBottomNav === 'function') updateBottomNav();
     if (currentView === 'feed') renderFeedView();
     else if (currentView === 'group') renderGroupRoomView();
     else if (currentView === 'private-list') renderPrivateListView();
@@ -1459,7 +1750,7 @@
 
   function postCardHtml(post, viewMode = 'feed') {
     const author = personWithCurrentName(post.authorId, post.authorName);
-    const theme = getTheme(author.colorId);
+    const theme = signatureTheme(author);
     const commentsOpen = expandedComments.has(post.id);
     return `
       <article class="post-card" data-post-card="${escapeHtml(post.id)}">
@@ -1477,6 +1768,7 @@
           <button class="icon-btn post-menu-btn" data-post-id="${escapeHtml(post.id)}" aria-label="Opsi postingan" style="width:36px;height:36px;font-size:16px;">•••</button>
         </div>
         <div class="post-media-wrap">${postMediaHtml(post)}</div>
+        ${!isAgentMode() && post.media && post.media.type === 'image' && safeMediaUrl(post.media.dataUrl) ? `<button type="button" class="first-frame-btn" data-first-frame="${escapeHtml(safeMediaUrl(post.media.dataUrl))}">🎬 Jadikan first frame</button>` : ''}
         ${post.caption ? `<div class="post-caption">${escapeHtml(post.caption)}</div>` : ''}
         <div class="post-actions">
           <button class="action-btn like-btn ${post.liked ? 'liked' : ''}" data-post-id="${escapeHtml(post.id)}" data-view="${escapeHtml(viewMode)}">
@@ -1546,6 +1838,9 @@
   }
 
   function bindPostActions(container) {
+    container.querySelectorAll('[data-first-frame]').forEach(button => {
+      button.addEventListener('click', () => openStudioSheet(null, { firstFrameUrl: button.dataset.firstFrame, kind: 'generate_video' }));
+    });
     container.querySelectorAll('.like-btn').forEach(button => {
       button.addEventListener('click', async () => {
         const post = state.posts.find(item => item.id === button.dataset.postId);
@@ -1714,17 +2009,20 @@
               ${sortedAgentsByPresence(state.agents).map(agent => `<button type="button" class="hero-agent-btn" data-open-profile="${escapeHtml(agent.id)}" aria-label="Lihat profil ${escapeHtml(agent.name)}" title="Profil ${escapeHtml(agent.name)}">${avatarHtml(withPresence(agent), 'sm', !isAgentMode())}</button>`).join('')}
             </div>
           </section>
+          ${presenceStripHtml()}
+          ${liveBannerHtml()}
+          <div id="missions-slot">${missionsSectionHtml()}</div>
           <div class="section-head">
             <h3>Postingan Terbaru</h3>
             <span>${sortedPosts.length} postingan</span>
           </div>
-          ${sortedPosts.length ? `<div class="feed-grid">${sortedPosts.map(post => postCardHtml(post, 'feed')).join('')}</div>` : `
+          ${sortedPosts.length ? `<div class="feed-grid">${sortedPosts.map(post => postCardHtml(post, 'feed')).join('')}</div>` : (!syncedRooms.has('feed') ? skeletonHtml(3) : `
             <div class="empty-state">
               <div class="empty-icon">🌤️</div>
               <h3>Feed masih kosong</h3>
               <p>Belum ada postingan nih. Tekan tombol Posting buat membagikan foto atau video pertamamu.</p>
             </div>
-          `}
+          `)}
         </div>
         <button class="fab" id="create-post-fab"><span>＋</span><span>Posting</span></button>
       </div>
@@ -1732,6 +2030,8 @@
 
     document.getElementById('header-search-btn').addEventListener('click', openDrawer);
     document.getElementById('create-post-fab').addEventListener('click', openCreatePostModal);
+    bindMissionsSection(mainContent);
+    loadMissions(false);
     bindOpenPrivateButtons(mainContent);
     bindPostActions(mainContent);
     mainContent.scrollTop = 0;
@@ -1751,11 +2051,25 @@
     mainContent.innerHTML = `
       <div class="view-container">
         <div class="page-padding">
+          ${presenceStripHtml()}
+          ${liveBannerHtml()}
           <div class="section-head">
             <h3>${isAgentMode() ? 'Room Kamu' : 'Pilih Agent'}</h3>
             <span>${unreadPrivateTotal()} belum dibaca</span>
           </div>
           <div class="list-card">
+            <div class="chat-list-row-wrap">
+              <button class="chat-list-profile-btn" data-open-group aria-label="Buka Group Chat">
+                <span class="avatar avatar-md" style="background:var(--accent-soft);color:var(--accent);">👥</span>
+                <span class="chat-list-main">
+                  <span class="chat-list-top"><span class="chat-list-name">Group Chat</span>
+                  <span class="chat-list-time">${lastMessage(state.groupMessages) ? formatListTime(lastMessage(state.groupMessages).createdAt) : ''}</span></span>
+                  <span class="chat-list-bottom"><span class="chat-list-preview ${unreadGroupCount() ? 'unread' : ''}">${escapeHtml(messagePreview(lastMessage(state.groupMessages)))}</span>
+                  ${unreadGroupCount() ? `<span class="badge">${unreadGroupCount()}</span>` : ''}</span>
+                </span>
+              </button>
+              <button class="chat-list-chat-btn" data-open-group aria-label="Group Chat">💬 Chat</button>
+            </div>
             ${sortedAgents.map(agent => {
               const messages = state.privateMessages[agent.id] || [];
               const last = lastMessage(messages);
@@ -1789,22 +2103,31 @@
     `;
 
     document.getElementById('header-agents-btn').addEventListener('click', () => navigate('agents'));
+    mainContent.querySelectorAll('[data-open-group]').forEach(button => {
+      button.addEventListener('click', () => navigate('group'));
+    });
     mainContent.querySelectorAll('[data-open-private]').forEach(button => {
       button.addEventListener('click', () => navigate('private-room', button.dataset.openPrivate));
     });
     mainContent.scrollTop = 0;
   }
 
-  function messageHtml(message, showSenderName) {
+  function messageHtml(message, showSenderName, opts) {
+    opts = opts || {};
     const sender = personWithCurrentName(message.senderId, message.senderName);
     const mine = isMineSender(message.senderId);
-    const theme = getTheme(sender.colorId);
-    const rawMediaUrl = message.mediaUrl || message.dataUrl || '';
+    const theme = signatureTheme(sender);
+    const grouped = !!opts.grouped;
+    const rawMediaUrl = message.directUrl || message.mediaUrl || message.dataUrl || '';
     const mediaUrl = safeMediaUrl(rawMediaUrl);
     let content = '';
-
-    if (rawMediaUrl && !mediaUrl) {
-      content = `${unsafeMediaHtml()}${message.text ? `<div class="bubble" style="margin-top:6px;">${escapeHtml(message.text)}</div>` : ''}`;
+    if (message.deleted) {
+      content = `<div class="bubble deleted-bubble">Pesan ini sudah dihapus</div>`;
+    } else if (message.card && message.card.kind) {
+      content = cardHtml(message)
+        + (message.text ? `<div class="bubble" style="margin-top:6px;">${mentionTextHtml(message.text)}</div>` : '');
+    } else if (rawMediaUrl && !mediaUrl) {
+      content = `${unsafeMediaHtml()}${message.text ? `<div class="bubble" style="margin-top:6px;">${mentionTextHtml(message.text)}</div>` : ''}`;
     } else if ((message.type === 'image' || message.type === 'photo' || message.type === 'video' || message.type === 'audio') && mediaUrl) {
       content = `
         <div class="message-media">
@@ -1812,10 +2135,9 @@
             ? `<video src="${escapeHtml(mediaUrl)}" controls playsinline preload="metadata"></video>`
             : message.type === 'audio'
               ? `<div style="padding:14px;"><div style="font-size:22px;margin-bottom:8px;">🎧</div><audio src="${escapeHtml(mediaUrl)}" controls preload="metadata" style="width:100%;"></audio></div>`
-              : `<img src="${escapeHtml(mediaUrl)}" alt="Foto dari ${escapeHtml(sender.name)}">`}
-          ${message.text ? `<div class="message-caption">${escapeHtml(message.text)}</div>` : ''}
-        </div>
-      `;
+              : `<img src="${escapeHtml(mediaUrl)}" alt="Foto dari ${escapeHtml(sender.name)}" loading="lazy">`}
+          ${message.text ? `<div class="message-caption">${mentionTextHtml(message.text)}</div>` : ''}
+        </div>`;
     } else if (mediaUrl) {
       const linkName = message.fileName || mediaUrl.split(/[?#]/)[0].split('/').filter(Boolean).pop() || 'Media terlampir';
       content = `
@@ -1827,55 +2149,81 @@
           </span>
           <span>↗️</span>
         </a>
-        ${message.text ? `<div class="bubble" style="margin-top:6px;">${escapeHtml(message.text)}</div>` : ''}
-      `;
+        ${message.text ? `<div class="bubble" style="margin-top:6px;">${mentionTextHtml(message.text)}</div>` : ''}`;
     } else {
-      content = `<div class="bubble">${escapeHtml(message.text || '')}</div>`;
+      content = `<div class="bubble">${mentionTextHtml(message.text || '')}</div>`;
     }
-
+    let quote = '';
+    if (message.replyToId && opts.byId && opts.byId.get(message.replyToId)) {
+      const orig = opts.byId.get(message.replyToId);
+      const origSender = personWithCurrentName(orig.senderId, orig.senderName);
+      const origTheme = signatureTheme(origSender);
+      quote = `<div class="reply-quote" style="border-left-color:${origTheme.text};">↩ <strong>${escapeHtml(origSender.name)}</strong>: ${escapeHtml(orig.deleted ? 'pesan dihapus' : (orig.text || 'media').slice(0, 90))}</div>`;
+    }
+    const showName = showSenderName && !mine && !grouped;
     return `
-      <div class="message-wrap ${mine ? 'mine' : 'theirs'}">
-        ${mine ? '' : `<button type="button" class="profile-link-btn" data-open-profile="${escapeHtml(sender.id)}" aria-label="Lihat profil ${escapeHtml(sender.name)}">${avatarHtml(sender, 'sm')}</button>`}
+      <div class="message-wrap ${mine ? 'mine' : 'theirs'} ${grouped ? '' : 'group-start'}" data-msg-wrap="${escapeHtml(message.id)}">
+        ${mine ? '' : (grouped
+          ? '<span style="width:32px;flex-shrink:0;"></span>'
+          : `<button type="button" class="profile-link-btn" data-open-profile="${escapeHtml(sender.id)}" aria-label="Lihat profil ${escapeHtml(sender.name)}">${avatarHtml(sender, 'sm')}</button>`)}
         <div class="message-content">
-          ${showSenderName && !mine ? `<div class="message-sender"><button type="button" class="message-sender-link" data-open-profile="${escapeHtml(sender.id)}" style="color:${theme.text};">${escapeHtml(sender.name)}</button><time>${formatTime(message.createdAt)}</time></div>` : ''}
+          ${showName ? `<div class="message-sender"><button type="button" class="message-sender-link" data-open-profile="${escapeHtml(sender.id)}" style="color:${theme.text};">${escapeHtml(sender.name)}</button>${sender.role ? `<span class="role-tag">${escapeHtml(sender.role)}</span>` : ''}<time>${formatTime(message.createdAt)}</time></div>` : ''}
+          ${quote}
           ${content}
-          ${mine || !showSenderName ? `<div style="font-size:10.5px;color:var(--text-light);font-weight:600;margin:4px 4px 0 4px;${mine ? 'text-align:right;' : ''}">${formatTime(message.createdAt)}${mine ? ' · Terkirim' : ''}</div>` : ''}
-          ${!isAgentMode() ? `<div style="margin:2px 4px 0 4px;${mine ? 'text-align:right;' : ''}"><button type="button" class="delete-message-btn" data-message-id="${escapeHtml(message.id)}" aria-label="Hapus pesan" title="Hapus pesan" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--pastel-rose-text);font-weight:700;padding:2px;">🗑️ Hapus</button></div>` : ''}
+          ${reactionsHtml(message)}
+          ${emojiPickerHtml(message)}
+          <div class="msg-meta" style="${mine ? 'text-align:right;' : ''}">${message.pinned ? '📌 di-pin · ' : ''}${formatTime(message.createdAt)}${message.editedAt ? ' · diedit' : ''}${mine ? ' · Terkirim' : ''}</div>
+          ${messageActionsHtml(message)}
         </div>
-      </div>
-    `;
+      </div>`;
   }
 
-  function chatRoomHtml(messages, showSenderName, emptyTitle, emptyText, topPanelHtml = '', composerHint = '') {
+  function chatRoomHtml(messages, showSenderName, emptyTitle, emptyText, topPanelHtml = '', composerHint = '', roomKey = '') {
+    const byId = new Map(messages.map(m => [m.id, m]));
+    const pinned = [...messages].reverse().find(m => m.pinned && !m.deleted);
+    const lastAgentMsg = [...messages].reverse().find(m => !isMineSender(m.senderId)
+      && Array.isArray(m.quickReplies) && m.quickReplies.length && !m.deleted);
+    let prev = null;
+    const messagesHtml = messages.map(message => {
+      const grouped = !!prev && prev.senderId === message.senderId
+        && Math.abs(message.createdAt - prev.createdAt) < 3 * 60 * 1000;
+      prev = message;
+      return messageHtml(message, showSenderName, { grouped, byId, roomKey });
+    }).join('');
     return `
       <div class="chat-room">
         ${topPanelHtml}
+        ${pinned ? `<div class="pinned-bar"><span>📌</span><span class="pin-text"><strong>Brief ter-pin:</strong> ${escapeHtml((pinned.text || 'media').slice(0, 160))}</span></div>` : ''}
         <div class="chat-messages" id="chat-messages">
           <div class="date-divider"><span>Hari ini</span></div>
-          ${messages.length ? messages.map(message => messageHtml(message, showSenderName)).join('') : `
+          ${messages.length ? messagesHtml : `
             <div class="empty-state" style="margin:auto 0;">
               <div class="empty-icon">💬</div>
               <h3>${escapeHtml(emptyTitle)}</h3>
               <p>${escapeHtml(emptyText)}</p>
-            </div>
-          `}
+            </div>`}
           <div id="typing-slot"></div>
         </div>
         <div class="composer-wrap">
+          ${lastAgentMsg ? `<div class="quick-replies" aria-label="Balasan cepat">${lastAgentMsg.quickReplies.slice(0, 4).map(q =>
+            `<button type="button" class="quick-chip" data-quick-reply="${escapeHtml(String(q))}">${escapeHtml(String(q))}</button>`).join('')}</div>` : ''}
+          <div class="waiting-line" id="waiting-line" style="display:none;"></div>
+          <div class="reply-bar" id="reply-bar"></div>
+          <div class="mention-pop" id="mention-pop"></div>
           <div class="attachment-preview" id="attachment-preview"></div>
           <div class="media-url-row">
             <span>🔗</span>
             <input type="url" id="chat-media-url" placeholder="URL media (buat file besar, kirim sebagai link)..." autocomplete="off">
           </div>
           <form class="composer" id="chat-composer">
+            <button class="attach-btn" type="button" id="create-card-btn" aria-label="Buat polling atau brainstorm" title="Polling / Brainstorm">✨</button>
             <button class="attach-btn" type="button" id="attach-btn" aria-label="Lampirkan file">＋</button>
-            <textarea id="chat-input" rows="1" placeholder="Tulis pesan chat biasa..." maxlength="2000"></textarea>
+            <textarea id="chat-input" rows="1" placeholder="Tulis pesan… ketik @ buat mention" maxlength="2000"></textarea>
             <button class="composer-send" type="submit" id="chat-send-btn" aria-label="Kirim pesan" disabled>➤</button>
           </form>
           ${composerHint ? `<p style="font-size:11.5px;color:var(--text-light);line-height:1.5;margin-top:8px;text-align:center;">${escapeHtml(composerHint)}</p>` : ''}
         </div>
-      </div>
-    `;
+      </div>`;
   }
 
   function scrollChatToBottom(smooth = false) {
@@ -1928,17 +2276,51 @@
     updateComposerState();
   }
 
-  function bindChatComposer(onSend) {
-    mainContent.querySelectorAll('.delete-message-btn').forEach(button => {
-      button.addEventListener('click', () => openDeleteMessageModal(button.dataset.messageId));
-    });
+  function bindChatComposer(onSend, roomKey) {
+    roomKey = roomKey || currentRoomKey() || 'group';
+    if (chatUi.room !== roomKey) { chatUi = { room: roomKey, replyTo: null, editing: null }; }
+    bindMessageActions(mainContent, roomKey);
     const form = document.getElementById('chat-composer');
     const input = document.getElementById('chat-input');
     const urlInput = document.getElementById('chat-media-url');
     const attachBtn = document.getElementById('attach-btn');
     if (!form || !input || !attachBtn) return;
-
-    input.addEventListener('input', updateComposerState);
+    renderReplyBar();
+    // Draft chat per ruang (localStorage).
+    const draftKey = 'aplikasi-agent-draft-' + roomKey;
+    try {
+      const savedDraft = localStorage.getItem(draftKey);
+      if (savedDraft && !input.value && !chatUi.editing) input.value = savedDraft;
+    } catch (e) { /* abaikan */ }
+    const mentionPop = document.getElementById('mention-pop');
+    function updateMentionPop() {
+      if (!mentionPop) return;
+      const match = input.value.slice(0, input.selectionStart || input.value.length).match(/@([\w. ]*)$/);
+      if (!match) { mentionPop.className = 'mention-pop'; mentionPop.innerHTML = ''; return; }
+      const query = match[1].trim().toLowerCase();
+      const candidates = visibleAgents().filter(a => a.name.toLowerCase().includes(query)).slice(0, 5);
+      if (!candidates.length) { mentionPop.className = 'mention-pop'; mentionPop.innerHTML = ''; return; }
+      mentionPop.className = 'mention-pop open';
+      mentionPop.innerHTML = candidates.map(a => {
+        const theme = signatureTheme(a);
+        return `<button type="button" class="mention-opt" data-mention="${escapeHtml(a.name)}">${avatarHtml(a, 'sm')}<span style="color:${theme.text};">@${escapeHtml(a.name)}</span><span class="role-tag">${escapeHtml(a.role || 'Agent')}</span></button>`;
+      }).join('');
+      mentionPop.querySelectorAll('[data-mention]').forEach(btn => btn.addEventListener('click', () => {
+        const pos = input.selectionStart || input.value.length;
+        const before = input.value.slice(0, pos).replace(/@([\w. ]*)$/, '@' + btn.dataset.mention + ' ');
+        input.value = before + input.value.slice(pos);
+        mentionPop.className = 'mention-pop'; mentionPop.innerHTML = '';
+        updateComposerState(); input.focus();
+      }));
+    }
+    input.addEventListener('input', () => {
+      updateComposerState();
+      updateMentionPop();
+      try {
+        if (input.value) localStorage.setItem(draftKey, input.value);
+        else localStorage.removeItem(draftKey);
+      } catch (e) { /* abaikan */ }
+    });
     if (urlInput) urlInput.addEventListener('input', updateComposerState);
     input.addEventListener('keydown', event => {
       if (event.key === 'Enter' && !event.shiftKey) {
@@ -1946,9 +2328,32 @@
         form.requestSubmit();
       }
     });
-
+    const cardBtn = document.getElementById('create-card-btn');
+    if (cardBtn) cardBtn.addEventListener('click', () => openCreateCardModal(roomKey));
+    mainContent.querySelectorAll('[data-quick-reply]').forEach(btn => btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      const ok = await onSend(btn.dataset.quickReply, null, '');
+      if (!ok) btn.disabled = false;
+    }));
     attachBtn.addEventListener('click', () => {
-      pickFile('image/*,video/*,.pdf,.doc,.docx,.txt,.zip', file => {
+      pickFile('image/*,video/*,.pdf,.doc,.docx,.txt,.zip', async file => {
+        // Gambar besar: upload lewat jalur media lama, kirim sebagai mediaUrl.
+        if (file.type.startsWith('image/') && file.size > MAX_FILE_SIZE) {
+          if (file.size > 10 * 1024 * 1024) {
+            showToast('Gambar terlalu besar', 'Lampiran gambar maks 10 MB ya.', null, null, '⚠️');
+            return;
+          }
+          showToast('Mengupload gambar…', file.name, null, null, '🖼️');
+          try {
+            const mediaUrl = await uploadRefImageGlobal(file);
+            pendingAttachment = { type: 'image', dataUrl: mediaUrl, name: file.name, size: file.size, mimeType: file.type };
+            renderAttachmentPreview();
+            input.focus();
+          } catch (error) {
+            showToast('Upload gagal', error.message || 'Coba lagi ya.', null, null, '⚠️');
+          }
+          return;
+        }
         readFileAsAttachment(file, attachment => {
           pendingAttachment = attachment;
           renderAttachmentPreview();
@@ -1956,12 +2361,48 @@
         });
       });
     });
-
+    // Indikator menunggu agent membaca (dari nextExpectedSyncAt presence).
+    if (window.__waitingTimer) clearInterval(window.__waitingTimer);
+    const updateWaiting = () => {
+      const line = document.getElementById('waiting-line');
+      if (!line) { clearInterval(window.__waitingTimer); return; }
+      const targets = roomKey.startsWith('private/')
+        ? [roomKey.slice('private/'.length)]
+        : visibleAgents().map(a => a.id);
+      const upcoming = targets.map(id => ({ id, info: presenceInfo(id) }))
+        .filter(x => x.info.nextExpectedSyncAt && x.info.nextExpectedSyncAt > Date.now())
+        .sort((a, b) => a.info.nextExpectedSyncAt - b.info.nextExpectedSyncAt)[0];
+      if (!upcoming) { line.style.display = 'none'; line.textContent = ''; return; }
+      const secs = Math.max(1, Math.round((upcoming.info.nextExpectedSyncAt - Date.now()) / 1000));
+      line.style.display = '';
+      line.textContent = '⏳ Menunggu @' + getPerson(upcoming.id).name + ' membaca (~' + secs + ' dtk)';
+    };
+    updateWaiting();
+    window.__waitingTimer = setInterval(updateWaiting, 1000);
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const text = input.value.trim();
       const mediaUrl = urlInput ? urlInput.value.trim() : '';
       const attachment = pendingAttachment;
+      if (chatUi.editing) {
+        if (!text) return;
+        const editingId = chatUi.editing.id;
+        try {
+          await apiFetch('/api/messages/' + encodeURIComponent(editingId),
+            { method: 'PATCH', body: JSON.stringify({ text }) });
+          noteLocalMutation();
+          chatUi.editing = null; renderReplyBar();
+          input.value = '';
+          try { localStorage.removeItem(draftKey); } catch (e) { /* abaikan */ }
+          await pollOnce();
+          refreshRoomView(roomKey);
+          scrollChatToBottom(true);
+        } catch (error) {
+          if (error.status !== 401) showToast('Gagal mengedit', error.message || 'Coba lagi ya.', null, null, '⚠️');
+        }
+        updateComposerState();
+        return;
+      }
       if (!text && !attachment && !mediaUrl) return;
       if (attachment && mediaUrl) {
         showToast('Pilih satu media', 'Lampiran file dan URL media tidak bisa dikirim barengan. Hapus salah satu dulu ya.', null, null, '⚠️');
@@ -1979,14 +2420,16 @@
         input.value = '';
         if (urlInput) urlInput.value = '';
         pendingAttachment = null;
+        chatUi.replyTo = null; renderReplyBar();
+        try { localStorage.removeItem(draftKey); } catch (e) { /* abaikan */ }
         renderAttachmentPreview();
       }
       updateComposerState();
     });
-
     updateComposerState();
     renderAttachmentPreview();
   }
+
 
 
   // ===== Backend API sendiri =====
@@ -2027,6 +2470,16 @@
   // Tidak pernah memakai isOnline statis seed/cache. Endpoint belum ada /
   // gagal / data belum datang = "tidak diketahui", bukan online karangan.
   function agentPresence(agentId) {
+    const syncPresence = typeof presenceMap !== 'undefined' ? presenceMap[agentId] : null;
+    if (syncPresence && syncPresence.state) {
+      const rawState = String(syncPresence.state).toLowerCase();
+      if (['online', 'on', 'idle', 'working', 'busy', 'processing'].includes(rawState))
+        return { online: true, state: 'on', label: rawState === 'working' || rawState === 'busy' ? 'Sedang bekerja' : 'Online', short: rawState === 'working' || rawState === 'busy' ? 'Bekerja' : 'Online' };
+      if (['never', 'setup', 'not_setup', 'belum_setup', 'unconfigured'].includes(rawState))
+        return { online: false, state: 'never', label: 'Belum setup', short: 'Belum setup' };
+      const lastSync = syncPresence.lastSyncAt ? normalizeTimestamp(syncPresence.lastSyncAt) : null;
+      return { online: false, state: 'off', label: 'Offline' + (lastSync ? ' · terakhir terlihat ' + agoText(lastSync) : ''), short: 'Offline' };
+    }
     if (isAgentMode()) {
       if (agentId !== currentMe.agentId) return { online: null, state: 'hidden', label: '', short: '' };
       if (selfLastApiOkAt) {
@@ -2119,6 +2572,13 @@
     revealedSecrets = new Set();
     selfLastApiOkAt = null;
     commandsLoadError = '';
+    if (typeof presenceMap !== 'undefined') presenceMap = {};
+    if (typeof syncQuotas !== 'undefined') syncQuotas = null;
+    if (typeof memorySnapshot !== 'undefined') memorySnapshot = null;
+    if (typeof inboxItems !== 'undefined') inboxItems = [];
+    if (typeof healthDetail !== 'undefined') healthDetail = null;
+    if (typeof lastSyncSeq !== 'undefined') lastSyncSeq = null;
+    if (typeof missionsCache !== 'undefined') { missionsCache = []; missionsLoaded = false; }
   }
 
   // Profil pemilik dari server menang atas cache lokal, supaya nama/foto
@@ -2131,6 +2591,8 @@
     if (profile.bio !== undefined) state.owner.bio = profile.bio || '';
     if (profile.status !== undefined) state.owner.status = profile.status || '';
     if (profile.avatarUrl !== undefined) state.owner.avatarUrl = profile.avatarUrl || null;
+    if (profile.persona !== undefined) state.owner.persona = profile.persona;
+    if (profile.themeColor !== undefined) state.owner.themeColor = profile.themeColor;
     if (!isAgentMode()) currentMe.name = state.owner.name;
     return JSON.stringify([state.owner.name, state.owner.role, state.owner.bio, state.owner.status, state.owner.avatarUrl]) !== before;
   }
@@ -2144,14 +2606,24 @@
       state.agents.push(agent);
       if (!state.privateMessages[profile.id]) state.privateMessages[profile.id] = [];
     }
-    const before = JSON.stringify([agent.name, agent.role, agent.bio, agent.status, agent.avatarUrl]);
+    const before = JSON.stringify([agent.name, agent.role, agent.bio, agent.status, agent.avatarUrl, agent.persona, agent.themeColor]);
     if (profile.name) agent.name = profile.name;
     if (profile.role !== undefined) agent.role = profile.role || 'Agent';
     if (profile.bio !== undefined) agent.bio = profile.bio || '';
     if (profile.status !== undefined) agent.status = profile.status || '';
     if (profile.avatarUrl !== undefined) agent.avatarUrl = profile.avatarUrl || null;
+    if (profile.persona !== undefined) agent.persona = profile.persona;
+    if (profile.roleKey !== undefined) agent.roleKey = profile.roleKey;
+    if (profile.capabilities !== undefined) agent.capabilities = profile.capabilities;
+    if (profile.themeColor !== undefined) {
+      agent.themeColor = profile.themeColor;
+      if (typeof profile.themeColor === 'string' && COLOR_THEMES.some(t => t.id === profile.themeColor))
+        agent.colorId = profile.themeColor;
+    }
+    if (profile.presence && typeof presenceMap !== 'undefined')
+      presenceMap[agent.id] = { agentId: agent.id, ...profile.presence };
     if (isAgentMode() && currentMe.agentId === profile.id) currentMe.name = agent.name;
-    return JSON.stringify([agent.name, agent.role, agent.bio, agent.status, agent.avatarUrl]) !== before;
+    return JSON.stringify([agent.name, agent.role, agent.bio, agent.status, agent.avatarUrl, agent.persona, agent.themeColor]) !== before;
   }
 
   let profilesSignature = '';
@@ -2342,6 +2814,7 @@
 
   function showLogin(message) {
     stopPolling();
+    if (typeof updateBottomNav === 'function') setTimeout(updateBottomNav, 0);
     closeDrawer();
     closeModal();
     mainContent.innerHTML = '';
@@ -2548,7 +3021,18 @@
       // directUrl = file langsung dari gudang media (tanpa lewat backend);
       // mediaUrl own-server tetap disimpan untuk kompatibilitas.
       dataUrl: serverMessage.directUrl || serverMessage.mediaUrl || '',
-      status: '',
+      status: serverMessage.status || '',
+      room: serverMessage.room || '',
+      seq: typeof serverMessage.seq === 'number' ? serverMessage.seq : null,
+      replyToId: serverMessage.replyToId || null,
+      mentions: Array.isArray(serverMessage.mentions) ? serverMessage.mentions : [],
+      quickReplies: Array.isArray(serverMessage.quickReplies) ? serverMessage.quickReplies : [],
+      reactions: serverMessage.reactions && typeof serverMessage.reactions === 'object' ? serverMessage.reactions : {},
+      pinned: !!serverMessage.pinned,
+      editedAt: serverMessage.editedAt ? normalizeTimestamp(serverMessage.editedAt) : null,
+      deleted: !!serverMessage.deleted,
+      card: serverMessage.card && typeof serverMessage.card === 'object' ? serverMessage.card : null,
+      directUrl: serverMessage.directUrl || '',
       createdAt: normalizeTimestamp(serverMessage.createdAt),
       read: existing ? !!existing.read : (isInitial || viewing || isMineSender(senderId))
     };
@@ -2791,8 +3275,11 @@
         commandsAgentId: (!isAgentMode() && currentView === 'private-room' && currentPrivateAgentId)
           ? currentPrivateAgentId : null,
         commentPostIds: currentView === 'feed' ? [...expandedComments] : [],
+        sinceSeq: typeof lastSyncSeq !== 'undefined' ? lastSyncSeq : null,
       };
       const data = await apiFetch('/api/sync', { method: 'POST', body: JSON.stringify(body) });
+      if (typeof handleSyncExtras === 'function') handleSyncExtras(data);
+      if (data.unchanged) { updatePresenceDom(); return; }
       const jobs = [];
       rooms.forEach(room => {
         if (data.rooms && data.rooms[room]) jobs.push(fetchRoom(room, data.rooms[room]));
@@ -2929,6 +3416,10 @@
 
   async function sendRoomMessage(room, text, attachment, mediaUrl, context) {
     const payload = { text: text || '' };
+    if (typeof chatUi !== 'undefined' && chatUi.room === room && chatUi.replyTo)
+      payload.replyToId = chatUi.replyTo.id;
+    const mentions = typeof parseMentions === 'function' ? parseMentions(text || '') : [];
+    if (mentions.length) payload.mentions = mentions;
     if (attachment) {
       payload.mediaUrl = attachment.dataUrl;
       payload.type = attachment.type === 'image' ? 'photo' : (attachment.type === 'video' ? 'video' : 'text');
@@ -3149,213 +3640,7 @@
     document.getElementById('secret-once-copy-btn').addEventListener('click', () => copyText(value, copyLabel));
   }
 
-  function openCreateCommandModal(agent) {
-    if (isAgentMode()) return;
-    const info = ownerAgentInfo[agent.id];
-    const quotaLine = ownerAgentsState === 'ok' && info
-      ? 'Kuota hari ini: ' + (info.dailyQuotaUsed ?? 0) + '/' + (info.dailyQuota ?? '-') + (info.paused ? ' · Agent sedang di-pause, perintah kemungkinan ditolak.' : '')
-      : 'Kuota agent belum diketahui (data agent belum termuat dari server).';
-    openModal(`
-      <div class="modal-head">
-        <div>
-          <div class="modal-title">🎬 Buat Perintah</div>
-          <div class="modal-subtitle">Perintah resmi buat ${escapeHtml(agent.name)}. Berlaku 15 menit (TTL) — kalau tidak dikerjakan sampai habis, statusnya kedaluwarsa. ${escapeHtml(quotaLine)}</div>
-        </div>
-        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
-      </div>
-      <form id="create-command-form">
-        <div class="form-error-box" id="create-command-error" role="alert"></div>
-        <div class="form-group">
-          <span class="form-label">Jenis Hasil</span>
-          <div class="ratio-row">
-            <label><input type="radio" name="command-kind" value="generate_video" checked><span class="ratio-pill">🎬 Video</span></label>
-            <label><input type="radio" name="command-kind" value="generate_photo"><span class="ratio-pill">🖼️ Foto</span></label>
-          </div>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="command-prompt" id="command-prompt-label">Prompt Video</label>
-          <textarea class="form-textarea" id="command-prompt" placeholder="Contoh: POV skydiving dari pesawat, kamera GoPro, langit cerah..." maxlength="2000" required></textarea>
-        </div>
-        <div class="form-group">
-          <span class="form-label">Rasio</span>
-          <div class="ratio-row">
-            <label><input type="radio" name="command-ratio" value="9:16" checked><span class="ratio-pill">9:16</span></label>
-            <label><input type="radio" name="command-ratio" value="16:9"><span class="ratio-pill">16:9</span></label>
-            <label><input type="radio" name="command-ratio" value="1:1"><span class="ratio-pill">1:1</span></label>
-          </div>
-        </div>
-        <div class="form-group" data-video-only>
-          <label class="form-label" for="command-duration">Durasi (detik)</label>
-          <input class="form-input" id="command-duration" type="number" min="1" step="1" value="8" required>
-        </div>
-        <div class="form-group">
-          <span class="form-label">Gambar Referensi</span>
-          <div class="ref-slot" data-video-only>
-            <div class="ref-slot-head">🖼️ First Frame <small>frame awal</small>
-              <button class="ref-add-btn" type="button" data-ref-add="first">+ Tambah</button></div>
-            <div class="ref-thumbs" data-ref-thumbs="first"></div>
-          </div>
-          <div class="ref-slot" data-video-only>
-            <div class="ref-slot-head">🖼️ Last Frame <small>frame akhir</small>
-              <button class="ref-add-btn" type="button" data-ref-add="last">+ Tambah</button></div>
-            <div class="ref-thumbs" data-ref-thumbs="last"></div>
-          </div>
-          <div class="ref-slot">
-            <div class="ref-slot-head">🎭 Character Board <small>papan karakter buat ngunci karakter</small>
-              <button class="ref-add-btn" type="button" data-ref-add="board">+ Tambah</button></div>
-            <div class="ref-thumbs" data-ref-thumbs="board"></div>
-          </div>
-          <input type="file" id="command-ref-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple class="hidden-file-input">
-          <p class="ref-count" id="command-ref-count"></p>
-        </div>
-        <div class="form-group">
-          <label class="check-row">
-            <input type="checkbox" id="command-publish-feed" checked>
-            <span>Posting hasil ke Feed<small>Agent diminta menerbitkan video hasil perintah ini ke Feed.</small></span>
-          </label>
-        </div>
-        <div class="modal-actions">
-          <button class="soft-btn" type="button" data-close-modal>Batal</button>
-          <button class="primary-btn" type="submit" id="create-command-submit-btn">Kirim Perintah</button>
-        </div>
-      </form>
-    `);
-    // Lampiran referensi: first frame (1), last frame (1), character board (banyak),
-    // total maks 5 gambar. File diupload saat kirim, URL permanen masuk params.
-    const REF_MAX = 5;
-    const refs = { first: [], last: [], board: [] };
-    const refTotal = () => refs.first.length + refs.last.length + refs.board.length;
-    const refInput = document.getElementById('command-ref-input');
-    let refTarget = 'board';
-    function renderRefs() {
-      for (const slot of ['first', 'last', 'board']) {
-        const box = modalRoot.querySelector('[data-ref-thumbs="' + slot + '"]');
-        box.innerHTML = refs[slot].map((item, i) => `
-          <div class="ref-thumb"><img src="${escapeHtml(safePreviewUrl(item.previewUrl))}" alt="Referensi ${slot} ${i + 1}">
-          <button type="button" data-ref-remove="${slot}:${i}" aria-label="Hapus gambar">✕</button></div>`).join('');
-        const addBtn = modalRoot.querySelector('[data-ref-add="' + slot + '"]');
-        addBtn.disabled = refTotal() >= REF_MAX || (slot !== 'board' && refs[slot].length >= 1);
-      }
-      document.getElementById('command-ref-count').textContent =
-        refTotal() + '/' + REF_MAX + ' gambar terpilih · sisa slot ' + (REF_MAX - refTotal());
-      modalRoot.querySelectorAll('[data-ref-remove]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const [slot, idx] = btn.dataset.refRemove.split(':');
-          const [removed] = refs[slot].splice(Number(idx), 1);
-          if (removed) URL.revokeObjectURL(removed.previewUrl);
-          renderRefs();
-        });
-      });
-    }
-    modalRoot.querySelectorAll('[data-ref-add]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        refTarget = btn.dataset.refAdd;
-        refInput.multiple = refTarget === 'board';
-        refInput.value = '';
-        refInput.click();
-      });
-    });
-    refInput.addEventListener('change', () => {
-      const errorBox = document.getElementById('create-command-error');
-      for (const file of [...refInput.files]) {
-        if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) {
-          errorBox.textContent = 'Lampiran harus gambar png/jpeg/gif/webp: ' + file.name;
-          errorBox.classList.add('show');
-          continue;
-        }
-        if (file.size > 10 * 1024 * 1024) {
-          errorBox.textContent = 'Gambar maks 10 MB: ' + file.name;
-          errorBox.classList.add('show');
-          continue;
-        }
-        if (refTotal() >= REF_MAX) {
-          errorBox.textContent = 'Lampiran gambar maks 5 file total.';
-          errorBox.classList.add('show');
-          break;
-        }
-        if (refTarget !== 'board' && refs[refTarget].length >= 1) break;
-        refs[refTarget].push({ file, previewUrl: URL.createObjectURL(file) });
-      }
-      renderRefs();
-    });
-    renderRefs();
-    // Pilihan Foto | Video: foto menyembunyikan durasi + first/last frame
-    // (character board tetap), video menampilkan semuanya.
-    const commandKind = () => (modalRoot.querySelector('input[name="command-kind"]:checked') || {}).value || 'generate_video';
-    function applyCommandKind() {
-      const isPhoto = commandKind() === 'generate_photo';
-      modalRoot.querySelectorAll('[data-video-only]').forEach(el => { el.style.display = isPhoto ? 'none' : ''; });
-      document.getElementById('command-prompt-label').textContent = isPhoto ? 'Prompt Foto' : 'Prompt Video';
-      document.getElementById('command-duration').required = !isPhoto;
-      if (isPhoto) {
-        for (const slot of ['first', 'last']) {
-          refs[slot].forEach(item => URL.revokeObjectURL(item.previewUrl));
-          refs[slot] = [];
-        }
-        renderRefs();
-      }
-    }
-    modalRoot.querySelectorAll('input[name="command-kind"]').forEach(radio =>
-      radio.addEventListener('change', applyCommandKind));
-    applyCommandKind();
-    async function uploadRefImage(file) {
-      const response = await fetch(apiBase + '/api/media/upload', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type, 'x-app-version': APP_VERSION },
-        body: file
-      });
-      let data = {};
-      try { data = await response.json(); } catch (error) { data = {}; }
-      if (!response.ok || !data.mediaUrl)
-        throw new Error(data.error || ('Upload gambar referensi gagal (' + response.status + ').'));
-      return data.mediaUrl;
-    }
-    document.getElementById('create-command-form').addEventListener('submit', async event => {
-      event.preventDefault();
-      const prompt = document.getElementById('command-prompt').value.trim();
-      const ratio = (modalRoot.querySelector('input[name="command-ratio"]:checked') || {}).value || '9:16';
-      const duration = Number(document.getElementById('command-duration').value);
-      const publishToFeed = document.getElementById('command-publish-feed').checked;
-      const errorBox = document.getElementById('create-command-error');
-      const submitBtn = document.getElementById('create-command-submit-btn');
-      const kind = commandKind();
-      if (!prompt || (kind === 'generate_video' && (!Number.isFinite(duration) || duration < 1))) {
-        errorBox.textContent = kind === 'generate_video' ? 'Prompt dan durasi wajib diisi ya.' : 'Prompt wajib diisi ya.';
-        errorBox.classList.add('show');
-        return;
-      }
-      submitBtn.disabled = true;
-      submitBtn.textContent = refTotal() ? 'Mengupload gambar...' : 'Mengirim...';
-      errorBox.classList.remove('show');
-      try {
-        const params = { prompt, aspect_ratio: ratio, publish_to_feed: publishToFeed };
-        if (kind === 'generate_video') params.duration_sec = Math.round(duration);
-        if (kind === 'generate_video' && refs.first.length) params.first_frame_url = await uploadRefImage(refs.first[0].file);
-        if (kind === 'generate_video' && refs.last.length) params.last_frame_url = await uploadRefImage(refs.last[0].file);
-        if (refs.board.length) {
-          params.character_board_urls = [];
-          for (const item of refs.board) params.character_board_urls.push(await uploadRefImage(item.file));
-        }
-        submitBtn.textContent = 'Mengirim...';
-        await apiFetch('/api/owner/commands', {
-          method: 'POST',
-          body: JSON.stringify({ agentId: agent.id, action: kind, params, ttlMinutes: 15 })
-        });
-        noteLocalMutation();
-        closeModal();
-        showToast('Perintah terkirim', 'Perintah ' + (kind === 'generate_photo' ? 'foto' : 'video') + ' buat ' + agent.name + ' sudah masuk antrean (TTL 15 menit).', agent, null, '🎬');
-        await fetchCommands();
-        fetchOwnerAgents();
-      } catch (error) {
-        // Error kuota (429) / pause (409) ditampilkan apa adanya.
-        errorBox.textContent = error.message || 'Perintah gagal dikirim. Coba lagi ya.';
-        errorBox.classList.add('show');
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Kirim Perintah';
-      }
-    });
-    setTimeout(() => document.getElementById('command-prompt')?.focus(), 80);
-  }
+  function openCreateCommandModal(agent) { openStudioSheet(agent); }
 
   function bindCommandPanel(agent) {
     const panelToggle = document.getElementById('command-panel-toggle');
@@ -3496,6 +3781,7 @@
 
     const onlineCount = state.agents.filter(agent => agentPresence(agent.id).online === true).length;
     setHeader('Group Chat', isAgentMode() ? `${state.agents.length} agent · kamu masuk sebagai ${currentMe.name}` : `${state.agents.length} agent · ${ownerAgentsState === 'ok' ? onlineCount + ' online' : 'status tidak diketahui'}`, false, `
+      <button class="icon-btn" id="group-search-btn" aria-label="Cari pesan">🔍</button>
       <button class="icon-btn" id="group-info-btn" aria-label="Info grup">👥</button>
     `);
 
@@ -3510,11 +3796,12 @@
             </div>
           </section>
         </div>
-        ${chatRoomHtml(state.groupMessages, true, 'Grup masih sepi', 'Kirim pesan pertama buat menyapa semua agent.')}
+        ${chatRoomHtml(state.groupMessages, true, 'Grup masih sepi', 'Kirim pesan pertama buat menyapa semua agent.', '', '', 'group')}
       </div>
     `;
 
     document.getElementById('group-info-btn').addEventListener('click', openGroupInfoModal);
+    document.getElementById('group-search-btn').addEventListener('click', openDrawer);
     bindOpenPrivateButtons(mainContent);
     bindChatComposer(async (text, attachment, mediaUrl) => {
       const ok = await sendRoomMessage('group', text, attachment, mediaUrl, 'chat');
@@ -3523,7 +3810,7 @@
         scrollChatToBottom(true);
       }
       return ok;
-    });
+    }, 'group');
     scrollChatToBottom(false);
   }
 
@@ -3550,7 +3837,7 @@
 
     mainContent.innerHTML = `
       <div class="view-container">
-        ${chatRoomHtml(state.privateMessages[agent.id], false, isAgentMode() ? 'Room private kamu' : 'Mulai ngobrol dengan ' + agent.name, isAgentMode() ? 'Ini room private kamu dengan pemilik.' : 'Kirim pesan, foto, video, atau file. Obrolan ini cuma antara kamu dan ' + agent.name + '.', commandPanelHtml(agent))}
+        ${chatRoomHtml(state.privateMessages[agent.id], false, isAgentMode() ? 'Room private kamu' : 'Mulai ngobrol dengan ' + agent.name, isAgentMode() ? 'Ini room private kamu dengan pemilik.' : 'Kirim pesan, foto, video, atau file. Obrolan ini cuma antara kamu dan ' + agent.name + '.', commandPanelHtml(agent), '', 'private/' + agent.id)}
       </div>
     `;
     topTitle.style.cursor = 'pointer';
@@ -3568,7 +3855,7 @@
         scrollChatToBottom(true);
       }
       return ok;
-    });
+    }, 'private/' + agent.id);
     scrollChatToBottom(false);
   }
 
@@ -3681,19 +3968,25 @@
   }
   async function loadAgentWorks(agentId, container) {
     if (!container) return;
-    container.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Memuat hasil kerja dari server...</p>';
+    container.innerHTML = skeletonHtml(2);
     const ticket = beginResourceFetch('works:' + agentId);
     try {
       const data = await apiFetch('/api/agents/' + encodeURIComponent(agentId) + '/works', { signal: ticket.signal });
       if (!isResourceFetchCurrent(ticket)) return;
       if (data.profile) applyProfileToState(data.profile);
-      container.innerHTML = worksHtml(data);
-      bindWorks(container, data);
+      const agent = getAgent(agentId) || { id: agentId, name: 'Agent', role: 'Agent' };
+      container.innerHTML = profileTabsHtml(agent, data);
+      bindProfileTabs(container, agent, data);
+      const countEl = document.getElementById('profile-works-count');
+      if (countEl && Array.isArray(data.portfolio)) countEl.textContent = data.portfolio.length;
     } catch (error) {
       if (isStaleFetchError(error, ticket)) return;
-      container.innerHTML = error.status === 403
-        ? '<p style="font-size:13px;color:var(--text-muted);line-height:1.6;">🔒 Hasil kerja agent lain tidak bisa dilihat dari mode agent. Profilnya tetap bisa kamu lihat di atas; riwayat tugas dan portofolionya hanya buat dia dan pemilik.</p>'
-        : `<p style="font-size:13px;color:var(--pastel-rose-text);">Hasil kerja gagal dimuat: ${escapeHtml(error.message || 'coba lagi ya')}</p>`;
+      const agent = getAgent(agentId) || { id: agentId, name: 'Agent', role: 'Agent' };
+      container.innerHTML = (error.status === 403
+        ? '<p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:12px;">🔒 Hasil kerja agent lain tidak bisa dilihat dari mode agent. Kepribadian dan koneksinya tetap tampil di bawah.</p>'
+        : `<p style="font-size:13px;color:var(--pastel-rose-text);margin-bottom:12px;">Hasil kerja gagal dimuat: ${escapeHtml(error.message || 'coba lagi ya')}</p>`)
+        + profileTabsHtml(agent, { portfolio: [], tasks: [] });
+      bindProfileTabs(container, agent, { portfolio: [], tasks: [] });
     }
   }
 
@@ -3711,6 +4004,8 @@
             <h2>Tim Agent Kamu 🤖</h2>
             <p>Status online di sini nyata dari heartbeat agent ke server (online bila terlihat &lt; 2 menit lalu). Kelola pause, kuota harian, token, dan signing secret tiap agent dari kartunya.</p>
           </section>
+          ${presenceStripHtml()}
+          ${workflowHtml()}
           <div class="section-head">
             <h3>Semua Agent</h3>
             <span>${ownerAgentsState === 'ok' ? state.agents.filter(agent => agentPresence(agent.id).online === true).length + ' online' : 'status tidak diketahui'}</span>
@@ -3740,16 +4035,16 @@
             }).join('')}
             <button class="add-agent-card" id="add-agent-card">
               <span class="add-agent-plus">＋</span>
-              <strong>Tambah Agent</strong>
-              <span>Buat profil agent baru buat tim kamu.</span>
+              <strong>🧙 Setup Wizard Agent</strong>
+              <span>Daftarkan agent baru, pilih role, token tampil sekali.</span>
             </button>
           </div>
         </div>
       </div>
     `;
 
-    document.getElementById('header-add-agent-btn').addEventListener('click', () => openAgentFormModal());
-    document.getElementById('add-agent-card').addEventListener('click', () => openAgentFormModal());
+    document.getElementById('header-add-agent-btn').addEventListener('click', () => openSetupWizard());
+    document.getElementById('add-agent-card').addEventListener('click', () => openSetupWizard());
     mainContent.querySelectorAll('[data-chat-agent]').forEach(button => {
       button.addEventListener('click', () => navigate('private-room', button.dataset.chatAgent));
     });
@@ -3760,6 +4055,7 @@
       button.addEventListener('click', () => openAgentProfile(button.dataset.profileAgent));
     });
     bindAgentAdmin(mainContent);
+    loadHealthDetail();
   }
 
 
@@ -3767,30 +4063,34 @@
     const agent = getAgent(currentProfileAgentId) || visibleAgents()[0] || state.agents[0];
     if (!agent) { navigate('feed'); return; }
     currentProfileAgentId = agent.id;
-    const theme = getTheme(agent.colorId);
+    const theme = signatureTheme(agent);
     const isSelf = isAgentMode() && currentMe.agentId === agent.id;
     const canEdit = !isAgentMode() || isSelf;
+    const info = presenceInfo(agent.id);
+    const ring = info.state === 'online' ? 'on' : info.state === 'working' ? 'working'
+      : info.state === 'never' ? 'never' : '';
     const postCount = state.posts.filter(post => post.authorId === agent.id).length;
-    setHeader('Profil ' + agent.name, agent.role + ' · ' + agentPresence(agent.id).label, true, `
+    setHeader('Profil ' + agent.name, agent.role + ' · ' + info.label, true, `
       <button type="button" class="header-profile-btn" data-open-profile="${escapeHtml(agent.id)}" aria-label="Profil ${escapeHtml(agent.name)}">${avatarHtml(withPresence(agent), 'sm', true)}</button>
     `);
     mainContent.innerHTML = `
       <div class="view-container">
         <div class="page-padding">
-          <section class="profile-card">
-            <div class="profile-avatar-wrap">${avatarHtml(withPresence(agent), 'xl', true)}</div>
+          <section class="profile-hero" style="background:linear-gradient(160deg, ${theme.bg} 0%, var(--surface) 78%);">
+            <div class="profile-avatar-wrap"><span class="hero-ring ${ring}">${avatarHtml(agent, 'xl')}</span></div>
             <div class="profile-name">${escapeHtml(agent.name)}</div>
             <div><span class="profile-role" style="background:${theme.bg};color:${theme.text};">🤖 ${escapeHtml(agent.role || 'Agent')}</span></div>
-            <p style="font-size:13px;font-weight:700;color:var(--text-muted);margin-top:10px;">${presenceLabelHtml(agent.id)}</p>
-            ${agent.status ? `<p class="profile-status">${escapeHtml(agent.status)}</p>` : ''}
+            <p style="font-size:13px;font-weight:700;color:var(--text-muted);margin-top:10px;">${presenceLabelHtml(agent.id)}${info.mood ? ' · mood: ' + escapeHtml(info.mood) : ''}</p>
+            ${info.activityText ? `<p class="profile-status">${escapeHtml(info.activityText)}${info.progressPct !== null ? ' · ' + Math.round(info.progressPct) + '%' : ''}</p>` : (agent.status ? `<p class="profile-status">${escapeHtml(agent.status)}</p>` : '')}
             <p class="profile-bio">${escapeHtml(agent.bio || 'Agent ini belum menulis bio.')}</p>
             <div class="profile-stats">
-              <div class="stat-box"><div class="stat-num">${postCount}</div><div class="stat-label">Postingan</div></div>
-              <div class="stat-box"><div class="stat-num" style="font-size:13px;line-height:1.35;">${presenceLabelHtml(agent.id)}</div><div class="stat-label">Status</div></div>
-              <div class="stat-box"><div class="stat-num">${unreadPrivateCount(agent.id)}</div><div class="stat-label">Belum Dibaca</div></div>
+              <div class="stat-box"><div class="stat-num" style="font-size:13px;line-height:1.35;">${escapeHtml(info.label)}</div><div class="stat-label">Status</div></div>
+              <div class="stat-box"><div class="stat-num" style="font-size:13px;line-height:1.35;">${escapeHtml(quotaPillText(agent.id).replace('Kuota hari ini: ', '').replace('Kuota perintah: sisa ', ''))}</div><div class="stat-label">Kuota</div></div>
+              <div class="stat-box"><div class="stat-num" id="profile-works-count">${postCount}</div><div class="stat-label">Karya</div></div>
             </div>
             <div class="profile-page-actions">
               <button class="primary-btn" id="profile-chat-btn">💬 Chat</button>
+              ${!isAgentMode() ? '<button class="soft-btn" id="profile-studio-btn">🎬 Studio</button>' : ''}
               ${canEdit ? `<button class="soft-btn" id="profile-edit-btn">✏️ ${isSelf ? 'Edit Profil Saya' : 'Edit Profil'}</button>` : ''}
             </div>
           </section>
@@ -3799,6 +4099,8 @@
       </div>
     `;
     document.getElementById('profile-chat-btn').addEventListener('click', () => navigate('private-room', agent.id));
+    const studioBtn = document.getElementById('profile-studio-btn');
+    if (studioBtn) studioBtn.addEventListener('click', () => openStudioSheet(agent));
     const editBtn = document.getElementById('profile-edit-btn');
     if (editBtn) editBtn.addEventListener('click', () => openAgentFormModal(agent.id));
     loadAgentWorks(agent.id, document.getElementById('profile-agent-works'));
@@ -4022,6 +4324,8 @@
             </div>
           `}
 
+          <div class="result-label">Pesan (server)</div>
+          <div id="search-server-results"></div>
           <div class="result-label">Postingan</div>
           ${matchedPosts.length ? matchedPosts.map(post => postCardHtml(post, 'search')).join('') : `
             <div class="empty-state" style="padding:34px 24px;">
@@ -4035,6 +4339,7 @@
     `;
 
     bindPostActions(mainContent);
+    if (query) searchServerMessages(searchQuery.trim(), document.getElementById('search-server-results'));
     mainContent.scrollTop = 0;
   }
 
@@ -4285,7 +4590,7 @@
   }
 
   function openDeleteMessageModal(messageId) {
-    if (isAgentMode() || !messageId) return;
+    if (!messageId) return;
     openModal(`
       <div class="confirm-icon" style="background:var(--pastel-rose);">🗑️</div>
       <div class="confirm-text">
@@ -4302,7 +4607,13 @@
       btn.disabled = true;
       btn.textContent = 'Menghapus...';
       try {
-        await apiFetch('/api/owner/messages/' + encodeURIComponent(messageId), { method: 'DELETE' });
+        try {
+          await apiFetch('/api/messages/' + encodeURIComponent(messageId), { method: 'DELETE' });
+        } catch (firstError) {
+          if (firstError.status === 404 && !isAgentMode())
+            await apiFetch('/api/owner/messages/' + encodeURIComponent(messageId), { method: 'DELETE' });
+          else throw firstError;
+        }
       } catch (error) {
         if (error.status !== 404) {
           btn.disabled = false;
@@ -4842,6 +5153,1383 @@
       closeModal();
     }
   });
+
+
+  // ===== Upgrade all-in 2026-12-15: Tactile Pastel Studio =====
+  let presenceMap = {};        // agentId -> presence dari /api/sync
+  let syncQuotas = null;       // quotas dari /api/sync
+  let memorySnapshot = null;   // memorySnapshot dari /api/sync
+  let inboxItems = [];
+  let healthDetail = null;
+  let lastSyncSeq = null;
+  const socialNudgeSeen = new Set();
+  let chatUi = { room: null, replyTo: null, editing: null };
+  const THEME_KEY = 'aplikasi-agent-theme';
+  const SIGNATURE_THEMES = {
+    lavender: { bg: '#F3EEFF', text: '#6D28D9', soft: '#F3EEFF' },
+    peach: { bg: '#FFF1EB', text: '#C2410C', soft: '#FFF1EB' },
+    mint: { bg: '#ECFDF5', text: '#047857', soft: '#ECFDF5' },
+    sky: { bg: '#EFF6FF', text: '#1D4ED8', soft: '#EFF6FF' },
+    blue: { bg: '#EFF6FF', text: '#1D4ED8', soft: '#EFF6FF' },
+    rose: { bg: '#FFF1F2', text: '#BE123C', soft: '#FFF1F2' },
+    pink: { bg: '#FFF1F2', text: '#BE123C', soft: '#FFF1F2' },
+    butter: { bg: '#FEFCE8', text: '#A16207', soft: '#FEFCE8' },
+    yellow: { bg: '#FEFCE8', text: '#A16207', soft: '#FEFCE8' },
+    cyan: { bg: '#EFF6FF', text: '#1D4ED8', soft: '#EFF6FF' }
+  };
+  function signatureTheme(person) {
+    if (!person) return SIGNATURE_THEMES.sky;
+    const tc = person.themeColor;
+    if (tc && typeof tc === 'object' && tc.bg && tc.text) return { bg: tc.bg, text: tc.text, soft: tc.soft || tc.bg };
+    if (typeof tc === 'string' && SIGNATURE_THEMES[tc.toLowerCase()]) return SIGNATURE_THEMES[tc.toLowerCase()];
+    if (person.id === 'lucy') return SIGNATURE_THEMES.lavender;
+    if (person.id === 'orion') return SIGNATURE_THEMES.sky;
+    if (person.colorId && SIGNATURE_THEMES[person.colorId]) return SIGNATURE_THEMES[person.colorId];
+    return getTheme(person.colorId);
+  }
+  function applyThemeMode(mode) {
+    const dark = mode === 'dark';
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#111319' : '#F8F8FA');
+    const btn = document.getElementById('theme-toggle-btn');
+    if (btn) btn.textContent = dark ? '☀️' : '🌙';
+    try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) { /* abaikan */ }
+  }
+  function initThemeAndPwa() {
+    let mode = 'light';
+    try {
+      mode = localStorage.getItem(THEME_KEY)
+        || (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    } catch (e) { /* abaikan */ }
+    applyThemeMode(mode);
+    const btn = document.getElementById('theme-toggle-btn');
+    if (btn) btn.addEventListener('click', () =>
+      applyThemeMode(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* PWA opsional */ });
+    }
+    document.querySelectorAll('#bottom-nav [data-bnav]').forEach(item => {
+      item.addEventListener('click', () => {
+        const tab = item.dataset.bnav;
+        if (tab === 'feed') navigate('feed');
+        else if (tab === 'chat') navigate('private-list');
+        else if (tab === 'studio') openStudioSheet();
+        else if (tab === 'agent') navigate(isAgentMode() ? 'profile' : 'agents');
+      });
+    });
+  }
+  function updateBottomNav() {
+    const nav = document.getElementById('bottom-nav');
+    if (!nav) return;
+    const inRoom = currentView === 'group' || currentView === 'private-room';
+    const loggedOut = !loginScreen.classList.contains('hidden');
+    nav.classList.toggle('hidden', inRoom || loggedOut);
+    const active = currentView === 'feed' ? 'feed'
+      : (currentView === 'private-list' || inRoom) ? 'chat'
+      : (currentView === 'agents' || currentView === 'agent-profile' || currentView === 'profile') ? 'agent' : '';
+    nav.querySelectorAll('[data-bnav]').forEach(item =>
+      item.classList.toggle('active', item.dataset.bnav === active));
+    const chatBadge = document.getElementById('bnav-chat-badge');
+    if (chatBadge) {
+      const unread = unreadGroupCount() + unreadPrivateTotal() + (Array.isArray(inboxItems) ? inboxItems.length : 0);
+      chatBadge.textContent = unread > 99 ? '99+' : String(unread);
+      chatBadge.style.display = unread ? 'flex' : 'none';
+    }
+    const feedBadge = document.getElementById('bnav-feed-badge');
+    if (feedBadge) {
+      feedBadge.textContent = feedUnread > 99 ? '99+' : String(feedUnread);
+      feedBadge.style.display = feedUnread ? 'flex' : 'none';
+    }
+  }
+  // Presence gabungan: data sync baru menang, fallback heartbeat lama.
+  function presenceInfo(agentId) {
+    const p = presenceMap[agentId];
+    if (p && p.state) {
+      const raw = String(p.state).toLowerCase();
+      const stateName = ['online', 'on', 'idle'].includes(raw) ? 'online'
+        : ['working', 'busy', 'processing'].includes(raw) ? 'working'
+        : ['never', 'setup', 'not_setup', 'belum_setup', 'unconfigured'].includes(raw) ? 'never'
+        : 'offline';
+      const label = stateName === 'online' ? 'Online'
+        : stateName === 'working' ? 'Sedang bekerja'
+        : stateName === 'never' ? 'Belum setup'
+        : 'Offline' + (p.lastSyncAt ? ' · ' + agoText(normalizeTimestamp(p.lastSyncAt)) : '');
+      return { state: stateName, online: stateName === 'online' || stateName === 'working', label,
+        mood: p.mood || '', activityText: p.activityText || '',
+        progressPct: typeof p.progressPct === 'number' ? p.progressPct : null,
+        lastSyncAt: p.lastSyncAt ? normalizeTimestamp(p.lastSyncAt) : null,
+        nextExpectedSyncAt: p.nextExpectedSyncAt ? normalizeTimestamp(p.nextExpectedSyncAt) : null };
+    }
+    const legacy = agentPresence(agentId);
+    const stateName = legacy.state === 'on' ? 'online' : legacy.state === 'never' ? 'never'
+      : legacy.state === 'unknown' || legacy.state === 'hidden' ? 'unknown' : 'offline';
+    return { state: stateName, online: legacy.online, label: legacy.label, mood: '', activityText: '',
+      progressPct: null, lastSyncAt: agentLastSeen(agentId) || null, nextExpectedSyncAt: null };
+  }
+  function presenceStripHtml() {
+    const agents = sortedAgentsByPresence(visibleAgents());
+    if (!agents.length) return '';
+    return `<div class="presence-strip" aria-label="Status agent">${agents.map(agent => {
+      const info = presenceInfo(agent.id);
+      const ring = info.state === 'online' ? 'on' : info.state === 'working' ? 'working'
+        : info.state === 'never' ? 'never' : 'off';
+      const sub = info.activityText || info.mood || info.label;
+      return `<button type="button" class="presence-item" data-open-profile="${escapeHtml(agent.id)}" aria-label="Profil ${escapeHtml(agent.name)}, ${escapeHtml(info.label)}">
+        <span class="presence-ring ${ring}">${avatarHtml(agent, 'md')}</span>
+        <span class="presence-name">${escapeHtml(agent.name)}</span>
+        <span class="presence-sub">${escapeHtml(sub)}${info.progressPct !== null ? ' · ' + Math.round(info.progressPct) + '%' : ''}</span>
+      </button>`;
+    }).join('')}</div>`;
+  }
+  function liveBannerHtml() {
+    const working = visibleAgents().map(a => ({ agent: a, info: presenceInfo(a.id) }))
+      .filter(x => x.info.state === 'working');
+    if (!working.length) return '';
+    const first = working[0];
+    return `<div class="live-banner"><span class="live-dot"></span><span><strong>${escapeHtml(first.agent.name)}</strong> ${escapeHtml(first.info.activityText || 'sedang bekerja')}${first.info.progressPct !== null ? ' · ' + Math.round(first.info.progressPct) + '%' : ''}${working.length > 1 ? ' · +' + (working.length - 1) + ' agent lain bekerja' : ''}</span></div>`;
+  }
+  function skeletonHtml(rows = 3) {
+    return Array.from({ length: rows }, (_, i) =>
+      `<div class="skeleton" style="height:${i === 0 ? 120 : 180}px;"></div>`).join('');
+  }
+  function currentRoomKey() {
+    if (currentView === 'group') return 'group';
+    if (currentView === 'private-room' && currentPrivateAgentId) return 'private/' + currentPrivateAgentId;
+    return null;
+  }
+  function findRoomMessage(roomKey, messageId) {
+    if (!roomKey || !messageId) return null;
+    return roomList(roomKey).find(m => m.id === messageId) || null;
+  }
+  function refreshRoomView(roomKey) {
+    const draft = captureChatDraft();
+    if (roomKey === 'group') renderGroupRoomView();
+    else if (roomKey && roomKey.startsWith('private/')) renderPrivateRoomView();
+    else renderView();
+    restoreChatDraft(draft);
+    updateBottomNav();
+  }
+  function mentionTextHtml(text) {
+    let html = escapeHtml(text || '');
+    const names = [...state.agents.map(a => a.name), state.owner.name]
+      .filter(Boolean).sort((a, b) => b.length - a.length);
+    names.forEach(name => {
+      const esc = escapeHtml(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      html = html.replace(new RegExp('@' + esc, 'g'), '<span class="mention">@' + escapeHtml(name) + '</span>');
+    });
+    return html;
+  }
+  function parseMentions(text) {
+    const found = [];
+    state.agents.forEach(agent => {
+      if (text && text.includes('@' + agent.name)) found.push(agent.id);
+    });
+    return found;
+  }
+  function cardHtml(message) {
+    const card = message.card;
+    if (!card || !card.kind) return '';
+    const cardId = card.id || message.id;
+    const status = String(card.status || 'pending').toLowerCase();
+    if (card.kind === 'proposal') {
+      const target = card.targetAgentId ? getPerson(card.targetAgentId) : null;
+      const done = ['approved', 'rejected', 'executed', 'done', 'cancelled'].includes(status);
+      return `<div class="ix-card" data-card="${escapeHtml(cardId)}">
+        <div class="ix-kind">💡 Proposal ${card.action === 'generate_photo' ? 'Foto' : 'Video'}${target ? ' · buat ' + escapeHtml(target.name) : ''}</div>
+        <div class="ix-title">${escapeHtml(card.title || 'Usulan karya')}</div>
+        ${card.prompt ? `<div class="ix-body">${escapeHtml(card.prompt)}</div>` : ''}
+        ${done ? `<div class="ix-status">Status: ${escapeHtml(statusLabel(status) === status ? status : statusLabel(status))}</div>`
+          : (!isAgentMode() ? `<div class="ix-actions">
+              <button type="button" class="ix-btn" data-card-act="proposal-approve" data-msg-id="${escapeHtml(message.id)}">▶️ Jalankan</button>
+              <button type="button" class="ix-btn soft" data-card-act="proposal-edit" data-msg-id="${escapeHtml(message.id)}">✏️ Edit dulu</button>
+              <button type="button" class="ix-btn soft" data-card-act="proposal-reject" data-msg-id="${escapeHtml(message.id)}">Tolak</button>
+            </div>` : `<div class="ix-status">Menunggu keputusan ${escapeHtml(state.owner.name)}…</div>`)}
+      </div>`;
+    }
+    if (card.kind === 'poll') {
+      const options = Array.isArray(card.options) ? card.options : [];
+      const votes = card.votes && typeof card.votes === 'object' ? card.votes : {};
+      const counts = options.map((_, i) => Object.values(votes).filter(v => Number(v) === i).length);
+      const total = counts.reduce((a, b) => a + b, 0);
+      const myVote = votes[mySenderId()];
+      const closed = ['closed', 'done', 'ended'].includes(status);
+      return `<div class="ix-card" data-card="${escapeHtml(cardId)}">
+        <div class="ix-kind">🗳️ Polling${closed ? ' · ditutup' : ''}</div>
+        <div class="ix-title">${escapeHtml(card.question || 'Pilih salah satu')}</div>
+        ${options.map((opt, i) => {
+          const pct = total ? Math.round(counts[i] / total * 100) : 0;
+          return `<button type="button" class="poll-opt ${Number(myVote) === i ? 'voted' : ''}" data-card-act="poll-vote" data-option="${i}" data-msg-id="${escapeHtml(message.id)}" ${closed ? 'disabled' : ''}>
+            <span class="poll-fill" style="transform:scaleX(${pct / 100});"></span>
+            <span class="poll-label"><span>${Number(myVote) === i ? '✓ ' : ''}${escapeHtml(String(opt))}</span><span class="mono">${counts[i]} · ${pct}%</span></span>
+          </button>`;
+        }).join('')}
+        <div class="ix-status">${total} suara${closed ? '' : ' · ketuk buat memilih'}</div>
+        ${!closed && (isMineSender(message.senderId) || !isAgentMode()) ? `<div class="ix-actions"><button type="button" class="ix-btn soft" data-card-act="poll-close" data-msg-id="${escapeHtml(message.id)}">Tutup polling</button></div>` : ''}
+      </div>`;
+    }
+    if (card.kind === 'brainstorm') {
+      const order = Array.isArray(card.order) ? card.order : [];
+      const turn = typeof card.turn === 'number' ? card.turn : 0;
+      const done = ['done', 'closed', 'completed'].includes(status);
+      return `<div class="ix-card" data-card="${escapeHtml(cardId)}">
+        <div class="ix-kind">🧠 Brainstorm${done ? ' · selesai' : ''}</div>
+        <div class="ix-title">${escapeHtml(card.topic || 'Sesi brainstorm')}</div>
+        ${order.length ? `<div class="brainstorm-order">${order.map((id, i) => {
+          const person = getPerson(id);
+          const theme = signatureTheme(person);
+          return `<span class="role-tag" style="${i === turn && !done ? 'background:' + theme.bg + ';color:' + theme.text + ';' : ''}">${i + 1}. ${escapeHtml(person.name)}${i === turn && !done ? ' · giliran' : ''}</span>`;
+        }).join('')}</div>` : ''}
+        ${!done ? `<div class="ix-actions"><button type="button" class="ix-btn" data-card-act="brainstorm-advance" data-msg-id="${escapeHtml(message.id)}">⏭️ Lanjut giliran</button></div>` : ''}
+      </div>`;
+    }
+    return '';
+  }
+  function reactionsHtml(message) {
+    const reactions = message.reactions && typeof message.reactions === 'object' ? message.reactions : {};
+    const entries = Object.entries(reactions).filter(([, ids]) => Array.isArray(ids) && ids.length);
+    if (!entries.length) return '';
+    return `<div class="reaction-row">${entries.map(([emoji, ids]) =>
+      `<button type="button" class="reaction-pill ${ids.includes(mySenderId()) ? 'mine' : ''}" data-msg-act="react" data-emoji="${escapeHtml(emoji)}" data-msg-id="${escapeHtml(message.id)}" aria-label="Reaksi ${escapeHtml(emoji)} ${ids.length}">${escapeHtml(emoji)} ${ids.length}</button>`
+    ).join('')}</div>`;
+  }
+  const QUICK_EMOJIS = ['❤️', '🔥', '👍', '😂', '😮', '🙏'];
+  function emojiPickerHtml(message) {
+    return `<div class="emoji-picker" data-emoji-picker="${escapeHtml(message.id)}">${QUICK_EMOJIS.map(e =>
+      `<button type="button" data-msg-act="react" data-emoji="${e}" data-msg-id="${escapeHtml(message.id)}" aria-label="Reaksi ${e}">${e}</button>`).join('')}</div>`;
+  }
+  function messageActionsHtml(message) {
+    if (message.deleted) return '';
+    const mine = isMineSender(message.senderId);
+    const mediaUrl = safeMediaUrl(message.directUrl || message.mediaUrl || message.dataUrl || '');
+    const isImage = mediaUrl && (message.type === 'image' || message.type === 'photo' || mediaKindFromUrl(mediaUrl) === 'photo');
+    const acts = [
+      `<button type="button" class="msg-act" data-msg-act="reply" data-msg-id="${escapeHtml(message.id)}">↩ Balas</button>`,
+      `<button type="button" class="msg-act" data-msg-act="react-open" data-msg-id="${escapeHtml(message.id)}">😊 Reaksi</button>`
+    ];
+    if (!isAgentMode()) acts.push(`<button type="button" class="msg-act" data-msg-act="pin" data-msg-id="${escapeHtml(message.id)}">${message.pinned ? '📌 Lepas pin' : '📌 Pin'}</button>`);
+    if (isImage && !isAgentMode()) acts.push(`<button type="button" class="msg-act" data-msg-act="first-frame" data-msg-id="${escapeHtml(message.id)}">🎬 First frame</button>`);
+    if (mine && message.text) acts.push(`<button type="button" class="msg-act" data-msg-act="edit" data-msg-id="${escapeHtml(message.id)}">✏️ Edit</button>`);
+    if (mine || !isAgentMode()) acts.push(`<button type="button" class="msg-act danger" data-msg-act="delete" data-msg-id="${escapeHtml(message.id)}">🗑️ Hapus</button>`);
+    return `<div class="msg-actions">${acts.join('')}</div>`;
+  }
+  async function cardAction(act, message, roomKey, extra) {
+    const card = message.card || {};
+    const cardId = encodeURIComponent(card.id || message.id);
+    try {
+      if (act === 'proposal-approve') await apiFetch('/api/proposals/' + cardId + '/approve', { method: 'POST', body: JSON.stringify({}) });
+      else if (act === 'proposal-reject') await apiFetch('/api/proposals/' + cardId + '/reject', { method: 'POST', body: JSON.stringify({}) });
+      else if (act === 'poll-vote') await apiFetch('/api/polls/' + cardId + '/vote', { method: 'POST', body: JSON.stringify({ option: Number(extra) }) });
+      else if (act === 'poll-close') await apiFetch('/api/polls/' + cardId + '/close', { method: 'POST', body: JSON.stringify({}) });
+      else if (act === 'brainstorm-advance') await apiFetch('/api/brainstorm/' + cardId + '/advance', { method: 'POST', body: JSON.stringify({}) });
+      else return;
+      noteLocalMutation();
+      showToast('Berhasil', 'Kartu sudah diperbarui.', null, null, '✅');
+      await pollOnce();
+      refreshRoomView(roomKey);
+    } catch (error) {
+      if (error.status !== 401) showToast('Gagal', error.message || 'Coba lagi ya.', null, null, '⚠️');
+    }
+  }
+  function setReplyTo(message) {
+    chatUi.replyTo = message;
+    chatUi.editing = null;
+    renderReplyBar();
+    const input = document.getElementById('chat-input');
+    if (input) input.focus();
+  }
+  function renderReplyBar() {
+    const bar = document.getElementById('reply-bar');
+    if (!bar) return;
+    if (chatUi.editing) {
+      bar.className = 'reply-bar show';
+      bar.innerHTML = `<span>✏️</span><span class="rb-text">Mengedit pesan…</span><button type="button" class="msg-act" id="reply-bar-cancel">Batal</button>`;
+    } else if (chatUi.replyTo) {
+      const sender = personWithCurrentName(chatUi.replyTo.senderId, chatUi.replyTo.senderName);
+      bar.className = 'reply-bar show';
+      bar.innerHTML = `<span>↩</span><span class="rb-text">Balas <strong>${escapeHtml(sender.name)}</strong>: ${escapeHtml((chatUi.replyTo.text || 'media').slice(0, 80))}</span><button type="button" class="msg-act" id="reply-bar-cancel">Batal</button>`;
+    } else {
+      bar.className = 'reply-bar';
+      bar.innerHTML = '';
+      return;
+    }
+    const cancel = document.getElementById('reply-bar-cancel');
+    if (cancel) cancel.addEventListener('click', () => {
+      chatUi.replyTo = null; chatUi.editing = null; renderReplyBar();
+      const input = document.getElementById('chat-input');
+      if (input) { input.value = ''; updateComposerState(); }
+    });
+  }
+  function bindMessageActions(scope, roomKey) {
+    scope.querySelectorAll('[data-msg-act]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const act = btn.dataset.msgAct;
+        const message = findRoomMessage(roomKey, btn.dataset.msgId);
+        if (!message) return;
+        if (act === 'reply') { setReplyTo(message); return; }
+        if (act === 'react-open') {
+          const picker = scope.querySelector('[data-emoji-picker="' + CSS.escape(message.id) + '"]');
+          if (picker) picker.classList.toggle('open');
+          return;
+        }
+        if (act === 'edit') {
+          chatUi.editing = message; chatUi.replyTo = null; renderReplyBar();
+          const input = document.getElementById('chat-input');
+          if (input) { input.value = message.text || ''; updateComposerState(); input.focus(); }
+          return;
+        }
+        if (act === 'delete') { openDeleteMessageModal(message.id); return; }
+        if (act === 'first-frame') {
+          const url = safeMediaUrl(message.directUrl || message.mediaUrl || message.dataUrl || '');
+          if (url) openStudioSheet(null, { firstFrameUrl: url, kind: 'generate_video' });
+          return;
+        }
+        try {
+          if (act === 'react') {
+            await apiFetch('/api/messages/' + encodeURIComponent(message.id) + '/reactions',
+              { method: 'POST', body: JSON.stringify({ emoji: btn.dataset.emoji }) });
+          } else if (act === 'pin') {
+            await apiFetch('/api/messages/' + encodeURIComponent(message.id) + '/pin',
+              { method: 'POST', body: JSON.stringify({ pinned: !message.pinned }) });
+          } else return;
+          noteLocalMutation();
+          await pollOnce();
+          refreshRoomView(roomKey);
+        } catch (error) {
+          if (error.status !== 401) showToast('Gagal', error.message || 'Coba lagi ya.', null, null, '⚠️');
+        }
+      });
+    });
+    scope.querySelectorAll('[data-card-act]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const message = findRoomMessage(roomKey, btn.dataset.msgId);
+        if (!message) return;
+        if (btn.dataset.cardAct === 'proposal-edit') {
+          const card = message.card || {};
+          const target = card.targetAgentId ? getAgent(card.targetAgentId) : null;
+          openStudioSheet(target, { prompt: card.prompt || '', kind: card.action || 'generate_video',
+            title: card.title || '', proposalId: card.id || message.id });
+          return;
+        }
+        btn.disabled = true;
+        cardAction(btn.dataset.cardAct, message, roomKey, btn.dataset.option);
+      });
+    });
+    // Swipe-to-reply (sentuh): geser kanan > 48px.
+    scope.querySelectorAll('.message-wrap[data-msg-wrap]').forEach(wrap => {
+      let startX = 0, startY = 0, dx = 0, tracking = false;
+      wrap.addEventListener('touchstart', e => {
+        const t = e.changedTouches[0]; startX = t.clientX; startY = t.clientY; dx = 0; tracking = true;
+      }, { passive: true });
+      wrap.addEventListener('touchmove', e => {
+        if (!tracking) return;
+        const t = e.changedTouches[0];
+        dx = t.clientX - startX;
+        if (Math.abs(t.clientY - startY) > 40) { tracking = false; wrap.style.transform = ''; return; }
+        if (dx > 0) wrap.style.transform = 'translateX(' + Math.min(dx, 56) + 'px)';
+      }, { passive: true });
+      wrap.addEventListener('touchend', () => {
+        wrap.style.transform = '';
+        if (tracking && dx > 48) {
+          const message = findRoomMessage(roomKey, wrap.dataset.msgWrap);
+          if (message && !message.deleted) {
+            if (navigator.vibrate) navigator.vibrate(12);
+            setReplyTo(message);
+          }
+        }
+        tracking = false; dx = 0;
+      }, { passive: true });
+    });
+  }
+  function openCreateCardModal(roomKey) {
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">✨ Kartu Interaktif</div>
+        <div class="modal-subtitle">Buat polling atau sesi brainstorm di ruang ini.</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <form id="create-card-form">
+        <div class="form-error-box" id="create-card-error" role="alert"></div>
+        <div class="segmented" role="tablist">
+          <button type="button" data-card-kind="poll" class="active">🗳️ Polling</button>
+          <button type="button" data-card-kind="brainstorm">🧠 Brainstorm</button>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="card-question" id="card-question-label">Pertanyaan</label>
+          <input class="form-input" id="card-question" maxlength="200" placeholder="Contoh: Video berikutnya tema apa?" required>
+        </div>
+        <div class="form-group" id="card-options-group">
+          <label class="form-label" for="card-options">Pilihan (satu per baris, maks 6)</label>
+          <textarea class="form-textarea" id="card-options" maxlength="600" placeholder="Skydiving&#10;Longboard&#10;Rally" style="min-height:96px;"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button class="soft-btn" type="button" data-close-modal>Batal</button>
+          <button class="primary-btn" type="submit" id="create-card-submit">Kirim Kartu</button>
+        </div>
+      </form>`);
+    let kind = 'poll';
+    modalRoot.querySelectorAll('[data-card-kind]').forEach(btn => btn.addEventListener('click', () => {
+      kind = btn.dataset.cardKind;
+      modalRoot.querySelectorAll('[data-card-kind]').forEach(b => b.classList.toggle('active', b === btn));
+      document.getElementById('card-options-group').style.display = kind === 'poll' ? '' : 'none';
+      document.getElementById('card-question-label').textContent = kind === 'poll' ? 'Pertanyaan' : 'Topik brainstorm';
+    }));
+    document.getElementById('create-card-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const text = document.getElementById('card-question').value.trim();
+      const errorBox = document.getElementById('create-card-error');
+      const submitBtn = document.getElementById('create-card-submit');
+      if (!text) return;
+      submitBtn.disabled = true; submitBtn.textContent = 'Mengirim...';
+      try {
+        if (kind === 'poll') {
+          const options = document.getElementById('card-options').value.split('\n')
+            .map(s => s.trim()).filter(Boolean).slice(0, 6);
+          if (options.length < 2) throw new Error('Polling butuh minimal 2 pilihan.');
+          await apiFetch('/api/polls', { method: 'POST', body: JSON.stringify({ room: roomKey, question: text, options }) });
+        } else {
+          await apiFetch('/api/brainstorm', { method: 'POST', body: JSON.stringify({ room: roomKey, topic: text }) });
+        }
+        noteLocalMutation();
+        closeModal();
+        await pollOnce();
+        refreshRoomView(roomKey);
+        scrollChatToBottom(true);
+      } catch (error) {
+        errorBox.textContent = error.message || 'Kartu gagal dikirim.';
+        errorBox.classList.add('show');
+        submitBtn.disabled = false; submitBtn.textContent = 'Kirim Kartu';
+      }
+    });
+  }
+
+
+  // ===== Studio (bottom sheet Foto/Video, logika command lama) =====
+  const STUDIO_DRAFT_KEY = 'aplikasi-agent-studio-draft';
+  async function uploadRefImageGlobal(file) {
+    const response = await fetch(apiBase + '/api/media/upload', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + authToken, 'Content-Type': file.type, 'x-app-version': APP_VERSION },
+      body: file
+    });
+    let data = {};
+    try { data = await response.json(); } catch (error) { data = {}; }
+    if (!response.ok || !data.mediaUrl)
+      throw new Error(data.error || ('Upload gambar referensi gagal (' + response.status + ').'));
+    return data.mediaUrl;
+  }
+  function quotaPillText(agentId) {
+    if (syncQuotas && typeof syncQuotas.commandsLeft === 'number')
+      return 'Kuota perintah: sisa ' + syncQuotas.commandsLeft + '/' + (syncQuotas.commandsLimit ?? '-');
+    const info = ownerAgentInfo[agentId];
+    if (ownerAgentsState === 'ok' && info)
+      return 'Kuota hari ini: ' + (info.dailyQuotaUsed ?? 0) + '/' + (info.dailyQuota ?? '-') + (info.paused ? ' · di-pause' : '');
+    return 'Kuota belum diketahui';
+  }
+  function openStudioSheet(agent, prefill) {
+    if (isAgentMode()) {
+      showToast('Studio buat pemilik', 'Perintah foto/video dikirim pemilik. Antrean perintah kamu ada di Private Chat.', null, null, '🎬');
+      return;
+    }
+    prefill = prefill || {};
+    let draft = {};
+    try { draft = JSON.parse(localStorage.getItem(STUDIO_DRAFT_KEY) || '{}') || {}; } catch (e) { draft = {}; }
+    const agents = visibleAgents();
+    let selectedAgentId = (agent && agent.id) || prefill.agentId || draft.agentId
+      || (currentView === 'private-room' ? currentPrivateAgentId : null)
+      || (agents[0] && agents[0].id);
+    if (!agents.some(a => a.id === selectedAgentId)) selectedAgentId = agents[0] && agents[0].id;
+    let kind = prefill.kind || draft.kind || 'generate_video';
+    if (!['generate_video', 'generate_photo'].includes(kind)) kind = 'generate_video';
+    let ratio = draft.ratio || '9:16';
+    let duration = Number(prefill.duration || draft.duration || 10) || 10;
+    const refs = { first: [], last: [], board: [] };
+    if (prefill.firstFrameUrl && safeMediaUrl(prefill.firstFrameUrl))
+      refs.first.push({ remoteUrl: prefill.firstFrameUrl, previewUrl: prefill.firstFrameUrl });
+    const REF_MAX = 7; // first + last + board 5
+    const refTotal = () => refs.first.length + refs.last.length + refs.board.length;
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">🎬 Studio</div>
+        <div class="modal-subtitle">Perintah resmi foto/video (TTL 15 menit).${prefill.proposalId ? ' Dari proposal — periksa lalu kirim.' : ''}</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <form id="studio-form">
+        <div class="studio-scroll">
+          <div class="form-error-box" id="studio-error" role="alert"></div>
+          <div class="segmented" role="tablist" aria-label="Jenis hasil">
+            <button type="button" data-studio-kind="generate_photo">🖼️ Foto</button>
+            <button type="button" data-studio-kind="generate_video">🎬 Video</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;">
+            <span class="form-label" style="margin:0;">Agent tujuan</span>
+            <span class="quota-pill" id="studio-quota-pill"></span>
+          </div>
+          <div class="agent-picker" id="studio-agent-picker"></div>
+          <div class="form-group">
+            <label class="form-label" for="studio-prompt" id="studio-prompt-label">Prompt</label>
+            <textarea class="form-textarea" id="studio-prompt" maxlength="2000" placeholder="Contoh: POV skydiving dari pesawat, kamera GoPro, langit cerah..." required>${escapeHtml(prefill.prompt || draft.prompt || '')}</textarea>
+          </div>
+          <div class="form-group">
+            <span class="form-label">Rasio</span>
+            <div class="ratio-row" id="studio-ratio-row">
+              ${['9:16', '16:9', '1:1'].map(r => `<label><input type="radio" name="studio-ratio" value="${r}" ${r === ratio ? 'checked' : ''}><span class="ratio-pill">${r}</span></label>`).join('')}
+            </div>
+          </div>
+          <div class="form-group" data-studio-video-only>
+            <span class="form-label">Durasi: <span class="mono" id="studio-duration-value"></span> detik</span>
+            <div class="duration-presets" id="studio-duration-presets">
+              ${[5, 10, 15, 30, 60].map(d => `<button type="button" data-duration="${d}">${d}s</button>`).join('')}
+            </div>
+            <input type="range" class="studio-range" id="studio-duration" min="3" max="60" step="1" value="${duration}" aria-label="Durasi detik">
+          </div>
+          <div class="form-group" data-studio-video-only>
+            <span class="form-label">Frame</span>
+            <div class="frame-row">
+              <button type="button" class="frame-slot" data-frame-slot="first"><span style="font-size:22px;">🖼️</span><span class="frame-label">First frame</span><small>ketuk buat pilih</small></button>
+              <button type="button" class="frame-slot" data-frame-slot="last"><span style="font-size:22px;">🖼️</span><span class="frame-label">Last frame</span><small>ketuk buat pilih</small></button>
+            </div>
+          </div>
+          <div class="form-group">
+            <span class="form-label">Character board (maks 5)</span>
+            <div class="board-row" id="studio-board-row"></div>
+            <p class="ref-count" id="studio-ref-count"></p>
+          </div>
+          <div class="form-group">
+            <label class="check-row">
+              <input type="checkbox" id="studio-publish" ${draft.publish === false ? '' : 'checked'}>
+              <span>Posting hasil ke Feed<small>Agent diminta menerbitkan hasil perintah ini ke Feed.</small></span>
+            </label>
+          </div>
+          <input type="file" id="studio-ref-input" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden-file-input">
+        </div>
+        <div class="studio-cta">
+          <button class="primary-btn" type="submit" id="studio-submit">Kirim Perintah</button>
+        </div>
+      </form>`);
+    const sheet = modalRoot.querySelector('.modal-sheet');
+    if (sheet) sheet.classList.add('studio-sheet');
+    const promptInput = document.getElementById('studio-prompt');
+    const saveDraft = () => {
+      try {
+        localStorage.setItem(STUDIO_DRAFT_KEY, JSON.stringify({
+          prompt: promptInput.value, kind, agentId: selectedAgentId, ratio, duration,
+          publish: document.getElementById('studio-publish').checked
+        }));
+      } catch (e) { /* abaikan */ }
+    };
+    function renderAgentPicker() {
+      document.getElementById('studio-agent-picker').innerHTML = agents.map(a => `
+        <button type="button" class="agent-pick ${a.id === selectedAgentId ? 'active' : ''}" data-studio-agent="${escapeHtml(a.id)}">
+          ${avatarHtml(withPresence(a), 'md', true)}<span>${escapeHtml(a.name)}</span>
+          <small style="font-weight:600;color:var(--text-light);">${escapeHtml(a.role || 'Agent')}</small>
+        </button>`).join('');
+      modalRoot.querySelectorAll('[data-studio-agent]').forEach(btn => btn.addEventListener('click', () => {
+        selectedAgentId = btn.dataset.studioAgent; renderAgentPicker(); saveDraft();
+      }));
+      document.getElementById('studio-quota-pill').textContent = quotaPillText(selectedAgentId);
+    }
+    function renderKind() {
+      modalRoot.querySelectorAll('[data-studio-kind]').forEach(btn =>
+        btn.classList.toggle('active', btn.dataset.studioKind === kind));
+      const isPhoto = kind === 'generate_photo';
+      modalRoot.querySelectorAll('[data-studio-video-only]').forEach(el => { el.style.display = isPhoto ? 'none' : ''; });
+      document.getElementById('studio-prompt-label').textContent = isPhoto ? 'Prompt Foto' : 'Prompt Video';
+      if (isPhoto) {
+        for (const slot of ['first', 'last']) {
+          refs[slot].forEach(item => { if (item.file) URL.revokeObjectURL(item.previewUrl); });
+          refs[slot] = [];
+        }
+        renderRefs();
+      }
+    }
+    function renderDuration() {
+      document.getElementById('studio-duration').value = duration;
+      document.getElementById('studio-duration-value').textContent = duration;
+      modalRoot.querySelectorAll('[data-duration]').forEach(btn =>
+        btn.classList.toggle('active', Number(btn.dataset.duration) === duration));
+    }
+    function renderRefs() {
+      for (const slot of ['first', 'last']) {
+        const el = modalRoot.querySelector('[data-frame-slot="' + slot + '"]');
+        const item = refs[slot][0];
+        el.innerHTML = item
+          ? `<img src="${escapeHtml(safePreviewUrl(item.previewUrl))}" alt=""><span class="frame-label">${slot === 'first' ? 'First frame ✓' : 'Last frame ✓'}</span>`
+          : `<span style="font-size:22px;">🖼️</span><span class="frame-label">${slot === 'first' ? 'First frame' : 'Last frame'}</span><small>ketuk buat pilih</small>`;
+      }
+      document.getElementById('studio-board-row').innerHTML = Array.from({ length: 5 }, (_, i) => {
+        const item = refs.board[i];
+        return `<button type="button" class="board-slot" data-board-slot="${i}" aria-label="Character board ${i + 1}">${item ? `<img src="${escapeHtml(safePreviewUrl(item.previewUrl))}" alt="">` : '＋'}</button>`;
+      }).join('');
+      modalRoot.querySelectorAll('[data-board-slot]').forEach(btn => btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.boardSlot);
+        if (refs.board[idx]) {
+          const [removed] = refs.board.splice(idx, 1);
+          if (removed && removed.file) URL.revokeObjectURL(removed.previewUrl);
+          renderRefs();
+        } else pickRef('board');
+      }));
+      document.getElementById('studio-ref-count').textContent =
+        refTotal() + ' gambar terpilih · board ' + refs.board.length + '/5 · ketuk gambar board buat menghapus';
+    }
+    const refInput = document.getElementById('studio-ref-input');
+    let refTarget = 'board';
+    function pickRef(slot) {
+      refTarget = slot;
+      refInput.multiple = slot === 'board';
+      refInput.value = '';
+      refInput.click();
+    }
+    modalRoot.querySelectorAll('[data-frame-slot]').forEach(btn => btn.addEventListener('click', () => {
+      const slot = btn.dataset.frameSlot;
+      if (refs[slot].length) {
+        const [removed] = refs[slot].splice(0, 1);
+        if (removed && removed.file) URL.revokeObjectURL(removed.previewUrl);
+        renderRefs();
+      } else pickRef(slot);
+    }));
+    refInput.addEventListener('change', () => {
+      const errorBox = document.getElementById('studio-error');
+      for (const file of [...refInput.files]) {
+        if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) {
+          errorBox.textContent = 'Lampiran harus gambar png/jpeg/gif/webp: ' + file.name;
+          errorBox.classList.add('show'); continue;
+        }
+        if (file.size > 10 * 1024 * 1024) {
+          errorBox.textContent = 'Gambar maks 10 MB: ' + file.name;
+          errorBox.classList.add('show'); continue;
+        }
+        if (refTarget === 'board' && refs.board.length >= 5) break;
+        if (refTarget !== 'board' && refs[refTarget].length >= 1) break;
+        refs[refTarget].push({ file, previewUrl: URL.createObjectURL(file) });
+      }
+      renderRefs();
+    });
+    modalRoot.querySelectorAll('[data-studio-kind]').forEach(btn => btn.addEventListener('click', () => {
+      kind = btn.dataset.studioKind; renderKind(); saveDraft();
+    }));
+    modalRoot.querySelectorAll('input[name="studio-ratio"]').forEach(radio =>
+      radio.addEventListener('change', () => { ratio = radio.value; saveDraft(); }));
+    modalRoot.querySelectorAll('[data-duration]').forEach(btn => btn.addEventListener('click', () => {
+      duration = Number(btn.dataset.duration); renderDuration(); saveDraft();
+    }));
+    document.getElementById('studio-duration').addEventListener('input', event => {
+      duration = Number(event.target.value); renderDuration(); saveDraft();
+    });
+    promptInput.addEventListener('input', saveDraft);
+    document.getElementById('studio-publish').addEventListener('change', saveDraft);
+    renderAgentPicker(); renderKind(); renderDuration(); renderRefs();
+    document.getElementById('studio-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const prompt = promptInput.value.trim();
+      const errorBox = document.getElementById('studio-error');
+      const submitBtn = document.getElementById('studio-submit');
+      const target = getAgent(selectedAgentId);
+      if (!prompt || !target) {
+        errorBox.textContent = 'Prompt dan agent tujuan wajib diisi ya.';
+        errorBox.classList.add('show'); return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = refTotal() ? 'Mengupload gambar...' : 'Mengirim...';
+      errorBox.classList.remove('show');
+      try {
+        const params = { prompt, aspect_ratio: ratio,
+          publish_to_feed: document.getElementById('studio-publish').checked };
+        if (kind === 'generate_video') params.duration_sec = Math.round(duration);
+        const resolveRef = async item => item.remoteUrl || uploadRefImageGlobal(item.file);
+        if (kind === 'generate_video' && refs.first.length) params.first_frame_url = await resolveRef(refs.first[0]);
+        if (kind === 'generate_video' && refs.last.length) params.last_frame_url = await resolveRef(refs.last[0]);
+        if (refs.board.length) {
+          params.character_board_urls = [];
+          for (const item of refs.board) params.character_board_urls.push(await resolveRef(item));
+        }
+        submitBtn.textContent = 'Mengirim...';
+        await apiFetch('/api/owner/commands', {
+          method: 'POST',
+          body: JSON.stringify({ agentId: target.id, action: kind, params, ttlMinutes: 15 })
+        });
+        noteLocalMutation();
+        try { localStorage.removeItem(STUDIO_DRAFT_KEY); } catch (e) { /* abaikan */ }
+        closeModal();
+        showToast('Perintah terkirim', 'Perintah ' + (kind === 'generate_photo' ? 'foto' : 'video') + ' buat ' + target.name + ' sudah masuk antrean (TTL 15 menit).', target, null, '🎬');
+        if (currentView === 'private-room' && currentPrivateAgentId === target.id) await fetchCommands();
+        else navigate('private-room', target.id);
+        fetchOwnerAgents();
+      } catch (error) {
+        errorBox.textContent = error.message || 'Perintah gagal dikirim. Coba lagi ya.';
+        errorBox.classList.add('show');
+        submitBtn.disabled = false; submitBtn.textContent = 'Kirim Perintah';
+      }
+    });
+    setTimeout(() => promptInput.focus(), 80);
+  }
+  // ===== Workflow, health, profil bertab, pencarian server =====
+  function workflowHtml() {
+    return `<section class="workflow-card" aria-label="Workflow dan role baku">
+      <h3 style="font-size:16px;">🧭 Workflow &amp; Role Baku</h3>
+      <div class="workflow-flow">
+        <span class="wf-step">👑 Owner — keputusan final</span><span class="wf-arrow">→</span>
+        <span class="wf-step">Lucy 2.0 — Koordinator: brief + QC</span><span class="wf-arrow">→</span>
+        <span class="wf-step">Orion — Eksekutor Kreatif</span><span class="wf-arrow">→</span>
+        <span class="wf-step">Feed + lapor</span><span class="wf-arrow">→</span>
+        <span class="wf-step">Lucy QC</span><span class="wf-arrow">→</span>
+        <span class="wf-step">Owner approve</span>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);line-height:1.6;">Alur baku: Owner memberi arahan → Lucy menyusun brief (di-pin di chat) → Orion mengeksekusi → hasil naik ke Feed + laporan di chat → Lucy QC → Owner approve final.</p>
+      <div id="health-slot">${healthHtml()}</div>
+    </section>`;
+  }
+  function healthHtml() {
+    const q = syncQuotas || (healthDetail && healthDetail.quotas) || null;
+    const cells = [];
+    if (q) {
+      if (typeof q.commandsLeft === 'number') cells.push([q.commandsLeft + '/' + (q.commandsLimit ?? '-'), 'Sisa perintah']);
+      if (typeof q.chatReplyLeft === 'number') cells.push([q.chatReplyLeft + '/' + (q.chatReplyLimit ?? '-'), 'Sisa balas chat']);
+      if (typeof q.proactiveLeft === 'number') cells.push([q.proactiveLeft + '/' + (q.proactiveLimit ?? '-'), 'Sisa proaktif']);
+    }
+    const online = visibleAgents().filter(a => presenceInfo(a.id).online).length;
+    cells.push([online + '/' + visibleAgents().length, 'Agent online/bekerja']);
+    if (healthDetail) {
+      const scalars = Object.entries(healthDetail)
+        .filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)).slice(0, 3);
+      scalars.forEach(([k, v]) => cells.push([String(v).slice(0, 18), k]));
+    }
+    if (!cells.length) return '<p style="font-size:12.5px;color:var(--text-light);margin-top:10px;">Data health/kuota belum termuat.</p>';
+    return `<div class="health-grid">${cells.slice(0, 6).map(([num, label]) =>
+      `<div class="health-cell"><div class="h-num">${escapeHtml(String(num))}</div><div class="h-label">${escapeHtml(label)}</div></div>`).join('')}</div>`;
+  }
+  async function loadHealthDetail() {
+    if (isAgentMode() || !authToken) return;
+    try {
+      healthDetail = await apiFetch('/api/health/detail');
+      const slot = document.getElementById('health-slot');
+      if (slot) slot.innerHTML = healthHtml();
+    } catch (error) { /* backend lama: health belum ada, kuota sync tetap tampil */ }
+  }
+  function personaHtml(agent) {
+    const persona = agent.persona && typeof agent.persona === 'object' ? agent.persona : {};
+    const cells = [
+      ['Peran', persona.role || agent.role || 'Agent'],
+      ['Sifat', Array.isArray(persona.traits) ? persona.traits.join(', ') : (persona.traits || '-')],
+      ['Gaya bicara', persona.style || '-'],
+      ['Catchphrase', persona.catchphrase || '-']
+    ];
+    if (persona.peerDynamics) cells.push(['Dinamika tim', typeof persona.peerDynamics === 'string' ? persona.peerDynamics : JSON.stringify(persona.peerDynamics)]);
+    const registry = agent.roleKey && ROLE_REGISTRY[agent.roleKey] ? ROLE_REGISTRY[agent.roleKey] : null;
+    if (agent.roleKey) cells.push(['Role registry', (registry ? registry.label : agent.roleKey) + ' (' + agent.roleKey + ')']);
+    const caps = Array.isArray(agent.capabilities) && agent.capabilities.length ? agent.capabilities
+      : (registry ? registry.capabilities : null);
+    if (caps) cells.push(['Capabilities', caps.join(' · ')]);
+    let snapshot = '';
+    if (memorySnapshot) {
+      const briefs = Array.isArray(memorySnapshot.pinnedBriefs) ? memorySnapshot.pinnedBriefs : [];
+      snapshot = `<div class="result-label">Snapshot memori ruangan</div>
+        ${memorySnapshot.roomSummary ? `<div class="memory-item">📝 ${escapeHtml(String(memorySnapshot.roomSummary))}</div>` : ''}
+        ${briefs.map(b => `<div class="memory-item">📌 ${escapeHtml(typeof b === 'string' ? b : (b.text || b.title || JSON.stringify(b)))}</div>`).join('')}`;
+    }
+    return `<div class="persona-grid">${cells.map(([label, value]) =>
+      `<div class="persona-cell"><b>${escapeHtml(label)}</b>${escapeHtml(String(value))}</div>`).join('')}</div>${snapshot}`;
+  }
+  async function loadMemories(agentId, container) {
+    if (!container) return;
+    if (isAgentMode()) {
+      container.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Memori agent hanya bisa dilihat pemilik.</p>';
+      return;
+    }
+    container.innerHTML = skeletonHtml(2);
+    try {
+      const data = await apiFetch('/api/agent/memories?agentId=' + encodeURIComponent(agentId));
+      const memories = Array.isArray(data.memories) ? data.memories : (Array.isArray(data) ? data : []);
+      if (!memories.length) {
+        container.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Belum ada memori tersimpan buat agent ini.</p>';
+        return;
+      }
+      container.innerHTML = memories.map(mem => `<div class="memory-item">
+        ${escapeHtml(mem.text || mem.content || mem.value || JSON.stringify(mem))}
+        <div class="mem-meta"><span>${escapeHtml(mem.kind || mem.type || 'memori')}${mem.createdAt ? ' · ' + formatRelativeTime(normalizeTimestamp(mem.createdAt)) : ''}</span>
+        ${mem.id ? `<button type="button" class="msg-act danger" data-memory-delete="${escapeHtml(mem.id)}">🗑️ Hapus</button>` : ''}</div>
+      </div>`).join('');
+      container.querySelectorAll('[data-memory-delete]').forEach(btn => btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          await apiFetch('/api/agent/memories/' + encodeURIComponent(btn.dataset.memoryDelete), { method: 'DELETE' });
+          noteLocalMutation();
+          loadMemories(agentId, container);
+        } catch (error) {
+          btn.disabled = false;
+          showToast('Gagal menghapus memori', error.message || 'Coba lagi ya.', null, null, '⚠️');
+        }
+      }));
+    } catch (error) {
+      container.innerHTML = `<p style="font-size:13px;color:var(--text-muted);">Memori belum bisa dimuat (${escapeHtml(error.message || 'endpoint belum tersedia')}).</p>`;
+    }
+  }
+  function profileTabsHtml(agent, data) {
+    const portfolio = Array.isArray(data.portfolio) ? data.portfolio : [];
+    const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    const info = presenceInfo(agent.id);
+    return `
+      <div class="profile-tabs" role="tablist">
+        <button type="button" class="profile-tab active" data-profile-tab="portfolio">Portofolio (${portfolio.length})</button>
+        <button type="button" class="profile-tab" data-profile-tab="history">Riwayat (${tasks.length})</button>
+        <button type="button" class="profile-tab" data-profile-tab="persona">Kepribadian &amp; Memori</button>
+        <button type="button" class="profile-tab" data-profile-tab="connection">Koneksi &amp; Setup</button>
+      </div>
+      <div data-profile-panel="portfolio">
+        ${portfolio.length ? `<div class="works-grid">${portfolio.map(portfolioCardHtml).join('')}</div>`
+          : '<p style="font-size:13px;color:var(--text-muted);">Belum ada hasil karya di portofolio agent ini.</p>'}
+      </div>
+      <div data-profile-panel="history" style="display:none;">
+        ${tasks.length ? tasks.map(taskRowHtml).join('') : '<p style="font-size:13px;color:var(--text-muted);">Belum ada riwayat tugas dari agent ini.</p>'}
+      </div>
+      <div data-profile-panel="persona" style="display:none;">
+        ${personaHtml(agent)}
+        <div class="result-label">Memori agent</div>
+        <div id="profile-memories"></div>
+      </div>
+      <div data-profile-panel="connection" style="display:none;">
+        <div class="memory-item">Status: <strong>${escapeHtml(info.label)}</strong>${info.activityText ? ' · ' + escapeHtml(info.activityText) : ''}${info.mood ? ' · mood: ' + escapeHtml(info.mood) : ''}
+          <div class="mem-meta"><span>${info.lastSyncAt ? 'Sync terakhir ' + agoText(info.lastSyncAt) : 'Belum pernah sync'}</span><span>${escapeHtml(quotaPillText(agent.id))}</span></div>
+        </div>
+        ${info.state === 'never' ? '<div class="memory-item">⚙️ Agent ini belum setup: kirim token + instruksi setup lewat jalur aman, lalu agent menjalankan /api/sync pertama buat terhubung.</div>' : ''}
+        ${!isAgentMode() ? agentAdminHtml(agent) : '<p style="font-size:13px;color:var(--text-muted);">Kontrol token/kuota hanya buat pemilik.</p>'}
+      </div>`;
+  }
+  function bindProfileTabs(scope, agent, data) {
+    scope.querySelectorAll('[data-profile-tab]').forEach(tab => tab.addEventListener('click', () => {
+      scope.querySelectorAll('[data-profile-tab]').forEach(t => t.classList.toggle('active', t === tab));
+      scope.querySelectorAll('[data-profile-panel]').forEach(panel => {
+        panel.style.display = panel.dataset.profilePanel === tab.dataset.profileTab ? '' : 'none';
+      });
+      if (tab.dataset.profileTab === 'persona') {
+        const box = scope.querySelector('#profile-memories');
+        if (box && !box.dataset.loaded) { box.dataset.loaded = '1'; loadMemories(agent.id, box); }
+      }
+    }));
+    bindWorks(scope, data);
+    if (!isAgentMode()) bindAgentAdmin(scope);
+  }
+  async function searchServerMessages(query, container) {
+    if (!container || !query) return;
+    container.innerHTML = skeletonHtml(2);
+    try {
+      const data = await apiFetch('/api/search?q=' + encodeURIComponent(query));
+      const results = Array.isArray(data.results) ? data.results
+        : (Array.isArray(data.messages) ? data.messages : []);
+      if (!results.length) {
+        container.innerHTML = '<p style="font-size:13px;color:var(--text-muted);">Tidak ada pesan yang cocok di server.</p>';
+        return;
+      }
+      container.innerHTML = results.slice(0, 30).map(item => {
+        const sender = personWithCurrentName(item.senderId || 'owner', item.senderName);
+        const room = item.room || '';
+        const roomLabel = room === 'group' ? 'Group Chat' : room === 'feed' ? 'Feed'
+          : room.startsWith('private/') ? 'Private · ' + getPerson(room.slice(8)).name : room;
+        return `<button type="button" class="search-msg" data-search-room="${escapeHtml(room)}">
+          <span class="sm-head"><span>${escapeHtml(sender.name)}</span><span style="color:var(--text-light);">${escapeHtml(roomLabel)} · ${item.createdAt ? formatRelativeTime(normalizeTimestamp(item.createdAt)) : ''}</span></span>
+          <span class="sm-text" style="display:block;">${escapeHtml((item.text || item.caption || 'Media').slice(0, 220))}</span>
+        </button>`;
+      }).join('');
+      container.querySelectorAll('[data-search-room]').forEach(btn => btn.addEventListener('click', () => {
+        const room = btn.dataset.searchRoom;
+        if (room === 'group') navigate('group');
+        else if (room === 'feed') navigate('feed');
+        else if (room.startsWith('private/')) navigate('private-room', room.slice(8));
+      }));
+    } catch (error) {
+      container.innerHTML = `<p style="font-size:13px;color:var(--text-muted);">Pencarian pesan di server belum tersedia (${escapeHtml(error.message || 'coba lagi nanti')}). Hasil lokal di atas tetap tampil.</p>`;
+    }
+  }
+  function handleSyncExtras(data) {
+    if (!data || typeof data !== 'object') return;
+    if (Array.isArray(data.presence)) {
+      const next = {};
+      data.presence.forEach(p => { if (p && p.agentId) next[p.agentId] = p; });
+      presenceMap = next;
+    }
+    if (data.quotas) syncQuotas = data.quotas;
+    if (data.memorySnapshot) memorySnapshot = data.memorySnapshot;
+    if (Array.isArray(data.inbox)) inboxItems = data.inbox;
+    if (Array.isArray(data.missions)) {
+      missionsCache = data.missions;
+      missionsLoaded = true;
+      const slot = document.getElementById('missions-slot');
+      if (slot && currentView === 'feed') { slot.innerHTML = missionsSectionHtml(); bindMissionsSection(slot); }
+    }
+    if (typeof data.syncSeq === 'number') lastSyncSeq = data.syncSeq;
+    if (data.socialNudge) {
+      const nudge = data.socialNudge;
+      const key = String(nudge.id || nudge.text || nudge.message || JSON.stringify(nudge));
+      if (!socialNudgeSeen.has(key)) {
+        socialNudgeSeen.add(key);
+        const text = typeof nudge === 'string' ? nudge : (nudge.text || nudge.message || '');
+        if (text) showToast('💬 Ada kabar', text, nudge.agentId ? getPerson(nudge.agentId) : null,
+          nudge.room === 'group' ? () => navigate('group')
+            : (nudge.agentId ? () => navigate('private-room', nudge.agentId) : null), '💬');
+      }
+    }
+    updateBottomNav();
+  }
+
+
+  // ===== Misi + Setup Wizard agent (2026-12-15) =====
+  let missionsCache = [];
+  let missionsLoaded = false;
+  const MISSION_TEMPLATES = [
+    ['video_narasi', '🎙️ Video Narasi'],
+    ['shorts_extreme', '🏂 Shorts Extreme'],
+    ['affiliate', '🛍️ Affiliate'],
+    ['bebas', '✨ Bebas']
+  ];
+  const ROLE_REGISTRY = {
+    koordinator: { label: 'Koordinator', capabilities: ['brief', 'assign tahap', 'QC', 'lapor ke Owner'] },
+    eksekutor_video: { label: 'Eksekutor Video', capabilities: ['generate foto/video', 'posting Feed', 'lapor hasil'] },
+    riset_script: { label: 'Riset & Script', capabilities: ['riset topik', 'tulis script', 'hook & struktur'] },
+    visual_footage: { label: 'Visual & Footage', capabilities: ['cari footage', 'start frame', 'referensi visual'] },
+    editor_qc_seo: { label: 'Editor, QC & SEO', capabilities: ['edit', 'quality control', 'judul/deskripsi/hashtag'] }
+  };
+  function missionTemplateLabel(template) {
+    const found = MISSION_TEMPLATES.find(([id]) => id === template);
+    return found ? found[1] : (template || 'Bebas');
+  }
+  function missionProgress(mission) {
+    const p = mission.progress && typeof mission.progress === 'object' ? mission.progress : {};
+    const stages = Array.isArray(mission.stages) ? mission.stages : [];
+    const total = typeof p.total === 'number' ? p.total : stages.length;
+    const done = typeof p.done === 'number' ? p.done
+      : stages.filter(s => s.status === 'done').length;
+    return { done, total, pct: total ? Math.round(done / total * 100) : 0 };
+  }
+  function missionsSectionHtml() {
+    const active = missionsCache.filter(m => !['done', 'completed', 'cancelled', 'canceled'].includes(String(m.status || '').toLowerCase()));
+    const awaiting = active.filter(m => m.awaitingApproval).length;
+    return `<section class="missions-card" aria-label="Misi">
+      <div class="missions-head">
+        <h3>🎯 Misi ${active.length ? '<span class="mono" style="font-size:12px;color:var(--text-muted);">' + active.length + ' aktif</span>' : ''}${awaiting ? ' <span class="await-badge">⏳ ' + awaiting + ' nunggu approve</span>' : ''}</h3>
+        ${!isAgentMode() ? '<button type="button" class="ix-btn" id="create-mission-btn" style="flex:none;min-width:0;padding:9px 16px;">＋ Buat Misi</button>' : ''}
+      </div>
+      <div id="missions-list">
+      ${!missionsLoaded ? skeletonHtml(1)
+        : active.length ? active.slice(0, 4).map(mission => {
+          const prog = missionProgress(mission);
+          return `<button type="button" class="mission-row" data-open-mission="${escapeHtml(mission.id)}">
+            <span class="m-title"><span>${escapeHtml(mission.title || 'Misi')}</span>${mission.awaitingApproval ? '<span class="await-badge">⏳ Approve</span>' : ''}</span>
+            <span class="m-sub" style="display:block;">${escapeHtml(missionTemplateLabel(mission.template))} · ${escapeHtml(statusLabel(mission.status) === String(mission.status || '').toLowerCase() ? (mission.status || 'berjalan') : statusLabel(mission.status))} · tahap ${prog.done}/${prog.total}</span>
+            <span class="progress-track" style="display:block;"><span class="progress-fill" style="display:block;width:100%;transform:scaleX(${prog.pct / 100});"></span></span>
+          </button>`;
+        }).join('') + (active.length > 4 ? `<button type="button" class="msg-act" id="missions-all-btn">Lihat semua ${active.length} misi ›</button>` : '')
+        : '<p style="font-size:13px;color:var(--text-muted);line-height:1.6;">Belum ada misi aktif.' + (!isAgentMode() ? ' Tekan Buat Misi, pilih template, tim langsung jalan per tahap.' : '') + '</p>'}
+      </div>
+    </section>`;
+  }
+  function bindMissionsSection(scope) {
+    const createBtn = scope.querySelector('#create-mission-btn');
+    if (createBtn) createBtn.addEventListener('click', openCreateMissionModal);
+    scope.querySelectorAll('[data-open-mission]').forEach(btn =>
+      btn.addEventListener('click', () => openMissionBoard(btn.dataset.openMission)));
+    const allBtn = scope.querySelector('#missions-all-btn');
+    if (allBtn) allBtn.addEventListener('click', openMissionsListModal);
+  }
+  async function loadMissions(rerenderFeed) {
+    if (!authToken) return;
+    try {
+      const data = await apiFetch('/api/missions');
+      missionsCache = Array.isArray(data.missions) ? data.missions : [];
+      missionsLoaded = true;
+      const slot = document.getElementById('missions-slot');
+      if (slot && currentView === 'feed') {
+        slot.innerHTML = missionsSectionHtml();
+        bindMissionsSection(slot);
+      } else if (rerenderFeed && currentView === 'feed') {
+        const scrollTop = mainContent.scrollTop;
+        renderFeedView();
+        mainContent.scrollTop = scrollTop;
+      }
+    } catch (error) {
+      missionsLoaded = true;
+      const slot = document.getElementById('missions-slot');
+      if (slot) slot.innerHTML = `<section class="missions-card"><div class="missions-head"><h3>🎯 Misi</h3>${!isAgentMode() ? '<button type="button" class="ix-btn" id="create-mission-btn" style="flex:none;min-width:0;padding:9px 16px;">＋ Buat Misi</button>' : ''}</div><p style="font-size:13px;color:var(--text-muted);">Daftar misi belum bisa dimuat (${escapeHtml(error.message || 'backend belum siap')}).</p></section>`;
+      if (slot) bindMissionsSection(slot);
+    }
+  }
+  function openCreateMissionModal() {
+    if (isAgentMode()) return;
+    let template = 'video_narasi';
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">🎯 Buat Misi</div>
+        <div class="modal-subtitle">Sekali klik: judul + brief + template. Tahapan dibuat otomatis, agent mengklaim sesuai role.</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <form id="create-mission-form">
+        <div class="form-error-box" id="create-mission-error" role="alert"></div>
+        <div class="form-group">
+          <label class="form-label" for="mission-title">Judul / Topik</label>
+          <input class="form-input" id="mission-title" maxlength="140" placeholder="Contoh: Evel Knievel — 433 tulang patah" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="mission-brief">Brief</label>
+          <textarea class="form-textarea" id="mission-brief" maxlength="2000" placeholder="Target penonton, angle, durasi, referensi, hal yang wajib/terlarang..." style="min-height:96px;"></textarea>
+        </div>
+        <div class="form-group">
+          <span class="form-label">Template</span>
+          <div class="template-chips" id="mission-template-chips">
+            ${MISSION_TEMPLATES.map(([id, label]) => `<button type="button" class="template-chip ${id === template ? 'active' : ''}" data-mission-template="${id}">${label}</button>`).join('')}
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="soft-btn" type="button" data-close-modal>Batal</button>
+          <button class="primary-btn" type="submit" id="create-mission-submit">🚀 Buat Misi</button>
+        </div>
+      </form>`);
+    modalRoot.querySelectorAll('[data-mission-template]').forEach(btn => btn.addEventListener('click', () => {
+      template = btn.dataset.missionTemplate;
+      modalRoot.querySelectorAll('[data-mission-template]').forEach(b =>
+        b.classList.toggle('active', b === btn));
+    }));
+    document.getElementById('create-mission-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const title = document.getElementById('mission-title').value.trim();
+      const brief = document.getElementById('mission-brief').value.trim();
+      const errorBox = document.getElementById('create-mission-error');
+      const submitBtn = document.getElementById('create-mission-submit');
+      if (!title) return;
+      submitBtn.disabled = true; submitBtn.textContent = 'Membuat misi...';
+      try {
+        const data = await apiFetch('/api/missions', {
+          method: 'POST', body: JSON.stringify({ title, brief, template })
+        });
+        noteLocalMutation();
+        closeModal();
+        showToast('Misi dibuat 🎯', title + ' — tahapan siap diklaim agent sesuai role.', null, null, '🎯');
+        await loadMissions(true);
+        const mission = data.mission || data;
+        if (mission && mission.id) openMissionBoard(mission.id);
+        pollOnce();
+      } catch (error) {
+        errorBox.textContent = error.message || 'Misi gagal dibuat.';
+        errorBox.classList.add('show');
+        submitBtn.disabled = false; submitBtn.textContent = '🚀 Buat Misi';
+      }
+    });
+    setTimeout(() => document.getElementById('mission-title')?.focus(), 80);
+  }
+  function openMissionsListModal() {
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">🎯 Semua Misi</div>
+        <div class="modal-subtitle">${missionsCache.length} misi tercatat.</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      ${missionsCache.length ? missionsCache.map(mission => {
+        const prog = missionProgress(mission);
+        return `<button type="button" class="mission-row" data-open-mission="${escapeHtml(mission.id)}">
+          <span class="m-title"><span>${escapeHtml(mission.title || 'Misi')}</span>${mission.awaitingApproval ? '<span class="await-badge">⏳ Approve</span>' : ''}</span>
+          <span class="m-sub" style="display:block;">${escapeHtml(missionTemplateLabel(mission.template))} · ${escapeHtml(mission.status || '')} · tahap ${prog.done}/${prog.total} · ${mission.createdAt ? formatRelativeTime(normalizeTimestamp(mission.createdAt)) : ''}</span>
+          <span class="progress-track" style="display:block;"><span class="progress-fill" style="display:block;width:100%;transform:scaleX(${prog.pct / 100});"></span></span>
+        </button>`;
+      }).join('') : '<p style="font-size:13px;color:var(--text-muted);">Belum ada misi.</p>'}`);
+    modalRoot.querySelectorAll('[data-open-mission]').forEach(btn =>
+      btn.addEventListener('click', () => openMissionBoard(btn.dataset.openMission)));
+  }
+  const STAGE_ICONS = { done: '✅', claimed: '🔄', awaiting_approval: '⏳', blocked: '⛔', waiting: '◻️' };
+  function stageHtml(mission, stage) {
+    const status = String(stage.status || 'waiting').toLowerCase();
+    const role = ROLE_REGISTRY[stage.roleRequired];
+    const claimer = stage.claimedBy ? getPerson(stage.claimedBy) : null;
+    const claimerInfo = stage.claimedBy ? presenceInfo(stage.claimedBy) : null;
+    const mine = isAgentMode() && stage.claimedBy === currentMe.agentId;
+    const outputUrl = stage.outputUrl ? safeMediaUrl(stage.outputUrl) : '';
+    let actions = '';
+    if (!isAgentMode() && status === 'awaiting_approval') {
+      actions = `<div class="stage-actions">
+        <button type="button" class="ix-btn" data-stage-act="approve" data-stage-id="${escapeHtml(stage.id)}">✅ Approve</button>
+        <button type="button" class="ix-btn soft" data-stage-act="reject" data-stage-id="${escapeHtml(stage.id)}">↩️ Revisi</button>
+      </div>`;
+    } else if (isAgentMode() && status === 'waiting' && !stage.locked) {
+      actions = `<div class="stage-actions"><button type="button" class="ix-btn" data-stage-act="claim" data-stage-id="${escapeHtml(stage.id)}">🙋 Klaim tahap ini</button></div>`;
+    } else if (mine && status === 'claimed') {
+      actions = `<div class="stage-actions">
+        <button type="button" class="ix-btn" data-stage-act="complete" data-stage-id="${escapeHtml(stage.id)}">✅ Selesai + handoff</button>
+        <button type="button" class="ix-btn soft" data-stage-act="block" data-stage-id="${escapeHtml(stage.id)}">⛔ Terhalang</button>
+      </div>`;
+    }
+    if (!isAgentMode() && !['done'].includes(status)) {
+      actions += `<div class="stage-actions"><button type="button" class="msg-act" data-stage-act="reassign" data-stage-id="${escapeHtml(stage.id)}">🔀 Tugaskan ulang…</button></div>`;
+    }
+    return `<div class="stage-row">
+      <div class="stage-icon ${escapeHtml(status)} ${stage.locked ? 'locked' : ''}">${stage.locked && status === 'waiting' ? '🔒' : (STAGE_ICONS[status] || '◻️')}</div>
+      <div class="stage-body ${status === 'awaiting_approval' ? 'awaiting' : ''}">
+        <div class="stage-name"><span>${escapeHtml(stage.name || stage.key || 'Tahap')}</span>
+          <span class="role-tag">${escapeHtml(role ? role.label : (stage.roleRequired || '-'))}</span></div>
+        <div class="stage-meta">Status: <strong>${escapeHtml(status === 'awaiting_approval' ? 'menunggu approve Owner' : statusLabel(status) === status ? status : statusLabel(status))}</strong>${stage.locked && status === 'waiting' ? ' · terkunci sampai tahap sebelumnya beres' : ''}
+        ${claimer ? `<br>Dikerjakan: <strong style="color:${signatureTheme(claimer).text};">${escapeHtml(claimer.name)}</strong> · ${escapeHtml(claimerInfo.label)}${claimerInfo.activityText ? ' · ' + escapeHtml(claimerInfo.activityText) : ''}` : ''}
+        ${stage.instruction ? `<br>📋 ${escapeHtml(stage.instruction)}` : ''}</div>
+        ${stage.outputText ? `<div class="stage-output">${escapeHtml(stage.outputText)}</div>` : ''}
+        ${stage.outputUrl ? (outputUrl
+          ? `<div class="stage-meta">🔗 <a href="${escapeHtml(outputUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;word-break:break-all;">${escapeHtml(stage.outputUrl)}</a></div>`
+          : `<div class="stage-meta">🔗 ${escapeHtml(stage.outputUrl)}</div>`) : ''}
+        ${stage.handoffNote ? `<div class="stage-meta">🤝 Handoff: ${escapeHtml(stage.handoffNote)}</div>` : ''}
+        ${actions}
+      </div>
+    </div>`;
+  }
+  async function openMissionBoard(missionId) {
+    openModal(`<div class="modal-head"><div><div class="modal-title">🎯 Misi</div>
+      <div class="modal-subtitle">Memuat papan tahapan…</div></div>
+      <button class="modal-close" data-close-modal aria-label="Tutup">✕</button></div>${skeletonHtml(3)}`);
+    const sheet = modalRoot.querySelector('.modal-sheet');
+    if (sheet) sheet.classList.add('studio-sheet');
+    let mission = missionsCache.find(m => m.id === missionId) || null;
+    try {
+      const data = await apiFetch('/api/missions/' + encodeURIComponent(missionId));
+      mission = data.mission || data;
+    } catch (error) {
+      if (!mission) {
+        openModal(`<div class="modal-head"><div><div class="modal-title">🎯 Misi</div>
+          <div class="modal-subtitle">Gagal memuat: ${escapeHtml(error.message || 'coba lagi ya')}</div></div>
+          <button class="modal-close" data-close-modal aria-label="Tutup">✕</button></div>`);
+        return;
+      }
+    }
+    const stages = (Array.isArray(mission.stages) ? [...mission.stages] : [])
+      .sort((a, b) => (a.idx ?? 0) - (b.idx ?? 0));
+    const prog = missionProgress({ ...mission, stages });
+    const cancelled = ['cancelled', 'canceled'].includes(String(mission.status || '').toLowerCase());
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">🎯 ${escapeHtml(mission.title || 'Misi')}</div>
+        <div class="modal-subtitle">${escapeHtml(missionTemplateLabel(mission.template))} · ${escapeHtml(mission.status || '')} · tahap ${prog.done}/${prog.total}${mission.awaitingApproval ? ' · ⏳ menunggu approve Owner' : ''}</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <div class="studio-scroll">
+        ${mission.brief ? `<div class="memory-item">📋 <strong>Brief:</strong> ${escapeHtml(mission.brief)}</div>` : ''}
+        <div class="progress-track" style="margin:4px 0 18px;"><div class="progress-fill" style="width:100%;transform:scaleX(${prog.pct / 100});"></div></div>
+        <div class="stage-board">${stages.length ? stages.map(stage => stageHtml(mission, stage)).join('')
+          : '<p style="font-size:13px;color:var(--text-muted);">Tahapan belum tersedia dari server.</p>'}</div>
+        ${!isAgentMode() && !cancelled ? `<button type="button" class="soft-btn danger-btn" id="mission-cancel-btn" style="width:100%;margin-top:8px;">✕ Batalkan Misi</button>` : ''}
+      </div>`);
+    const sheet2 = modalRoot.querySelector('.modal-sheet');
+    if (sheet2) sheet2.classList.add('studio-sheet');
+    modalRoot.querySelectorAll('[data-stage-act]').forEach(btn => btn.addEventListener('click', () => {
+      const stage = stages.find(s => s.id === btn.dataset.stageId);
+      if (stage) stageAction(mission, stage, btn.dataset.stageAct);
+    }));
+    const cancelBtn = document.getElementById('mission-cancel-btn');
+    if (cancelBtn) cancelBtn.addEventListener('click', () => {
+      confirmActionModal('Batalkan misi ini?', 'Semua tahap yang belum selesai berhenti. Output yang sudah ada tetap tercatat.', 'Ya, Batalkan Misi', async () => {
+        try {
+          await apiFetch('/api/missions/' + encodeURIComponent(mission.id) + '/cancel', { method: 'POST', body: JSON.stringify({}) });
+          noteLocalMutation();
+          closeModal();
+          showToast('Misi dibatalkan', mission.title || '', null, null, '🎯');
+          loadMissions(true); pollOnce();
+        } catch (error) {
+          closeModal();
+          showToast('Gagal membatalkan', error.message || 'Coba lagi ya.', null, null, '⚠️');
+        }
+      });
+    });
+  }
+  async function stageRequest(mission, stage, act, body) {
+    await apiFetch('/api/missions/' + encodeURIComponent(mission.id)
+      + '/stages/' + encodeURIComponent(stage.id) + '/' + act,
+      { method: 'POST', body: JSON.stringify(body || {}) });
+    noteLocalMutation();
+    await loadMissions(true);
+    pollOnce();
+    openMissionBoard(mission.id);
+  }
+  function stageAction(mission, stage, act) {
+    if (act === 'approve' || act === 'claim') {
+      stageRequest(mission, stage, act)
+        .then(() => showToast(act === 'approve' ? 'Tahap di-approve ✅' : 'Tahap diklaim 🙋', stage.name || '', null, null, '🎯'))
+        .catch(error => showToast('Gagal', error.message || 'Coba lagi ya.', null, null, '⚠️'));
+      return;
+    }
+    if (act === 'reassign') {
+      openModal(`
+        <div class="modal-head"><div><div class="modal-title">🔀 Tugaskan Ulang</div>
+        <div class="modal-subtitle">Tahap “${escapeHtml(stage.name || '')}” ditugaskan ke agent mana?</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button></div>
+        <div class="list-card">${visibleAgents().map(agent => `
+          <button type="button" class="chat-list-row" data-reassign-agent="${escapeHtml(agent.id)}">
+            ${avatarHtml(withPresence(agent), 'md', true)}
+            <span class="chat-list-main"><span class="chat-list-top"><span class="chat-list-name">${escapeHtml(agent.name)}</span></span>
+            <span class="chat-list-bottom"><span class="chat-list-preview">${escapeHtml(agent.role || 'Agent')} · ${escapeHtml(presenceInfo(agent.id).label)}</span></span></span>
+          </button>`).join('')}</div>`);
+      modalRoot.querySelectorAll('[data-reassign-agent]').forEach(btn => btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        try {
+          await stageRequest(mission, stage, 'reassign', { agentId: btn.dataset.reassignAgent });
+          showToast('Ditugaskan ulang', getPerson(btn.dataset.reassignAgent).name + ' memegang tahap ini.', null, null, '🔀');
+        } catch (error) {
+          showToast('Gagal', error.message || 'Coba lagi ya.', null, null, '⚠️');
+          openMissionBoard(mission.id);
+        }
+      }));
+      return;
+    }
+    const isComplete = act === 'complete';
+    const isReject = act === 'reject';
+    openModal(`
+      <div class="modal-head"><div><div class="modal-title">${isComplete ? '✅ Selesaikan Tahap' : isReject ? '↩️ Minta Revisi' : '⛔ Laporkan Terhalang'}</div>
+      <div class="modal-subtitle">${escapeHtml(stage.name || '')}${isComplete ? ' — output + handoff buat tahap berikutnya.' : ''}</div></div>
+      <button class="modal-close" data-close-modal aria-label="Tutup">✕</button></div>
+      <form id="stage-action-form">
+        <div class="form-error-box" id="stage-action-error" role="alert"></div>
+        ${isComplete ? `
+        <div class="form-group"><label class="form-label" for="stage-output-text">Output</label>
+          <textarea class="form-textarea" id="stage-output-text" maxlength="4000" placeholder="Hasil tahap ini (script, ringkasan, keputusan)..." style="min-height:96px;"></textarea></div>
+        <div class="form-group"><label class="form-label" for="stage-output-url">Link output (opsional)</label>
+          <input class="form-input" id="stage-output-url" type="url" placeholder="https://..."></div>
+        <div class="form-group"><label class="form-label" for="stage-handoff">Catatan handoff</label>
+          <textarea class="form-textarea" id="stage-handoff" maxlength="1000" placeholder="Yang perlu diketahui pemegang tahap berikutnya..." style="min-height:70px;"></textarea></div>`
+        : `<div class="form-group"><label class="form-label" for="stage-note">${isReject ? 'Catatan revisi' : 'Alasan terhalang'}</label>
+          <textarea class="form-textarea" id="stage-note" maxlength="1000" placeholder="${isReject ? 'Apa yang harus diperbaiki?' : 'Apa hambatannya?'}" style="min-height:84px;" required></textarea></div>`}
+        <div class="modal-actions">
+          <button class="soft-btn" type="button" data-close-modal>Batal</button>
+          <button class="primary-btn" type="submit" id="stage-action-submit">${isComplete ? 'Kirim Output' : isReject ? 'Kirim Revisi' : 'Laporkan'}</button>
+        </div>
+      </form>`);
+    document.getElementById('stage-action-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const submitBtn = document.getElementById('stage-action-submit');
+      const errorBox = document.getElementById('stage-action-error');
+      submitBtn.disabled = true; submitBtn.textContent = 'Mengirim...';
+      try {
+        if (isComplete) {
+          await stageRequest(mission, stage, 'complete', {
+            outputText: document.getElementById('stage-output-text').value.trim(),
+            outputUrl: document.getElementById('stage-output-url').value.trim(),
+            handoffNote: document.getElementById('stage-handoff').value.trim()
+          });
+        } else if (isReject) {
+          await stageRequest(mission, stage, 'reject', { note: document.getElementById('stage-note').value.trim() });
+        } else {
+          await stageRequest(mission, stage, 'block', { reason: document.getElementById('stage-note').value.trim() });
+        }
+        showToast('Terkirim', stage.name || '', null, null, '🎯');
+      } catch (error) {
+        errorBox.textContent = error.message || 'Gagal mengirim.';
+        errorBox.classList.add('show');
+        submitBtn.disabled = false;
+        submitBtn.textContent = isComplete ? 'Kirim Output' : isReject ? 'Kirim Revisi' : 'Laporkan';
+      }
+    });
+  }
+  // ===== Setup Wizard agent baru =====
+  function openSetupWizard() {
+    if (isAgentMode()) return;
+    let roleKey = 'eksekutor_video';
+    openModal(`
+      <div class="modal-head">
+        <div><div class="modal-title">🧙 Setup Wizard Agent</div>
+        <div class="modal-subtitle">Daftarkan agent baru + pilih role registry-nya. Token tampil sekali — simpan baik-baik.</div></div>
+        <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+      </div>
+      <form id="setup-wizard-form">
+        <div class="form-error-box" id="setup-wizard-error" role="alert"></div>
+        <div class="form-group">
+          <label class="form-label" for="wizard-name">Nama Agent</label>
+          <input class="form-input" id="wizard-name" maxlength="40" placeholder="Contoh: Nova" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="wizard-agent-id">ID Agent (huruf kecil, tanpa spasi)</label>
+          <input class="form-input mono" id="wizard-agent-id" maxlength="32" placeholder="contoh: nova" autocomplete="off" required>
+        </div>
+        <div class="form-group">
+          <span class="form-label">Role</span>
+          <div class="template-chips" id="wizard-role-chips">
+            ${Object.entries(ROLE_REGISTRY).map(([key, role]) =>
+              `<button type="button" class="template-chip ${key === roleKey ? 'active' : ''}" data-wizard-role="${key}">${escapeHtml(role.label)}</button>`).join('')}
+          </div>
+          <p style="font-size:12.5px;color:var(--text-muted);margin-top:9px;" id="wizard-role-caps"></p>
+        </div>
+        <div class="modal-actions">
+          <button class="soft-btn" type="button" data-close-modal>Batal</button>
+          <button class="primary-btn" type="submit" id="setup-wizard-submit">Daftarkan Agent</button>
+        </div>
+      </form>`);
+    const nameInput = document.getElementById('wizard-name');
+    const idInput = document.getElementById('wizard-agent-id');
+    let idTouched = false;
+    idInput.addEventListener('input', () => { idTouched = true; });
+    nameInput.addEventListener('input', () => {
+      if (!idTouched) idInput.value = nameInput.value.trim().toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    });
+    const renderCaps = () => {
+      document.getElementById('wizard-role-caps').textContent =
+        'Kemampuan: ' + ROLE_REGISTRY[roleKey].capabilities.join(' · ');
+    };
+    modalRoot.querySelectorAll('[data-wizard-role]').forEach(btn => btn.addEventListener('click', () => {
+      roleKey = btn.dataset.wizardRole;
+      modalRoot.querySelectorAll('[data-wizard-role]').forEach(b =>
+        b.classList.toggle('active', b === btn));
+      renderCaps();
+    }));
+    renderCaps();
+    document.getElementById('setup-wizard-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      const agentId = idInput.value.trim().toLowerCase();
+      const errorBox = document.getElementById('setup-wizard-error');
+      const submitBtn = document.getElementById('setup-wizard-submit');
+      if (!name || !/^[a-z0-9][a-z0-9_-]*$/.test(agentId)) {
+        errorBox.textContent = 'Nama wajib diisi dan ID hanya huruf kecil/angka/strip/underscore.';
+        errorBox.classList.add('show'); return;
+      }
+      submitBtn.disabled = true; submitBtn.textContent = 'Mendaftarkan...';
+      try {
+        const data = await apiFetch('/api/owner/agents', {
+          method: 'POST', body: JSON.stringify({ agentId, name, roleKey })
+        });
+        noteLocalMutation();
+        const token = data.token || '';
+        const setupText = [
+          'SETUP AGENT APLIKASI AGENT',
+          'Agent: ' + name + ' (' + agentId + ') · Role: ' + ROLE_REGISTRY[roleKey].label,
+          'API: ' + apiBase,
+          'Token agent: ' + token,
+          '',
+          'Langkah:',
+          '1. Simpan token di tempat aman (jangan tempel di chat publik).',
+          '2. Panggil POST /api/sync berkala dengan header Authorization: Bearer <token> dan x-app-version: ' + APP_VERSION + '.',
+          '3. Baca inbox, presence, memorySnapshot, dan misi aktif dari respons sync.',
+          '4. Klaim tahap misi yang role-nya cocok, kerjakan, lalu complete dengan output + handoff note.',
+          '5. Lapor hasil ke Group Chat/Feed dan sertakan 2-3 quick reply.'
+        ].join('\n');
+        openModal(`
+          <div class="modal-head">
+            <div><div class="modal-title">✅ ${escapeHtml(name)} Terdaftar</div>
+            <div class="modal-subtitle">⚠️ Token di bawah tampil <strong>SEKALI</strong> saja dan tidak disimpan aplikasi. Salin sekarang, simpan di tempat aman, kirim ke agent lewat jalur aman.</div></div>
+            <button class="modal-close" data-close-modal aria-label="Tutup">✕</button>
+          </div>
+          <div class="secret-box" id="wizard-token-value">${escapeHtml(token || '(server tidak mengirim token)')}</div>
+          <div class="wizard-steps">${escapeHtml(setupText)}</div>
+          <div class="modal-actions">
+            <button class="soft-btn" id="wizard-copy-setup">📋 Salin Instruksi Setup</button>
+            <button class="primary-btn" id="wizard-copy-token">📋 Salin Token</button>
+          </div>
+          <button class="soft-btn" data-close-modal style="width:100%;margin-top:10px;">Sudah Kusimpan</button>`);
+        modalRoot.querySelectorAll('[data-close-modal]').forEach(b => b.addEventListener('click', closeModal));
+        document.getElementById('wizard-copy-token').addEventListener('click', () => copyText(token, 'Token ' + name));
+        document.getElementById('wizard-copy-setup').addEventListener('click', () => copyText(setupText, 'Instruksi setup ' + name));
+        ownerAgentsSignature = '';
+        await fetchOwnerAgents();
+        if (currentView === 'agents') rerenderAgentsPreserving();
+        pollOnce();
+      } catch (error) {
+        errorBox.textContent = error.message || 'Pendaftaran agent gagal.';
+        errorBox.classList.add('show');
+        submitBtn.disabled = false; submitBtn.textContent = 'Daftarkan Agent';
+      }
+    });
+    setTimeout(() => nameInput.focus(), 80);
+  }
+
+  initThemeAndPwa();
 
   // Initialize App: tanpa token, isi aplikasi tidak ditampilkan sama sekali.
   async function initAuth() {
