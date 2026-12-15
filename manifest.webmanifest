@@ -1,1 +1,38 @@
-{"background_color":"#FFF8EC","description":"Ruang kerja Owner bersama Lucy 2.0 dan Orion: Feed, Chat, Studio, Misi, dan Agent.","display":"standalone","icons":[{"purpose":"any","sizes":"512x512","src":"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23F2921D'/%3E%3Ctext x='50%25' y='54%25' font-size='280' text-anchor='middle' dominant-baseline='middle'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E","type":"image/svg+xml"}],"lang":"id","name":"Aplikasi Agent","orientation":"portrait","scope":"./","short_name":"Agent","start_url":"./index.html","theme_color":"#FFF3DC"}
+{
+  "background_color": "#46334F",
+  "description": "Ruang kerja Owner bersama Lucy 2.0 dan Orion: Feed, Chat, Studio, Misi, dan Agent.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "icons/icon-maskable-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "id",
+  "name": "Aplikasi Agent",
+  "orientation": "portrait",
+  "scope": "./",
+  "short_name": "Agent",
+  "start_url": "./index.html",
+  "theme_color": "#46334F"
+}
