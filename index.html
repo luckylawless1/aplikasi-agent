@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-miE043L8oBHYdMhW/ZF3z90efAKM5sPILuYATl6+P8g='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-DhAv8k6iA4LbUYvGfxX+i+rTkEqD0nw+/Wpnf0tI76g='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-6/TqBw+BGlZEjA0KXmvgO+qbmBFXuqlLHs9/Hu1SRXU='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-DhAv8k6iA4LbUYvGfxX+i+rTkEqD0nw+/Wpnf0tI76g='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1654,7 +1654,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-status-agent1';
+  const APP_VERSION = '2026-12-15-input-nempel1';
   window.__APP_VERSION = APP_VERSION;
   // Kunci tinggi shell ke visual viewport asli. 100dvh di Chrome
   // Android bisa lebih pendek dari area terlihat saat toolbar bawah
@@ -2287,6 +2287,8 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
         const post = state.posts.find(item => item.id === form.dataset.commentForm);
         if (!post) return;
         input.disabled = true;
+        const rawComment = input.value;
+        input.value = ''; // kosongkan sebelum await, pola bug teks nempel
         try {
           const data = await apiFetch('/api/feed/posts/' + encodeURIComponent(post.id) + '/comments', {
             method: 'POST', body: JSON.stringify({ text })
@@ -2303,8 +2305,10 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
           saveState(false);
           renderView();
         } catch (error) {
-          input.disabled = false;
-          showToast('Komentar gagal terkirim', error.message, null, null, '⚠️');
+          const cur = document.querySelector('[data-comment-form="' + post.id + '"] .comment-input') || input;
+          cur.disabled = false;
+          if (!cur.value) cur.value = rawComment;
+          showToast('Komentar gagal terkirim', (error.message || 'Coba lagi ya.') + ' Teksnya tetap di kotak komentar.', null, null, '⚠️');
         }
       });
     });
@@ -2822,18 +2826,26 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
       if (chatUi.editing) {
         if (!text) return;
         const editingId = chatUi.editing.id;
+        const rawEditText = input.value;
+        // Kosongkan SEBELUM await: render ulang di tengah jalan (poll/refresh)
+        // tidak boleh mengembalikan teks terkirim dari draft tersimpan.
+        input.value = '';
+        try { localStorage.removeItem(draftKey); } catch (e) { /* abaikan */ }
+        updateComposerState();
         try {
           await apiFetch('/api/messages/' + encodeURIComponent(editingId),
             { method: 'PATCH', body: JSON.stringify({ text }) });
           noteLocalMutation();
           chatUi.editing = null; renderReplyBar();
-          input.value = '';
-          try { localStorage.removeItem(draftKey); } catch (e) { /* abaikan */ }
           await pollOnce();
           refreshRoomView(roomKey);
           scrollChatToBottom(true);
         } catch (error) {
-          if (error.status !== 401) showToast('Gagal mengedit', error.message || 'Coba lagi ya.', null, null, '⚠️');
+          // Gagal: teks kembali ke input yang sedang tampil, mode edit tetap.
+          const cur = document.getElementById('chat-input');
+          if (cur && !cur.value) cur.value = rawEditText;
+          try { localStorage.setItem(draftKey, rawEditText); } catch (e) { /* abaikan */ }
+          if (error.status !== 401) showToast('Gagal mengedit', (error.message || 'Coba lagi ya.') + ' Teksnya tetap di kotak input.', null, null, '⚠️');
         }
         updateComposerState();
         return;
@@ -2850,14 +2862,40 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
       }
       const sendBtn = document.getElementById('chat-send-btn');
       if (sendBtn) sendBtn.disabled = true;
+      const rawText = input.value;
+      const rawUrl = urlInput ? urlInput.value : '';
+      // Kosongkan input + draft SEBELUM await onSend. onSend me-render ulang
+      // room sebelum return; bindChatComposer memulihkan draft tersimpan ke
+      // input BARU, jadi membersihkan sesudahnya hanya menyentuh elemen lama
+      // yang sudah lepas dari layar (bug teks nempel 2026-12-15).
+      input.value = '';
+      if (urlInput) urlInput.value = '';
+      try { localStorage.removeItem(draftKey); } catch (e) { /* abaikan */ }
+      updateComposerState();
       const ok = await onSend(text, attachment, mediaUrl);
       if (ok) {
-        input.value = '';
-        if (urlInput) urlInput.value = '';
         pendingAttachment = null;
         chatUi.replyTo = null; renderReplyBar();
-        try { localStorage.removeItem(draftKey); } catch (e) { /* abaikan */ }
+        // Bersihkan input yang SEDANG tampil bila isinya masih teks terkirim
+        // (jangan hapus ketikan baru user selama pengiriman).
+        const cur = document.getElementById('chat-input');
+        if (cur && cur.value.trim() === text) cur.value = '';
+        const curUrl = document.getElementById('chat-media-url');
+        if (curUrl && curUrl.value.trim() === mediaUrl) curUrl.value = '';
+        try {
+          const stored = localStorage.getItem(draftKey);
+          if (stored && stored.trim() === text) localStorage.removeItem(draftKey);
+        } catch (e) { /* abaikan */ }
         renderAttachmentPreview();
+      } else {
+        // Gagal kirim: teks + URL kembali, draft disimpan lagi, toast gagal
+        // sudah ditampilkan sendRoomMessage. Jangan sampai teks hilang.
+        const cur = document.getElementById('chat-input');
+        if (cur && !cur.value) cur.value = rawText;
+        const curUrl = document.getElementById('chat-media-url');
+        if (curUrl && !curUrl.value) curUrl.value = rawUrl;
+        try { if (rawText) localStorage.setItem(draftKey, rawText); } catch (e) { /* abaikan */ }
+        if (cur) cur.focus({ preventScroll: true });
       }
       updateComposerState();
     });
