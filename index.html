@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mxOtRzfOA9JsTOb0qdgijLW6pHb2LYKyVRsZevuLqDw='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-hg/30AR/WdjjE5tuhGHEeKXIRR1VXOJfe6x+8VSHqyU='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-4XLWYZN4/K80EKvqmq1ut/Fzf1tbdVfGMkDM8qhQu68='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-SenqyeVWDFYLlLafouCi60Dhlu/J0MIb329dBXaBmLs='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1310,6 +1310,139 @@
   .final-actions a,.final-actions button{background:linear-gradient(135deg,#ECFFB6,#D6FB00);color:#00333B;}
   .status-pill.warn{background:#F6FFC9;color:#556B00;}
   html[data-theme="dark"] .status-pill.warn{background:#33450F;color:#ECFFB6;}
+
+  /* ===== Perbaikan kontras 2026-12-15 (laporan Master: "Ga keliatan") =====
+     Akar bug: komponen lama memakai background:var(--text-main)+teks putih
+     (di dark --text-main pucat -> putih di atas pucat) dan permukaan putih
+     hardcoded (di dark teks pucat di atas putih). Blok ini memetakan ulang
+     semua permukaan/tombol ke token per tema. Cek: check-contrast.py. */
+  :root{
+    --text-light:#3F6E75;
+    --btn-strong-bg:#00545F; --btn-strong-text:#ECFFB6;
+  }
+  html[data-theme="dark"]{
+    --btn-strong-bg:#D6FB00; --btn-strong-text:#00333B;
+  }
+  /* Permukaan kartu: terang pucat di light, teal gelap di dark */
+  .list-card,.agent-card,.profile-card,.settings-list,.empty-state,
+  .search-summary,.modal-sheet,.login-card,.command-panel,.command-card,
+  .toast,.drawer-footer,.comments-area,.member-chip,.feed-hero,
+  .group-banner,.add-agent-card,.check-row,.ratio-row .ratio-pill,
+  .post-card,.work-card,.task-row,.ix-card,.mission-row,.stage-body,
+  .notif-card,.decision-row,.onboard-card,.owner-settings-card,
+  .memory-item,.workflow-card,.search-msg,.bible-cell,.artifacts-card,
+  .missions-card,.poll-opt,.mention-pop,.emoji-picker,.reaction-pill,
+  .drawer,.message-media,.message-file,.typing-dots,.attachment-preview{
+    background:var(--surface);color:var(--text-main);
+  }
+  .feed-hero,.group-banner,.missions-card,.artifacts-card{
+    background:linear-gradient(150deg,var(--accent-soft),var(--surface) 75%);
+  }
+  .profile-card{background:linear-gradient(145deg,var(--surface),var(--subtle));}
+  .feed-hero p,.group-banner p{color:var(--text-muted);}
+  .member-chip .chip-presence{color:var(--text-muted);}
+  .stat-box{background:var(--subtle);color:var(--text-main);}
+  .add-agent-plus{background:var(--surface);color:var(--accent);}
+  .feed-placeholder-icon{background:var(--surface);color:var(--accent);border-color:var(--border);}
+  .feed-placeholder span{opacity:1;color:var(--text-muted);}
+  /* Permukaan subtle + tombol lembut */
+  .soft-btn,.command-panel-toggle,.command-history-btn,
+  .command-actions button,.command-actions a,.agent-admin-btns button,
+  .edit-agent-btn,.attach-btn,.modal-close,.toast-close,.drawer-item-icon,
+  .drawer-agent-chat-btn,.search-box,.comment-bubble,.date-divider span,
+  .media-url-row,.form-input,.form-textarea,.form-select,.comment-input,
+  .composer,.quota-edit input,.upload-drop,.upload-preview,
+  .ref-thumb,.command-ref-thumb,.action-btn,.works-tab,.segmented,
+  .frame-slot,.board-slot,.duration-presets button,.profile-tab,
+  .template-chip,.chain-part-btn,.revision-chip,.status-pill,
+  .persona-cell,.health-cell,.stage-output,.revision-panel,
+  .wizard-steps,.cont-panel,.notif-x,.agent-status,.role-tag,
+  .command-status.expired,.command-status.unknown,.command-status.queued,
+  .command-status.requeued,.skeleton,.progress-track,.presence-progress{
+    background:var(--subtle);color:var(--text-main);
+  }
+  .soft-btn:active,.attach-btn:active,.upload-drop:active,
+  .drawer-item:hover,.drawer-item:active,.drawer-agent-row:hover,
+  .drawer-agent-row:active,.settings-row:active,.chat-list-row:active,
+  .icon-btn:active,.emoji-picker button:hover,.mention-opt:hover{
+    background:var(--accent-soft);color:var(--text-main);
+  }
+  .drawer-item.active .drawer-item-icon{background:var(--surface);}
+  .search-box:focus-within,.form-input:focus,.form-textarea:focus,
+  .form-select:focus,.media-url-row:focus-within,.comment-input:focus,
+  .composer:focus-within{
+    background:var(--surface);border-color:var(--accent);
+    box-shadow:0 0 0 4px rgba(214,251,0,.35);
+  }
+  .form-label{color:var(--text-main);}
+  .post-caption,.comment-text{color:var(--text-main);}
+  .command-ref-placeholder{color:var(--text-muted);background:var(--subtle);}
+  .command-ref-placeholder .ph-note{color:var(--text-muted);}
+  .file-size{opacity:1;color:var(--text-muted);}
+  .check-row input{accent-color:var(--accent);}
+  .sheet-handle{background:var(--border-strong);}
+  /* Tombol kuat: teal+teks pucat di light, lime+teks gelap di dark */
+  .command-create-btn,.composer-send,.send-mini-btn,.search-go-btn,
+  .chat-agent-btn,.works-tab.active,.command-actions .dark,
+  .agent-admin-btns button.dark,.owner-avatar-badge,
+  .ratio-row input:checked + .ratio-pill{
+    background:var(--btn-strong-bg);color:var(--btn-strong-text);
+    border-color:var(--btn-strong-bg);
+  }
+  .composer-send:disabled{background:var(--subtle);color:var(--text-muted);}
+  .fab{background:var(--cta-grad);color:var(--on-accent);}
+  .primary-btn,.ix-btn,.duration-presets button.active,
+  .profile-tab.active{color:var(--on-accent);}
+  .danger-btn,.command-actions .danger,.agent-admin-btns button.danger{
+    background:var(--pastel-rose);color:var(--pastel-rose-text);
+  }
+  /* Chat: background mesh tembus, bukan putih hardcoded */
+  .chat-room{background:transparent;}
+  .chat-messages{background:transparent;}
+  html[data-theme="dark"] .chat-messages{background:transparent;}
+  .composer-wrap{background:var(--glass);color:var(--text-main);}
+  .message-wrap.theirs .bubble{
+    background:var(--surface);color:var(--text-main);border-color:var(--border);
+  }
+  .message-wrap.mine .bubble,.message-wrap.mine .message-caption,
+  .message-wrap.mine .message-file{
+    background:var(--accent-soft);color:var(--text-main);border-color:var(--border);
+  }
+  .msg-act{color:var(--text-muted);}
+  .msg-act:hover{background:var(--subtle);color:var(--text-main);}
+  .msg-act.danger{color:var(--pastel-rose-text);}
+  .msg-meta,.message-sender time,.waiting-line,.presence-sub,
+  .bnav-item,.post-time,.chat-list-time,.result-label,.login-server,
+  .login-divider,.settings-chevron,.drawer-section-label,
+  .command-meta,.mem-meta,.persona-cell b,.health-cell .h-label,
+  .wf-arrow,.deleted-bubble,.board-slot{color:var(--text-muted);}
+  .bnav-item.active{color:var(--accent);background:var(--accent-soft);}
+  .top-subtitle{color:var(--text-muted);}
+  .composer textarea::placeholder,.media-url-row input::placeholder,
+  .search-box input::placeholder,.form-input::placeholder,
+  .form-textarea::placeholder{color:var(--text-muted);opacity:1;}
+  .media-url-row span{opacity:1;color:var(--text-muted);}
+  .media-url-row input{background:transparent;color:var(--text-main);}
+  .typing-dots i{background:var(--text-muted);}
+  .notif-card{border-color:var(--border);}
+  .notif-card p{color:var(--text-muted);}
+  .notif-card.unread{border-left-color:var(--accent);}
+  .notif-hint{color:var(--text-muted);}
+  .login-logo{background:var(--cta-grad);color:var(--on-accent);}
+  .color-option.selected{border-color:var(--accent);}
+  .presence-ring.working,.presence-ring.never,.hero-ring.never{border-color:var(--accent);}
+  .revision-log-item{border-left-color:var(--accent);}
+  .stage-flash{outline-color:var(--accent);}
+  .artifact-clip .clip-label{background:#00545F;color:#ECFFB6;}
+  .decision-bar{background:linear-gradient(90deg,#00545F,#00707E);color:#ECFFB6;}
+  .decision-bar .decision-count{background:#D6FB00;color:#00333B;}
+  .final-card{background:linear-gradient(150deg,#00545F,#00333B);color:#ECFFB6;}
+  .final-actions a,.final-actions button{
+    background:linear-gradient(135deg,#ECFFB6,#D6FB00);color:#00333B;
+  }
+  .message-sender-link{color:var(--accent) !important;}
+  .mention-opt span{color:var(--text-main) !important;}
+  .stage-meta strong{color:var(--text-main) !important;}
 </style>
 </head>
 <body>
@@ -1456,7 +1589,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-lime-teal1';
+  const APP_VERSION = '2026-12-15-kontras1';
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
   const TOKEN_KEY = 'aplikasi-agent-token';
@@ -5364,16 +5497,16 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   let chatUi = { room: null, replyTo: null, editing: null };
   const THEME_KEY = 'aplikasi-agent-theme';
   const SIGNATURE_THEMES = {
-    lavender: { bg: '#ECEAF6', text: '#4E5078', soft: '#ECEAF6' },
-    peach: { bg: '#FFF0DF', text: '#9A3F06', soft: '#FFF0DF' },
-    mint: { bg: '#ECFDF5', text: '#047857', soft: '#ECFDF5' },
-    sky: { bg: '#FFF0DF', text: '#9A3F06', soft: '#FFF0DF' },
-    blue: { bg: '#ECEAF6', text: '#4E5078', soft: '#ECEAF6' },
-    rose: { bg: '#FFF1F2', text: '#BE123C', soft: '#FFF1F2' },
-    pink: { bg: '#FFF1F2', text: '#BE123C', soft: '#FFF1F2' },
-    butter: { bg: '#FEFCE8', text: '#A16207', soft: '#FEFCE8' },
-    yellow: { bg: '#FEFCE8', text: '#A16207', soft: '#FEFCE8' },
-    cyan: { bg: '#ECEAF6', text: '#4E5078', soft: '#ECEAF6' }
+    lavender: { bg: '#D9EFEA', text: '#00545F', soft: '#D9EFEA' },
+    peach: { bg: '#E9FF9E', text: '#3F5600', soft: '#E9FF9E' },
+    mint: { bg: '#DFF5D8', text: '#1E6B3A', soft: '#DFF5D8' },
+    sky: { bg: '#E9FF9E', text: '#3F5600', soft: '#E9FF9E' },
+    blue: { bg: '#D9EFEA', text: '#00545F', soft: '#D9EFEA' },
+    rose: { bg: '#FFE3E0', text: '#B42318', soft: '#FFE3E0' },
+    pink: { bg: '#FFE3E0', text: '#B42318', soft: '#FFE3E0' },
+    butter: { bg: '#F6FFC9', text: '#556B00', soft: '#F6FFC9' },
+    yellow: { bg: '#F6FFC9', text: '#556B00', soft: '#F6FFC9' },
+    cyan: { bg: '#D9EFEA', text: '#00545F', soft: '#D9EFEA' }
   };
   function signatureTheme(person) {
     if (!person) return SIGNATURE_THEMES.sky;
