@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-SJ4+Mpzfw8r2KdJn4Sx5JM6xChtUE0O7B2Y2gAJ4Hlo='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-qjuXOZviUYBrZteWFmb9K8i3K4EUEB1Hfeee3QxUb+M='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-g6YjsT8q8bt2QVx/fBpONd1hEXKkdbRWyFRnml3vf2g='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-cXF+tJaKKkmXQriWKCRhXiWlWAz9oksyZ//ovswEr0M='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1464,6 +1464,26 @@
   .pb-part{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:750;color:var(--accent);background:var(--accent-soft);border:1px solid var(--border);border-radius:999px;padding:5px 6px 5px 10px;}
   .pb-part button{border:none;background:var(--surface);color:var(--text-main);width:20px;height:20px;border-radius:50%;cursor:pointer;font:inherit;font-size:12px;line-height:1;padding:0;}
   .pb-warn{margin-top:9px;font-size:12.5px;font-weight:650;line-height:1.55;color:var(--pastel-yellow-text);background:var(--pastel-yellow);border:1px solid var(--border);border-radius:12px;padding:9px 11px;}
+
+  /* ===== Fix layout chat naik 2026-12-15 =====
+     Setelah perintah, quick-reply + waiting-line muncul sehingga
+     composer-wrap bertambah tinggi dan area pesan menyusut. Ruang
+     bawah pesan diperbesar, chips bisa digeser dengan fade kanan,
+     scrollbar textarea disembunyikan, thumb scrollbar mengikuti tema. */
+  .chat-messages{padding-bottom:26px;scroll-padding-bottom:26px;}
+  .composer-wrap{flex-shrink:0;max-height:58dvh;overflow-y:auto;scrollbar-width:none;}
+  .composer-wrap::-webkit-scrollbar{display:none;}
+  .quick-replies{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;
+    -webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;
+    padding:8px 22px 4px 2px;
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);
+    mask-image:linear-gradient(90deg,#000 calc(100% - 26px),transparent);}
+  .quick-chip{scroll-snap-align:start;max-width:80vw;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;}
+  .composer textarea{overflow-y:auto;scrollbar-width:none;}
+  .composer textarea::-webkit-scrollbar{display:none;width:0;height:0;}
+  ::-webkit-scrollbar-thumb{background:var(--border-strong);}
+  .chat-messages{scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;}
 </style>
 </head>
 <body>
@@ -2550,12 +2570,28 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
       </div>`;
   }
 
+  // Pin ke bawah: selama user di dekat pesan terakhir, perubahan
+  // tinggi komposer (quick-reply/waiting-line muncul setelah perintah)
+  // atau media yang baru termuat tidak boleh menutupi pesan terakhir.
+  function chatDistanceFromBottom(box) {
+    return box.scrollHeight - box.scrollTop - box.clientHeight;
+  }
   function scrollChatToBottom(smooth = false) {
     const box = document.getElementById('chat-messages');
     if (!box) return;
+    window.__chatPinnedToBottom = true;
+    const pin = () => {
+      const b = document.getElementById('chat-messages');
+      if (b && window.__chatPinnedToBottom) b.scrollTop = b.scrollHeight;
+    };
     requestAnimationFrame(() => {
       box.scrollTo({ top: box.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+      requestAnimationFrame(pin);
     });
+    // Media/video dan panel perintah bisa mengubah tinggi sesaat
+    // setelah render; pin ulang sebentar selama user masih di bawah.
+    setTimeout(pin, 80);
+    setTimeout(pin, 300);
   }
 
   function updateComposerState() {
@@ -2605,6 +2641,36 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     if (chatUi.room !== roomKey) { chatUi = { room: roomKey, replyTo: null, editing: null }; }
     bindMessageActions(mainContent, roomKey);
     const form = document.getElementById('chat-composer');
+    const chatBox = document.getElementById('chat-messages');
+    if (chatBox) {
+      if (window.__chatPinnedToBottom === undefined) window.__chatPinnedToBottom = true;
+      chatBox.addEventListener('scroll', () => {
+        window.__chatPinnedToBottom = chatDistanceFromBottom(chatBox) < 140;
+      }, { passive: true });
+      const wrap = chatBox.parentElement
+        ? chatBox.parentElement.querySelector('.composer-wrap') : null;
+      if (wrap && 'ResizeObserver' in window) {
+        if (window.__composerResizeObserver) window.__composerResizeObserver.disconnect();
+        let first = true;
+        window.__composerResizeObserver = new ResizeObserver(() => {
+          if (first) { first = false; return; }
+          if (window.__chatPinnedToBottom) {
+            const b = document.getElementById('chat-messages');
+            if (b) b.scrollTop = b.scrollHeight;
+          }
+        });
+        window.__composerResizeObserver.observe(wrap);
+      }
+      if (window.visualViewport && !window.__chatViewportBound) {
+        window.__chatViewportBound = true;
+        window.visualViewport.addEventListener('resize', () => {
+          if (window.__chatPinnedToBottom) {
+            const b = document.getElementById('chat-messages');
+            if (b) b.scrollTop = b.scrollHeight;
+          }
+        });
+      }
+    }
     const input = document.getElementById('chat-input');
     const urlInput = document.getElementById('chat-media-url');
     const attachBtn = document.getElementById('attach-btn');
@@ -3439,7 +3505,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
       mediaUrl: urlInput ? urlInput.value : '',
       focused: document.activeElement === input || document.activeElement === urlInput,
       scrollTop: box.scrollTop,
-      nearBottom: box.scrollHeight - box.scrollTop - box.clientHeight < 140
+      nearBottom: box.scrollHeight - box.scrollTop - box.clientHeight < 340
     };
   }
 
