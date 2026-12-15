@@ -1,7 +1,20 @@
 // Service worker Aplikasi Agent: cache app shell saja.
 // API (workers.dev / /api/) TIDAK PERNAH di-cache.
-const CACHE_NAME = 'aplikasi-agent-shell-2026-12-15-allin1';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest'];
+const CACHE_NAME = 'aplikasi-agent-shell-2026-12-15-neon5-frontend1';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './js/util.js',
+  './js/decisions.js',
+  './js/chain.js',
+  './js/artifacts.js',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -38,7 +51,9 @@ self.addEventListener('fetch', event => {
     );
     return;
   }
-  // Aset shell lain: cache-first, lalu network.
+  // Aset shell lain (modul JS, ikon): cache-first, lalu network.
+  // Modul JS ikut di-precache saat install, jadi versi modul selalu
+  // sepasang dengan index.html dari cache yang sama.
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))
   );
