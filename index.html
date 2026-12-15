@@ -19,7 +19,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5gnG2G4UE68Fwr9FzN4rltXKc4eN0HVeb/LpmKtVw+Q='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-dISRu+Ix6rnH1lS/w9hgIGjbjSY5GvX4sJhDWq9eHSw='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Mj4TnepYSBEGrhNChzavoNoRKQ10t5e6v329fLw12xQ='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-ytqGDZhmY1LHlCfhObdnEBKAdquRjhhWiJZw+scP7Ss='; style-src-attr 'unsafe-inline'; img-src https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1109,6 +1109,19 @@
   .stage-actions .ix-btn{min-width:96px;}
   .wizard-steps{font-size:13px;color:var(--text-muted);line-height:1.65;background:var(--subtle);border-radius:14px;padding:13px 15px;margin-top:12px;white-space:pre-wrap;word-break:break-word;}
 
+  /* Notifikasi in-app: swipe untuk hapus (hanya notifnya, bukan karya) */
+  .notif-bell-wrap{position:relative;}
+  .notif-badge{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#E11D48;color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;pointer-events:none;}
+  .notif-list{display:flex;flex-direction:column;gap:8px;max-height:60dvh;overflow-y:auto;}
+  .notif-row{position:relative;border-radius:16px;overflow:hidden;background:#E11D48;flex:none;}
+  .notif-row .notif-del-bg{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding-right:18px;color:#fff;font-weight:700;font-size:14px;}
+  .notif-card{position:relative;background:var(--surface,#fff);border:1px solid var(--border-subtle,rgba(20,24,38,.07));border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;touch-action:pan-y;will-change:transform;transition:transform .22s cubic-bezier(.22,1,.36,1),opacity .22s;}
+  .notif-card.unread{border-left:4px solid var(--accent-primary,#5B5CE6);}
+  .notif-card h4{margin:0 0 2px;font-size:14px;}
+  .notif-card p{margin:0;font-size:13px;color:var(--text-secondary,#5B6275);word-break:break-word;}
+  .notif-x{flex:none;background:var(--subtle,#F1F2F6);border:none;border-radius:999px;width:32px;height:32px;cursor:pointer;font-size:14px;}
+  .notif-hint{font-size:12px;color:var(--text-muted,#8E95A9);margin:0 0 10px;}
+
 </style>
 </head>
 <body>
@@ -1122,6 +1135,7 @@
         <div class="top-subtitle" id="top-subtitle">Kabar terbaru dari para agent</div>
       </div>
     </div>
+    <span class="notif-bell-wrap"><button class="icon-btn" id="notif-bell-btn" aria-label="Notifikasi" title="Notifikasi">🔔</button><span class="notif-badge" id="notif-badge">0</span></span>
     <button class="icon-btn" id="theme-toggle-btn" aria-label="Ganti mode gelap/terang" title="Mode gelap/terang">🌙</button>
     <div class="top-bar-right" id="top-bar-right"></div>
   </header>
@@ -6554,6 +6568,91 @@
 
   initAuth();
 })();
+  // ===== Notifikasi in-app (swipe hapus) =====
+  let notifUnread = 0;
+  function renderNotifBadge() {
+    const b = document.getElementById('notif-badge');
+    if (!b) return;
+    b.textContent = notifUnread > 99 ? '99+' : String(notifUnread);
+    b.style.display = notifUnread > 0 ? 'flex' : 'none';
+  }
+  async function refreshNotifBadge() {
+    if (!authToken) return;
+    try {
+      const d = await apiFetch('/api/notifications');
+      notifUnread = d.unread || 0; renderNotifBadge();
+    } catch (e) { /* backend lama: badge diam */ }
+  }
+  async function deleteNotification(id, rowEl) {
+    // Animasi geser keluar dulu, lalu hapus di server. Yang terhapus hanya
+    // notifikasinya — karya/feed/pesan aslinya tidak disentuh.
+    if (rowEl) {
+      const card = rowEl.querySelector('.notif-card');
+      if (card) { card.style.transform = 'translateX(-110%)'; card.style.opacity = '0'; }
+      rowEl.style.transition = 'height .25s ease, margin .25s ease, opacity .25s ease';
+      rowEl.style.height = rowEl.offsetHeight + 'px';
+      requestAnimationFrame(() => { rowEl.style.height = '0'; rowEl.style.opacity = '0'; });
+      setTimeout(() => rowEl.remove(), 280);
+    }
+    try {
+      await apiFetch('/api/notifications/' + encodeURIComponent(id), { method: 'DELETE' });
+      if (notifUnread > 0) notifUnread -= 1;
+      renderNotifBadge();
+    } catch (e) { showToast('Gagal hapus notifikasi', e.message || '', null, null, '⚠️'); refreshNotifBadge(); }
+  }
+  function bindNotifSwipe(rowEl, id) {
+    const card = rowEl.querySelector('.notif-card');
+    if (!card) return;
+    let startX = null, dx = 0;
+    card.addEventListener('pointerdown', e => { startX = e.clientX; dx = 0; card.style.transition = 'none'; });
+    card.addEventListener('pointermove', e => {
+      if (startX === null) return;
+      dx = e.clientX - startX;
+      card.style.transform = 'translateX(' + dx + 'px)';
+    });
+    const end = () => {
+      if (startX === null) return;
+      card.style.transition = '';
+      if (Math.abs(dx) > 90) { try { navigator.vibrate && navigator.vibrate(12); } catch (e) {} deleteNotification(id, rowEl); }
+      else card.style.transform = '';
+      startX = null; dx = 0;
+    };
+    card.addEventListener('pointerup', end);
+    card.addEventListener('pointercancel', end);
+  }
+  async function openNotifications() {
+    openModal('<h3 style="margin:4px 0 6px;">🔔 Notifikasi</h3><p class="notif-hint">Geser (swipe) notifikasi ke kiri/kanan untuk menghapusnya. Karyanya tidak ikut terhapus.</p><div class="notif-list" id="notif-list"><div class="skeleton" style="height:64px;"></div></div><div style="display:flex;gap:8px;margin-top:12px;"><button class="btn" id="notif-read-all" type="button">Tandai semua dibaca</button><button class="btn" data-close-modal type="button">Tutup</button></div>');
+    const list = document.getElementById('notif-list');
+    try {
+      const d = await apiFetch('/api/notifications');
+      notifUnread = d.unread || 0; renderNotifBadge();
+      const items = d.notifications || [];
+      list.innerHTML = items.length ? items.map(n =>
+        '<div class="notif-row" data-notif-id="' + escapeHtml(n.id) + '"><div class="notif-del-bg">🗑️ Hapus</div>' +
+        '<div class="notif-card' + (n.read ? '' : ' unread') + '"><div style="flex:1;min-width:0;"><h4>' +
+        escapeHtml(n.title) + '</h4>' + (n.body ? '<p>' + escapeHtml(n.body) + '</p>' : '') +
+        '<p>' + new Date(n.createdAt).toLocaleString('id-ID') + '</p></div>' +
+        '<button class="notif-x" type="button" aria-label="Hapus notifikasi" data-notif-del="' + escapeHtml(n.id) + '">✕</button></div></div>'
+      ).join('') : '<div class="empty-state"><div class="empty-icon">🔕</div><p>Belum ada notifikasi.</p></div>';
+      list.querySelectorAll('.notif-row').forEach(row => bindNotifSwipe(row, row.dataset.notifId));
+      list.querySelectorAll('[data-notif-del]').forEach(btn =>
+        btn.addEventListener('click', () => deleteNotification(btn.dataset.notifDel, btn.closest('.notif-row'))));
+    } catch (e) {
+      list.innerHTML = '<p class="notif-hint">Notifikasi belum tersedia: ' + escapeHtml(e.message || '') + '</p>';
+    }
+    const ra = document.getElementById('notif-read-all');
+    if (ra) ra.addEventListener('click', async () => {
+      try { await apiFetch('/api/notifications/read-all', { method: 'POST', body: JSON.stringify({}) }); } catch (e) {}
+      notifUnread = 0; renderNotifBadge(); openNotifications();
+    });
+  }
+  (function initNotifications() {
+    const bell = document.getElementById('notif-bell-btn');
+    if (bell) bell.addEventListener('click', openNotifications);
+    setTimeout(refreshNotifBadge, 2500);
+    setInterval(refreshNotifBadge, 60000);
+  })();
+
 </script>
 </body>
 </html>
