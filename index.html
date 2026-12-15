@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#FFF3DC">
+<meta name="theme-color" content="#ECFFB6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HJrSQlf05EIyK+1gHqDUXGf6KWhr1R4yjch+KSgaLQo='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-X4HWDQzDW2i2EAaGR4VZl+27HUBR+55T3zKMyHQyZgM='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-mxOtRzfOA9JsTOb0qdgijLW6pHb2LYKyVRsZevuLqDw='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-hg/30AR/WdjjE5tuhGHEeKXIRR1VXOJfe6x+8VSHqyU='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1227,6 +1227,89 @@
   .onboard-check li.done{color:var(--text-main);}
   .onboard-check li.done::before{content:"✅";}
 
+
+  /* ===== Palette lime-teal Master supri 2026-12-15: #ECFFB6 #D6FB00 #00545F =====
+     Background campuran burem: lapisan radial-gradient besar tumpang tindih,
+     warna melebur halus seperti referensi (glow lime di atas, teal di tepi/bawah). */
+  :root{
+    --lime-pale:#ECFFB6; --lime:#D6FB00; --teal:#00545F; --teal-deep:#00333B;
+    --canvas:#F2FFCE; --bg:#F2FFCE; --surface:#FBFFE9; --subtle:#EFFBC8;
+    --glass:rgba(246,255,220,.82);
+    --text-main:#00333B; --text-muted:#33626B; --text-light:#4A7A80;
+    --border:#DCEBB4; --border-strong:#B9D98A;
+    --accent:#00545F; --accent-soft:#ECFFB6; --on-accent:#00333B;
+    --accent-grad:linear-gradient(90deg,#D6FB00,#00545F);
+    --cta-grad:linear-gradient(135deg,#ECFFB6,#D6FB00);
+    --pastel-lavender:#D9EFEA; --pastel-lavender-text:#00545F;
+    --pastel-peach:#E9FF9E; --pastel-peach-text:#3F5600;
+    --pastel-mint:#DFF5D8; --pastel-mint-text:#1E6B3A;
+    --pastel-blue:#D9EFEA; --pastel-blue-text:#00545F;
+    --pastel-rose:#FFE3E0; --pastel-rose-text:#B42318;
+    --pastel-yellow:#F6FFC9; --pastel-yellow-text:#556B00;
+    --shadow-sm:0 2px 10px rgba(0,84,95,.10);
+    --shadow-md:0 10px 30px rgba(0,84,95,.16);
+    --shadow-lg:0 24px 48px rgba(0,51,59,.24);
+    --mesh:
+      radial-gradient(130% 65% at 50% -12%, rgba(214,251,0,.75), rgba(214,251,0,0) 62%),
+      radial-gradient(95% 55% at 88% 8%, rgba(236,255,182,.95), rgba(236,255,182,0) 58%),
+      radial-gradient(85% 50% at 8% 30%, rgba(214,251,0,.38), rgba(214,251,0,0) 60%),
+      radial-gradient(110% 70% at 105% 78%, rgba(0,84,95,.42), rgba(0,84,95,0) 64%),
+      radial-gradient(120% 80% at -8% 108%, rgba(0,84,95,.55), rgba(0,84,95,0) 66%),
+      radial-gradient(90% 55% at 55% 118%, rgba(0,84,95,.38), rgba(0,84,95,0) 62%),
+      linear-gradient(180deg,#F7FFD6 0%,#EFFFC4 42%,#DDEFC0 72%,#B9DCC4 100%);
+  }
+  html[data-theme="dark"]{
+    --canvas:#00262E; --bg:#00262E; --surface:#073A43; --subtle:#0A4752;
+    --glass:rgba(0,38,46,.85);
+    --text-main:#ECFFB6; --text-muted:#C4E3C9; --text-light:#9FC7B8;
+    --border:#12505C; --border-strong:#1D6B78;
+    --accent:#D6FB00; --accent-soft:#14453B; --on-accent:#00333B;
+    --pastel-lavender:#0A4752; --pastel-lavender-text:#BFE8DD;
+    --pastel-peach:#2A4A12; --pastel-peach-text:#E9FF9E;
+    --pastel-blue:#0A4752; --pastel-blue-text:#BFE8DD;
+    --pastel-rose:#4A2320; --pastel-rose-text:#FFC9B8;
+    --pastel-yellow:#33450F; --pastel-yellow-text:#ECFFB6;
+    --pastel-mint:#123B2A; --pastel-mint-text:#A7E8B0;
+    --shadow-sm:0 2px 10px rgba(0,0,0,.35);
+    --shadow-md:0 10px 30px rgba(0,0,0,.42);
+    --shadow-lg:0 24px 48px rgba(0,0,0,.55);
+    --mesh:
+      radial-gradient(130% 60% at 50% -14%, rgba(214,251,0,.34), rgba(214,251,0,0) 60%),
+      radial-gradient(90% 50% at 88% 6%, rgba(236,255,182,.20), rgba(236,255,182,0) 58%),
+      radial-gradient(100% 70% at 0% 55%, rgba(0,84,95,.55), rgba(0,84,95,0) 64%),
+      radial-gradient(120% 85% at 55% 118%, rgba(0,20,26,.75), rgba(0,20,26,0) 66%),
+      linear-gradient(180deg,#00424D 0%,#00333B 45%,#00262E 100%);
+  }
+  html,body{background:var(--mesh);background-attachment:fixed;}
+  #app-shell{background:var(--mesh);}
+  .chat-messages{background:transparent;}
+  html[data-theme="dark"] .chat-messages{background:transparent;}
+  .login-screen{background:var(--mesh);}
+  html[data-theme="dark"] .login-screen{background:var(--mesh);}
+  .drawer-logo{background:linear-gradient(135deg,#ECFFB6,#D6FB00);color:#00333B;}
+  .search-box:focus-within{border-color:#B9D98A;box-shadow:0 0 0 4px rgba(214,251,0,.35);}
+  .bnav-badge{background:#00545F;color:#D6FB00;}
+  .presence-ring.working{border-color:#8FBF00;}
+  .presence-ring.never{border-color:#8FBF00;}
+  .hero-ring.never{border-color:#8FBF00;}
+  .chain-badge{color:#3F5600;background:#F2FFC4;border-color:#CBE87A;}
+  html[data-theme="dark"] .chain-badge{color:#ECFFB6;background:rgba(214,251,0,.14);border-color:rgba(214,251,0,.4);}
+  .await-badge{background:#F6FFC9;color:#556B00;}
+  html[data-theme="dark"] .await-badge{background:#33450F;color:#ECFFB6;}
+  .stage-icon.awaiting_approval{background:#F6FFC9;border-color:#A8D800;}
+  .stage-body.awaiting{border-color:#A8D800;background:linear-gradient(160deg,#FBFFE9,var(--surface) 70%);}
+  html[data-theme="dark"] .stage-body.awaiting{background:linear-gradient(160deg,#14453B,var(--surface) 70%);}
+  .notif-card.unread{border-left-color:#8FBF00;}
+  .decision-bar{background:linear-gradient(90deg,#00545F,#00707E);color:#ECFFB6;
+    box-shadow:0 4px 14px rgba(0,84,95,.35);}
+  .decision-bar .decision-count{background:#D6FB00;color:#00333B;}
+  .stage-flash{outline-color:#8FBF00;}
+  .artifact-clip .clip-label{background:#00545F;color:#ECFFB6;}
+  .revision-log-item{border-left-color:#8FBF00;}
+  .final-card{background:linear-gradient(150deg,#00545F,#00333B);color:#ECFFB6;}
+  .final-actions a,.final-actions button{background:linear-gradient(135deg,#ECFFB6,#D6FB00);color:#00333B;}
+  .status-pill.warn{background:#F6FFC9;color:#556B00;}
+  html[data-theme="dark"] .status-pill.warn{background:#33450F;color:#ECFFB6;}
 </style>
 </head>
 <body>
@@ -1373,22 +1456,22 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-neon5-frontend1';
+  const APP_VERSION = '2026-12-15-lime-teal1';
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
   const TOKEN_KEY = 'aplikasi-agent-token';
   const MAX_FILE_SIZE = 200 * 1024;
   const COLOR_THEMES = [
-    { id: 'lavender', bg: '#ECEAF6', text: '#4E5078', soft: '#ECEAF6' },
-    { id: 'sky', bg: '#FFF0DF', text: '#9A3F06', soft: '#FFF0DF' },
-    { id: 'peach', bg: '#FFF0DF', text: '#9A3F06', soft: '#FFF0DF' },
-    { id: 'mint', bg: '#ECFDF5', text: '#047857', soft: '#ECFDF5' },
-    { id: 'rose', bg: '#FFF1F2', text: '#BE123C', soft: '#FFF1F2' },
-    { id: 'butter', bg: '#FEFCE8', text: '#A16207', soft: '#FEFCE8' },
-    { id: 'blue', bg: '#ECEAF6', text: '#4E5078', soft: '#ECEAF6' },
-    { id: 'pink', bg: '#FFF1F2', text: '#BE123C', soft: '#FFF1F2' },
-    { id: 'yellow', bg: '#FEFCE8', text: '#A16207', soft: '#FEFCE8' },
-    { id: 'cyan', bg: '#ECEAF6', text: '#4E5078', soft: '#ECEAF6' }
+    { id: 'lavender', bg: '#D9EFEA', text: '#00545F', soft: '#D9EFEA' },
+    { id: 'sky', bg: '#E9FF9E', text: '#3F5600', soft: '#E9FF9E' },
+    { id: 'peach', bg: '#E9FF9E', text: '#3F5600', soft: '#E9FF9E' },
+    { id: 'mint', bg: '#DFF5D8', text: '#1E6B3A', soft: '#DFF5D8' },
+    { id: 'rose', bg: '#FFE3E0', text: '#B42318', soft: '#FFE3E0' },
+    { id: 'butter', bg: '#F6FFC9', text: '#556B00', soft: '#F6FFC9' },
+    { id: 'blue', bg: '#D9EFEA', text: '#00545F', soft: '#D9EFEA' },
+    { id: 'pink', bg: '#FFE3E0', text: '#B42318', soft: '#FFE3E0' },
+    { id: 'yellow', bg: '#F6FFC9', text: '#556B00', soft: '#F6FFC9' },
+    { id: 'cyan', bg: '#D9EFEA', text: '#00545F', soft: '#D9EFEA' }
   ];
 
   const now = Date.now();
@@ -5312,7 +5395,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     const dark = mode === 'dark';
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#2E2136' : '#FFF3DC');
+    if (meta) meta.setAttribute('content', dark ? '#00262E' : '#ECFFB6');
     const btn = document.getElementById('theme-toggle-btn');
     if (btn) btn.textContent = dark ? '☀️' : '🌙';
     try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (e) { /* abaikan */ }
