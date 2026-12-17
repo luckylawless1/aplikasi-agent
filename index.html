@@ -21,7 +21,7 @@
      sha256 base64 dari teks persis di antara tag pembuka dan penutup.
      frame-ancestors tidak berlaku lewat meta (perlu header HTTP; GitHub
      Pages tidak bisa) jadi tidak ditulis di sini. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Lxt0AknN/EmYyfx4/ka3x7lh8RnG1LNzXRTYMHcb3SY='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-ePtMdD1V5LdENCxEP8l18TQenkEXYxMmToE4R/IKIZ8='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-npgUDl92VPRJqwTbT6XlvL8NczD527mxHNNHskkzv24='; script-src-attr 'none'; style-src https://fonts.googleapis.com 'sha256-ePtMdD1V5LdENCxEP8l18TQenkEXYxMmToE4R/IKIZ8='; style-src-attr 'unsafe-inline'; img-src 'self' https: data: blob:; media-src https: data: blob:; connect-src https://aplikasi-agent-api.neon-ricotta.workers.dev wss://aplikasi-agent-api.neon-ricotta.workers.dev http://localhost:8787 http://127.0.0.1:8787; font-src 'self' data: https://fonts.gstatic.com; base-uri 'none'; form-action 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; manifest-src 'self'">
 <title>Aplikasi Agent</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -1655,7 +1655,7 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // Header versi: backend menolak polling frontend lama tanpa header ini
   // (426 di Worker, 0 request ke Durable Object). Naikkan tiap rilis yang
   // mengubah pola polling.
-  const APP_VERSION = '2026-12-15-layout-naik3';
+  const APP_VERSION = '2026-12-17-layout-naik4';
   window.__APP_VERSION = APP_VERSION;
   // Kunci tinggi shell ke visual viewport asli. 100dvh di Chrome
   // Android bisa lebih pendek dari area terlihat saat toolbar bawah
@@ -1663,40 +1663,83 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
   // bawahnya (bug layout naik kambuh 2026-12-15). visualViewport
   // adalah ukuran persis yang terlihat, termasuk saat keyboard naik.
   (function syncAppHeight() {
+    // v4 (kambuh 2026-12-17, room Beacon): v3 hanya sync saat event
+    // visualViewport/focus/pageshow terpicu. Di Chrome Android event
+    // itu tidak selalu datang: toolbar bawah muncul/hilang, animasi
+    // keyboard selesai lewat dari timeout terakhir (350ms), atau
+    // pindah room/render ulang saat viewport berubah di belakang.
+    // Akibatnya --app-h/--app-top basi (mis. tinggi sisa keyboard),
+    // shell lebih pendek dari area terlihat dan komposer terangkat
+    // dengan ruang kosong di bawahnya. v4 menambah: sync berkala
+    // ringan saat tab terlihat, burst sync lebih panjang, sync saat
+    // render view + visibilitychange, clamp nilai, dan reset pan
+    // basi saat tidak ada input yang fokus. Tulis style hanya bila
+    // nilai benar-benar berubah, jadi interval tidak memicu layout.
+    let lastH = -1, lastTop = -1, lastPanReset = 0;
+    const editableFocused = () => {
+      const el = document.activeElement;
+      return !!(el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' ||
+        el.isContentEditable));
+    };
     const apply = () => {
       const vv = window.visualViewport;
-      const h = vv ? vv.height : window.innerHeight;
-      // v3: saat keyboard naik lalu turun, Chrome Android bisa
-      // meninggalkan visual viewport ter-pan (offsetTop > 0) walau
-      // keyboard sudah tertutup dan input masih fokus. Shell fixed
-      // menempel ke layout viewport, jadi tanpa koreksi ini header
-      // terpotong di atas dan muncul ruang kosong di bawah komposer
-      // sebesar offsetTop (kambuh 2026-12-15 19:29, screenshot Orion:
-      // top-bar hilang + gap bawah). Geser shell sebesar offsetTop
-      // supaya selalu persis menutupi area yang terlihat.
-      const top = vv ? vv.offsetTop : 0;
-      if (h > 0) {
+      const layoutH = window.innerHeight || 0;
+      let h = vv ? vv.height : layoutH;
+      let top = vv ? vv.offsetTop : 0;
+      if (!(h > 0)) return;
+      // Clamp: offsetTop tidak pernah negatif dan tidak masuk akal
+      // melebihi tinggi layout viewport (nilai basi saat rotasi).
+      top = Math.min(Math.max(top, 0), layoutH || top);
+      // Pan basi: viewport sudah setinggi penuh (keyboard tertutup)
+      // tapi masih ter-pan dan tidak ada input fokus. Coba kembalikan
+      // pan ke 0 (maks 1x/2 detik supaya tidak melawan scroll user);
+      // selama pan belum kembali, translateY tetap dipakai supaya
+      // shell persis menutupi area yang terlihat.
+      if (top > 1 && layoutH && h >= layoutH - 1 && !editableFocused()) {
+        const nowMs = Date.now();
+        if (nowMs - lastPanReset > 2000) {
+          lastPanReset = nowMs;
+          window.scrollTo(0, 0);
+        }
+      }
+      if (Math.abs(h - lastH) > 0.5 || Math.abs(top - lastTop) > 0.5) {
+        lastH = h; lastTop = top;
         document.documentElement.style.setProperty('--app-h', h + 'px');
         document.documentElement.style.setProperty('--app-top', top + 'px');
       }
     };
-    apply();
+    // Burst: animasi keyboard/toolbar Chrome bisa berjalan ~500ms,
+    // jadi satu timeout pendek tidak cukup menangkap keadaan akhir.
+    const burst = () => {
+      apply();
+      [60, 180, 400, 800].forEach(ms => setTimeout(apply, ms));
+    };
+    window.__syncAppHeight = burst;
+    burst();
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', apply);
       window.visualViewport.addEventListener('scroll', apply);
     }
     window.addEventListener('resize', apply);
-    window.addEventListener('orientationchange', () => setTimeout(apply, 60));
-    window.addEventListener('pageshow', apply);
-    document.addEventListener('focusin', () => {
-      setTimeout(apply, 60); setTimeout(apply, 350);
+    window.addEventListener('orientationchange', burst);
+    window.addEventListener('pageshow', burst);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') burst();
     });
+    document.addEventListener('focusin', burst);
     document.addEventListener('focusout', () => {
-      // Keyboard turun: coba kembalikan pan ke 0, lalu sync ulang
-      // beberapa kali selama animasi keyboard berjalan.
-      window.scrollTo(0, 0);
-      apply(); setTimeout(apply, 60); setTimeout(apply, 350);
+      // Keyboard turun: reset pan hanya bila fokus tidak pindah ke
+      // input lain (kalau pindah, keyboard tetap naik dan scrollTo
+      // justru melawan reveal-input Chrome).
+      setTimeout(() => { if (!editableFocused()) window.scrollTo(0, 0); }, 60);
+      burst();
     });
+    // Jaring pengaman terakhir untuk perubahan viewport tanpa event
+    // (toolbar Chrome, selesai animasi, render room baru): cek 2x
+    // per detik saat tab terlihat; apply() no-op bila tidak berubah.
+    setInterval(() => {
+      if (document.visibilityState === 'visible') apply();
+    }, 500);
   })();
 
   const STORAGE_KEY = 'aplikasi-agent-cache-v2';
@@ -2097,6 +2140,9 @@ import { normalizeArtifacts, bibleRows, revisionEntryParts, workingStateInfo,
     else if (currentView === 'profile') renderProfileView();
     else if (currentView === 'search') renderSearchView();
     else renderFeedView();
+    // v4: masuk/pindah room (mis. room Beacon yang baru) adalah momen
+    // bug layout-naik kambuh; pastikan ukuran shell segar setelah render.
+    if (window.__syncAppHeight) window.__syncAppHeight();
   }
 
   function postMediaHtml(post) {
